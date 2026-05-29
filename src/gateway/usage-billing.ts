@@ -1,0 +1,204 @@
+import { logWarn } from "../logger.js";
+
+type AgentUsage = {
+  input?: number;
+  output?: number;
+  cacheRead?: number;
+  cacheWrite?: number;
+  total?: number;
+};
+
+type AgentMeta = {
+  sessionId?: string;
+  provider?: string;
+  model?: string;
+  usage?: AgentUsage;
+};
+
+type BillingPayload = {
+  user_id: string;
+  subscription_id?: string;
+  request_id: string;
+  run_id?: string;
+  session_id?: string;
+  session_key?: string;
+  openclaw_container_id?: string;
+  openclaw_server_id?: string;
+  agent_id?: string;
+  provider?: string;
+  model?: string;
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_read_tokens?: number;
+  cache_write_tokens?: number;
+  total_tokens: number;
+  credits_charged: number;
+  usage_source: "api_response";
+  billing_status: "charged";
+  metadata: Record<string, unknown>;
+};
+
+type ReportUsageParams = {
+  result: unknown;
+  requestId: string;
+  runId?: string;
+  sessionKey?: string;
+  agentId?: string;
+  fallbackModel?: string;
+};
+
+type UsageBillingConfig = {
+  enabled: boolean;
+  apiBaseUrl?: string;
+  internalToken?: string;
+  userId?: string;
+  subscriptionId?: string;
+  containerId?: string;
+  serverId?: string;
+  tokensPerCredit: number;
+  timeoutMs: number;
+};
+
+function resolveConfig(): UsageBillingConfig {
+  const apiBaseUrl = process.env.OPENCLAW_USAGE_API_BASE_URL?.trim();
+  const internalToken = process.env.OPENCLAW_USAGE_API_TOKEN?.trim();
+  const userId = process.env.OPENCLAW_USAGE_BILLING_USER_ID?.trim();
+  const subscriptionId = process.env.OPENCLAW_USAGE_SUBSCRIPTION_ID?.trim();
+  const containerId = process.env.OPENCLAW_USAGE_CONTAINER_ID?.trim();
+  const serverId = process.env.OPENCLAW_USAGE_SERVER_ID?.trim();
+  const tokensPerCreditRaw = Number(process.env.OPENCLAW_USAGE_TOKENS_PER_CREDIT ?? "1000");
+  const timeoutMsRaw = Number(process.env.OPENCLAW_USAGE_TIMEOUT_MS ?? "1500");
+  const tokensPerCredit =
+    Number.isFinite(tokensPerCreditRaw) && tokensPerCreditRaw > 0 ? tokensPerCreditRaw : 1000;
+  const timeoutMs =
+    Number.isFinite(timeoutMsRaw) && timeoutMsRaw > 0 ? Math.floor(timeoutMsRaw) : 1500;
+
+  return {
+    enabled: Boolean(apiBaseUrl && internalToken && userId),
+    apiBaseUrl: apiBaseUrl || undefined,
+    internalToken: internalToken || undefined,
+    userId: userId || undefined,
+    subscriptionId: subscriptionId || undefined,
+    containerId: containerId || undefined,
+    serverId: serverId || undefined,
+    tokensPerCredit,
+    timeoutMs,
+  };
+}
+
+function resolveAgentMeta(result: unknown): AgentMeta | undefined {
+  const meta = (result as { meta?: { agentMeta?: AgentMeta } } | null)?.meta;
+  return meta && typeof meta === "object" ? meta.agentMeta : undefined;
+}
+
+function hasUsage(usage: AgentUsage | undefined): usage is AgentUsage {
+  if (!usage) {
+    return false;
+  }
+  return [usage.input, usage.output, usage.cacheRead, usage.cacheWrite, usage.total].some(
+    (value) => typeof value === "number" && Number.isFinite(value) && value > 0,
+  );
+}
+
+function computeTotalTokens(usage: AgentUsage): number {
+  if (typeof usage.total === "number" && Number.isFinite(usage.total) && usage.total >= 0) {
+    return Math.floor(usage.total);
+  }
+  return Math.max(
+    0,
+    Math.floor(
+      (usage.input ?? 0) +
+        (usage.output ?? 0) +
+        (usage.cacheRead ?? 0) +
+        (usage.cacheWrite ?? 0),
+    ),
+  );
+}
+
+function computeCreditsCharged(totalTokens: number, tokensPerCredit: number): number {
+  if (totalTokens <= 0) {
+    return 0;
+  }
+  return Math.ceil(totalTokens / tokensPerCredit);
+}
+
+function buildPayload(params: ReportUsageParams, config: UsageBillingConfig): BillingPayload | null {
+  const agentMeta = resolveAgentMeta(params.result);
+  const usage = agentMeta?.usage;
+  if (!config.userId || !hasUsage(usage)) {
+    return null;
+  }
+
+  const totalTokens = computeTotalTokens(usage);
+  return {
+    user_id: config.userId,
+    ...(config.subscriptionId ? { subscription_id: config.subscriptionId } : {}),
+    request_id: params.requestId,
+    ...(params.runId ? { run_id: params.runId } : {}),
+    ...(agentMeta?.sessionId ? { session_id: agentMeta.sessionId } : {}),
+    ...(params.sessionKey ? { session_key: params.sessionKey } : {}),
+    ...(config.containerId ? { openclaw_container_id: config.containerId } : {}),
+    ...(config.serverId ? { openclaw_server_id: config.serverId } : {}),
+    ...(params.agentId ? { agent_id: params.agentId } : {}),
+    ...(agentMeta?.provider ? { provider: agentMeta.provider } : {}),
+    ...(agentMeta?.model || params.fallbackModel
+      ? { model: agentMeta?.model ?? params.fallbackModel }
+      : {}),
+    ...(typeof usage.input === "number" ? { input_tokens: Math.max(0, Math.floor(usage.input)) } : {}),
+    ...(typeof usage.output === "number"
+      ? { output_tokens: Math.max(0, Math.floor(usage.output)) }
+      : {}),
+    ...(typeof usage.cacheRead === "number"
+      ? { cache_read_tokens: Math.max(0, Math.floor(usage.cacheRead)) }
+      : {}),
+    ...(typeof usage.cacheWrite === "number"
+      ? { cache_write_tokens: Math.max(0, Math.floor(usage.cacheWrite)) }
+      : {}),
+    total_tokens: totalTokens,
+    credits_charged: computeCreditsCharged(totalTokens, config.tokensPerCredit),
+    usage_source: "api_response",
+    billing_status: "charged",
+    metadata: {
+      source: "openclaw-gateway",
+      tokens_per_credit: config.tokensPerCredit,
+    },
+  };
+}
+
+export async function reportUsageCharge(params: ReportUsageParams): Promise<void> {
+  const config = resolveConfig();
+  if (!config.enabled || !config.apiBaseUrl || !config.internalToken) {
+    return;
+  }
+
+  const payload = buildPayload(params, config);
+  if (!payload) {
+    return;
+  }
+
+  const timeoutSignal =
+    typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(config.timeoutMs)
+      : undefined;
+
+  try {
+    const response = await fetch(`${config.apiBaseUrl.replace(/\/+$/, "")}/internal/usage/charge`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.internalToken}`,
+      },
+      body: JSON.stringify(payload),
+      signal: timeoutSignal,
+    });
+
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      logWarn(
+        `usage-billing: api_usage returned ${response.status} for request_id=${payload.request_id}${detail ? ` body=${detail}` : ""}`,
+      );
+    }
+  } catch (err) {
+    logWarn(`usage-billing: charge request failed for request_id=${payload.request_id}: ${String(err)}`);
+  }
+}
