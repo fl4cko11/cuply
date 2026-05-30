@@ -179,7 +179,16 @@ COPY --from=runtime-assets --chown=node:node /app/skills ./skills
 COPY --from=runtime-assets --chown=node:node /app/docs ./docs
 COPY --from=runtime-assets --chown=node:node /app/qa ./qa
 RUN mkdir -p /app/docs/reference/templates
-COPY --chown=node:node docs/reference/templates/*.md ./docs/reference/templates/
+COPY --chown=node:node docs/reference/templates/AGENTS.md ./docs/reference/templates/AGENTS.md
+COPY --chown=node:node docs/reference/templates/BOOT.md ./docs/reference/templates/BOOT.md
+COPY --chown=node:node docs/reference/templates/BOOTSTRAP.md ./docs/reference/templates/BOOTSTRAP.md
+COPY --chown=node:node docs/reference/templates/HEARTBEAT.md ./docs/reference/templates/HEARTBEAT.md
+COPY --chown=node:node docs/reference/templates/IDENTITY.md ./docs/reference/templates/IDENTITY.md
+COPY --chown=node:node docs/reference/templates/SOUL.md ./docs/reference/templates/SOUL.md
+COPY --chown=node:node docs/reference/templates/TOOLS.md ./docs/reference/templates/TOOLS.md
+COPY --chown=node:node docs/reference/templates/USER.md ./docs/reference/templates/USER.md
+
+RUN ls -la /app/docs/reference /app/docs/reference/templates
 
 # Fail the image build early if workspace bootstrap templates are missing.
 RUN test -f /app/docs/reference/templates/IDENTITY.md
