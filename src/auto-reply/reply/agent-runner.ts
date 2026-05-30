@@ -25,6 +25,7 @@ import {
   formatTokenCount,
   resolveModelCostConfig,
 } from "../../utils/usage-format.js";
+import { reportUsageCharge } from "../../gateway/usage-billing.js";
 import {
   buildFallbackClearedNotice,
   buildFallbackNotice,
@@ -1259,6 +1260,15 @@ export async function runReplyAgent(params: {
     if (pendingToolTasks.size > 0) {
       await Promise.allSettled(pendingToolTasks);
     }
+
+    await reportUsageCharge({
+      result: runResult,
+      requestId: runId,
+      runId,
+      sessionKey,
+      agentId: followupRun.run.agentId,
+      fallbackModel,
+    });
 
     const usage = runResult.meta?.agentMeta?.usage;
     const promptTokens = runResult.meta?.agentMeta?.promptTokens;

@@ -1,4 +1,4 @@
-import { logWarn } from "../logger.js";
+import { logInfo, logWarn } from "../logger.js";
 
 type AgentUsage = {
   input?: number;
@@ -251,6 +251,9 @@ function buildPayload(params: ReportUsageParams, config: UsageBillingConfig): Bi
 export async function reportUsageCharge(params: ReportUsageParams): Promise<void> {
   const config = resolveConfig();
   if (!config.enabled || !config.apiBaseUrl || !config.internalToken) {
+    logWarn(
+      `usage-billing: disabled request_id=${params.requestId} enabled=${String(config.enabled)} api_base=${String(Boolean(config.apiBaseUrl))} token=${String(Boolean(config.internalToken))} user_id=${String(Boolean(config.userId))}`,
+    );
     return;
   }
 
@@ -280,7 +283,12 @@ export async function reportUsageCharge(params: ReportUsageParams): Promise<void
       logWarn(
         `usage-billing: api_usage returned ${response.status} for request_id=${payload.request_id}${detail ? ` body=${detail}` : ""}`,
       );
+      return;
     }
+
+    logInfo(
+      `usage-billing: charged request_id=${payload.request_id} user_id=${payload.user_id} provider=${payload.provider ?? "unknown"} model=${payload.model ?? "unknown"} total_tokens=${payload.total_tokens} credits_charged=${payload.credits_charged}`,
+    );
   } catch (err) {
     logWarn(`usage-billing: charge request failed for request_id=${payload.request_id}: ${String(err)}`);
   }
