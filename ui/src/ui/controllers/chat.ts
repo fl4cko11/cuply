@@ -1,5 +1,5 @@
 import { resetToolStream } from "../app-tool-stream.ts";
-import { extractText } from "../chat/message-extract.ts";
+import { extractText, extractThinking } from "../chat/message-extract.ts";
 import { formatConnectError } from "../connect-error.ts";
 import { GatewayRequestError, type GatewayBrowserClient } from "../gateway.ts";
 import { normalizeLowercaseStringOrEmpty } from "../string-coerce.ts";
@@ -107,6 +107,8 @@ export type ChatState = {
   chatLoading: boolean;
   chatMessages: unknown[];
   chatThinkingLevel: string | null;
+  chatThinkingStream: string | null;
+  chatReasoningEntries: Array<{ runId: string; text: string; ts: number }>;
   chatSending: boolean;
   chatMessage: string;
   chatAttachments: ChatAttachment[];
@@ -179,6 +181,24 @@ export async function loadChatHistory(state: ChatState) {
     const messages = Array.isArray(res.messages) ? res.messages : [];
     state.chatMessages = messages.filter((message) => !shouldHideHistoryMessage(message));
     state.chatThinkingLevel = res.thinkingLevel ?? null;
+    state.chatThinkingStream = null;
+    state.chatReasoningEntries = state.chatMessages
+      .map((message, index) => {
+        const reasoning = extractThinking(message);
+        if (!reasoning?.trim()) {
+          return null;
+        }
+        const entry = message as { runId?: unknown; timestamp?: unknown };
+        return {
+          runId:
+            typeof entry.runId === "string" && entry.runId.trim()
+              ? entry.runId
+              : `history:${sessionKey}:${index}`,
+          text: reasoning.trim(),
+          ts: typeof entry.timestamp === "number" ? entry.timestamp : Date.now(),
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
     // Clear all streaming state — history includes tool results and text
     // inline, so keeping streaming artifacts would cause duplicates.
     maybeResetToolStream(state);
@@ -337,6 +357,7 @@ export async function sendChatMessage(
   state.chatRunId = runId;
   state.chatStream = "";
   state.chatStreamStartedAt = now;
+  state.chatThinkingStream = null;
 
   try {
     await requestChatSend(state, { message: msg, attachments, runId });
@@ -426,11 +447,30 @@ export function handleChatEvent(state: ChatState, payload?: ChatEventPayload) {
 
   if (payload.state === "delta") {
     const next = extractText(payload.message);
+    const nextThinking = extractThinking(payload.message);
     if (typeof next === "string" && !isSilentReplyStream(next)) {
       state.chatStream = next;
     }
+    if (typeof nextThinking === "string" && nextThinking.trim()) {
+      const trimmed = nextThinking.trim();
+      state.chatThinkingStream = trimmed;
+      const existingIndex = state.chatReasoningEntries.findIndex((entry) => entry.runId === payload.runId);
+      const nextEntry = {
+        runId: payload.runId,
+        text: trimmed,
+        ts: Date.now(),
+      };
+      if (existingIndex >= 0) {
+        state.chatReasoningEntries = state.chatReasoningEntries.map((entry, index) =>
+          index === existingIndex ? nextEntry : entry,
+        );
+      } else {
+        state.chatReasoningEntries = [...state.chatReasoningEntries, nextEntry];
+      }
+    }
   } else if (payload.state === "final") {
     const finalMessage = normalizeFinalAssistantMessage(payload.message);
+    const finalThinking = extractThinking(payload.message)?.trim();
     if (finalMessage && !isAssistantSilentReply(finalMessage)) {
       state.chatMessages = [...state.chatMessages, finalMessage];
     } else if (state.chatStream?.trim() && !isSilentReplyStream(state.chatStream)) {
@@ -443,6 +483,17 @@ export function handleChatEvent(state: ChatState, payload?: ChatEventPayload) {
         },
       ];
     }
+    if (finalThinking) {
+      const nextEntry = { runId: payload.runId, text: finalThinking, ts: Date.now() };
+      const existingIndex = state.chatReasoningEntries.findIndex((entry) => entry.runId === payload.runId);
+      state.chatReasoningEntries =
+        existingIndex >= 0
+          ? state.chatReasoningEntries.map((entry, index) =>
+              index === existingIndex ? nextEntry : entry,
+            )
+          : [...state.chatReasoningEntries, nextEntry];
+    }
+    state.chatThinkingStream = null;
     state.chatStream = null;
     state.chatRunId = null;
     state.chatStreamStartedAt = null;
@@ -463,10 +514,12 @@ export function handleChatEvent(state: ChatState, payload?: ChatEventPayload) {
         ];
       }
     }
+    state.chatThinkingStream = null;
     state.chatStream = null;
     state.chatRunId = null;
     state.chatStreamStartedAt = null;
   } else if (payload.state === "error") {
+    state.chatThinkingStream = null;
     state.chatStream = null;
     state.chatRunId = null;
     state.chatStreamStartedAt = null;

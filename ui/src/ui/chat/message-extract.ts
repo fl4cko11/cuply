@@ -45,6 +45,10 @@ function stripBootstrapPromptPrefix(text: string): string {
   return cleaned.join("\n").trim();
 }
 
+function stripLeadingUserTimestampPrefix(text: string): string {
+  return text.replace(/^\[[A-Za-z]{3}\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}\s+UTC\]\s*/u, "").trim();
+}
+
 function processMessageText(text: string, role: string): string {
   const shouldStripInboundMetadata = normalizeLowercaseStringOrEmpty(role) === "user";
   if (role === "assistant") {
@@ -53,7 +57,10 @@ function processMessageText(text: string, role: string): string {
   const stripped = shouldStripInboundMetadata
     ? stripInboundMetadata(stripEnvelope(text))
     : stripEnvelope(text);
-  return shouldStripInboundMetadata ? stripBootstrapPromptPrefix(stripped) : stripped;
+  if (!shouldStripInboundMetadata) {
+    return stripped;
+  }
+  return stripLeadingUserTimestampPrefix(stripBootstrapPromptPrefix(stripped));
 }
 
 export function extractText(message: unknown): string | null {

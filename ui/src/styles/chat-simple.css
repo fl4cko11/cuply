@@ -462,8 +462,26 @@ img.chs-av--bot { object-fit: cover; }
 }
 .chs-bubble ul, .chs-bubble ol { padding-left: 22px; margin: 8px 0; }
 .chs-bubble li { margin: 4px 0; }
-.chs-bubble a { color: var(--ca-text); text-decoration: none; border-bottom: 1px solid var(--ca-soft); }
-.chs-bubble a:hover { border-bottom-color: var(--ca); }
+.chs-bubble a {
+  color: color-mix(in srgb, var(--accent-hover) 82%, white 18%);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  border-bottom: none;
+  font-weight: 500;
+}
+.chs-bubble a:hover {
+  color: color-mix(in srgb, var(--accent-hover) 90%, white 10%);
+  text-decoration-color: var(--accent-hover);
+}
+.chs-group--user .chs-bubble a {
+  color: rgba(255, 255, 255, 0.98);
+  text-decoration-color: rgba(255, 255, 255, 0.72);
+}
+.chs-group--user .chs-bubble a:hover {
+  text-decoration-color: rgba(255, 255, 255, 0.96);
+}
 .chs-bubble blockquote {
   border-left: 3px solid var(--ca);
   margin: 12px 0;

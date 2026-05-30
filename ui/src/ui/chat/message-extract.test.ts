@@ -88,8 +88,17 @@ describe("extractTextCached", () => {
         "[Sat 2026-05-30 16:52 UTC] как дела?",
       ].join("\n"),
     };
-    expect(extractText(message)).toBe("[Sat 2026-05-30 16:52 UTC] как дела?");
-    expect(extractTextCached(message)).toBe("[Sat 2026-05-30 16:52 UTC] как дела?");
+    expect(extractText(message)).toBe("как дела?");
+    expect(extractTextCached(message)).toBe("как дела?");
+  });
+
+  it("strips the leading user timestamp prefix", () => {
+    const message = {
+      role: "user",
+      content: "[Sat 2026-05-30 18:43 UTC] привет, как дела?",
+    };
+    expect(extractText(message)).toBe("привет, как дела?");
+    expect(extractTextCached(message)).toBe("привет, как дела?");
   });
 });
 

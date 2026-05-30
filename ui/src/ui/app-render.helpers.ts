@@ -75,6 +75,8 @@ function resetChatStateForSessionSwitch(state: AppViewState, sessionKey: string)
   state.chatToolMessages = [];
   state.chatStreamSegments = [];
   state.chatThinkingLevel = null;
+  state.chatThinkingStream = null;
+  state.chatReasoningEntries = [];
   state.chatStream = null;
   state.chatSideResult = null;
   state.lastError = null;

@@ -2418,6 +2418,8 @@ export function renderApp(state: AppViewState) {
               messages: state.chatMessages,
               sideResult: state.chatSideResult,
               toolMessages: state.chatToolMessages,
+              thinkingStream: state.chatThinkingStream,
+              reasoningEntries: state.chatReasoningEntries,
               streamSegments: state.chatStreamSegments,
               stream: state.chatStream,
               streamStartedAt: state.chatStreamStartedAt,

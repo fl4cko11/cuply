@@ -62,6 +62,8 @@ export type ChatProps = {
   messages: unknown[];
   sideResult?: ChatSideResult | null;
   toolMessages: unknown[];
+  thinkingStream?: string | null;
+  reasoningEntries?: Array<{ runId: string; text: string; ts: number }>;
   streamSegments: Array<{ text: string; ts: number }>;
   stream: string | null;
   streamStartedAt: number | null;

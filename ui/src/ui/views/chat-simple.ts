@@ -374,7 +374,12 @@ function extractReasoningText(msg: unknown): string {
 }
 
 function buildActivityEntries(props: ChatProps): ActivityEntry[] {
-  const entries: ActivityEntry[] = [];
+  const entries: ActivityEntry[] = (props.reasoningEntries ?? []).map((entry) => ({
+    id: `persisted-reasoning:${entry.runId}:${entry.ts}`,
+    kind: "reasoning",
+    title: "Reasoning",
+    body: entry.text,
+  }));
 
   props.messages.forEach((msg, index) => {
     const normalized = normalizeMessage(msg);
@@ -423,7 +428,7 @@ function buildActivityEntries(props: ChatProps): ActivityEntry[] {
   });
 
   if (
-    entries.length === 0 &&
+    !entries.some((entry) => entry.kind === "reasoning") &&
     props.showThinking &&
     props.thinkingLevel &&
     props.thinkingLevel !== "off" &&
@@ -437,7 +442,24 @@ function buildActivityEntries(props: ChatProps): ActivityEntry[] {
     });
   }
 
-  return entries;
+  if (props.thinkingStream?.trim()) {
+    entries.push({
+      id: "reasoning:streaming",
+      kind: "reasoning",
+      title: "Live reasoning",
+      body: props.thinkingStream.trim(),
+    });
+  }
+
+  const seen = new Set<string>();
+  return entries.filter((entry) => {
+    const key = `${entry.kind}:${entry.body.trim()}`;
+    if (!entry.body.trim() || seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
 }
 
 // ── Thinking toggle helper ─────────────────────────────────────────────────
