@@ -4,6 +4,10 @@ import DOMPurify from "dompurify";
 import { marked } from "marked";
 import type { ChatProps } from "./chat.ts";
 import { extractTextCached } from "../chat/message-extract.ts";
+import {
+  buildToolCardSidebarContent,
+  extractToolCards,
+} from "../chat/tool-cards.ts";
 import { normalizeMessage, normalizeRoleForGrouping } from "../chat/message-normalizer.ts";
 import {
   SLASH_COMMANDS,
@@ -354,20 +358,79 @@ function extractAttachmentSummary(msg: unknown): string {
   return labels.join("  ·  ");
 }
 
-function toolLogTpl(msg: unknown, i: number): TemplateResult {
-  const m = msg as Record<string, unknown>;
-  const name =
-    typeof m.toolName === "string" ? m.toolName
-    : typeof m.tool_name === "string" ? m.tool_name
-    : `tool-${i + 1}`;
-  const text = extractTextCached(msg) ?? "";
-  const preview = text.length > 500 ? `${text.slice(0, 500)}\u2026` : text;
-  return html`
-    <div class="chs-log">
-      <div class="chs-log-name">${name}</div>
-      ${preview ? html`<pre class="chs-log-body">${preview}</pre>` : nothing}
-    </div>
-  `;
+type ActivityEntry = {
+  id: string;
+  kind: "reasoning" | "tool";
+  title: string;
+  body: string;
+};
+
+function normalizeWhitespace(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+function extractReasoningText(msg: unknown): string {
+  const normalized = normalizeMessage(msg);
+  const parts = normalized.content
+    .filter(
+      (item): item is Extract<(typeof normalized.content)[number], { type: "thinking" }> =>
+        item.type === "thinking" && typeof item.thinking === "string",
+    )
+    .map((item) => item.thinking.trim())
+    .filter(Boolean);
+  return parts.join("\n\n");
+}
+
+function buildActivityEntries(props: ChatProps): ActivityEntry[] {
+  const entries: ActivityEntry[] = [];
+
+  props.messages.forEach((msg, index) => {
+    const normalized = normalizeMessage(msg);
+    if (normalizeRoleForGrouping(normalized.role) !== "assistant") {
+      return;
+    }
+    const reasoning = extractReasoningText(msg);
+    if (!reasoning) {
+      return;
+    }
+    entries.push({
+      id: `reasoning:${normalized.timestamp ?? index}`,
+      kind: "reasoning",
+      title: "Reasoning",
+      body: reasoning,
+    });
+  });
+
+  props.toolMessages.forEach((msg, index) => {
+    const cards = extractToolCards(msg, `tool-stream:${index}`);
+    if (cards.length === 0) {
+      const fallback = normalizeWhitespace(extractTextCached(msg) ?? "");
+      if (!fallback) {
+        return;
+      }
+      entries.push({
+        id: `tool-fallback:${index}`,
+        kind: "tool",
+        title: `Tool ${index + 1}`,
+        body: fallback,
+      });
+      return;
+    }
+    for (const card of cards) {
+      const body = buildToolCardSidebarContent(card)
+        .replace(/^##\s+.+$/m, "")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+      entries.push({
+        id: `${card.id}:${index}`,
+        kind: "tool",
+        title: card.name,
+        body,
+      });
+    }
+  });
+
+  return entries;
 }
 
 // ── Thinking toggle helper ─────────────────────────────────────────────────
@@ -394,8 +457,8 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
     : allGroups;
   const isEmpty = allGroups.length === 0 && !props.stream && !props.loading;
   const noMatches = _searchQuery && groups.length === 0 && allGroups.length > 0;
-  const isThinking = Boolean(props.thinkingLevel);
-  const hasTools = props.toolMessages.length > 0;
+  const activityEntries = buildActivityEntries(props);
+  const hasActivity = activityEntries.length > 0;
   const requestUpdate = props.onRequestUpdate ?? (() => {});
 
   return html`
@@ -423,7 +486,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
 
         <div class="chs-header-actions">
           <button
-            class="chs-icon-btn ${hasTools && _logPanelOpen ? "chs-icon-btn--active" : ""}"
+            class="chs-icon-btn ${_logPanelOpen ? "chs-icon-btn--active" : ""}"
             title="Activity panel"
             @click=${(e: MouseEvent) => {
               _logPanelOpen = !_logPanelOpen;
@@ -436,7 +499,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
             </svg>
-            ${hasTools ? html`<span class="chs-badge">${props.toolMessages.length}</span>` : nothing}
+            ${hasActivity ? html`<span class="chs-badge">${activityEntries.length}</span>` : nothing}
           </button>
         </div>
       </header>
@@ -509,7 +572,11 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
               <div class="chs-group chs-group--bot chs-group--live">
                 <div class="chs-av-wrap">${avatarTpl("assistant", props)}</div>
                 <div class="chs-bubbles">
-                  <div class="chs-bubble">${unsafeHTML(renderMd(props.stream))}</div>
+                  <div class="chs-bubble chs-bubble--stream">
+                    <div class="chs-stream-label">Responding</div>
+                    ${unsafeHTML(renderMd(props.stream))}
+                    <span class="chs-stream-cursor" aria-hidden="true"></span>
+                  </div>
                 </div>
               </div>` : nothing}
 
@@ -683,9 +750,21 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
             </button>
           </div>
           <div class="chs-panel-bd">
-            ${props.toolMessages.length === 0
-              ? html`<p class="chs-panel-empty">No tool activity yet.<br/>Reasoning and tool calls will appear here.</p>`
-              : props.toolMessages.map((m, i) => toolLogTpl(m, i))}
+            ${activityEntries.length === 0
+              ? html`<p class="chs-panel-empty">No activity yet.<br/>Reasoning and tool calls will appear here.</p>`
+              : activityEntries.map(
+                  (entry) => html`
+                    <div class="chs-log chs-log--${entry.kind}">
+                      <div class="chs-log-name">
+                        <span class="chs-log-kind">${entry.kind}</span>
+                        <span>${entry.title}</span>
+                      </div>
+                      <div class="chs-log-body chs-log-body--rich">
+                        ${unsafeHTML(renderMd(entry.body))}
+                      </div>
+                    </div>
+                  `,
+                )}
           </div>
         </aside>
 

@@ -7,14 +7,53 @@ import { normalizeLowercaseStringOrEmpty } from "../string-coerce.ts";
 const textCache = new WeakMap<object, string | null>();
 const thinkingCache = new WeakMap<object, string | null>();
 
+const BOOTSTRAP_PREFIX_MARKER = "[Bootstrap pending]";
+const BOOTSTRAP_PROMPT_LINES = new Set([
+  "Please read BOOTSTRAP.md from the workspace and follow it before replying normally.",
+  "Please read BOOTSTRAP.md from the workspace now and follow it before replying normally.",
+  "If this run can complete the BOOTSTRAP.md workflow, do so.",
+  "If it cannot, explain the blocker briefly, continue with any bootstrap steps that are still possible here, and offer the simplest next step.",
+  "If it cannot, continue with any bootstrap steps that are still possible here, and offer the simplest next step.",
+  "Do not pretend bootstrap is complete when it is not.",
+  "Do not use a generic first greeting or reply normally until after you have handled BOOTSTRAP.md.",
+  "Your first user-visible reply for a bootstrap-pending workspace must follow BOOTSTRAP.md, not a generic greeting.",
+  "Bootstrap is still pending for this workspace, but this run cannot safely complete the full BOOTSTRAP.md workflow here.",
+  "Typical next steps include switching to a primary interactive run with normal workspace access or having the user complete the canonical BOOTSTRAP.md deletion afterward.",
+]);
+
+function stripBootstrapPromptPrefix(text: string): string {
+  if (!text.includes(BOOTSTRAP_PREFIX_MARKER)) {
+    return text;
+  }
+  const lines = text.split(/\r?\n/);
+  const cleaned: string[] = [];
+  let skipping = false;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!skipping && trimmed === BOOTSTRAP_PREFIX_MARKER) {
+      skipping = true;
+      continue;
+    }
+    if (skipping) {
+      if (!trimmed || BOOTSTRAP_PROMPT_LINES.has(trimmed)) {
+        continue;
+      }
+      skipping = false;
+    }
+    cleaned.push(line);
+  }
+  return cleaned.join("\n").trim();
+}
+
 function processMessageText(text: string, role: string): string {
   const shouldStripInboundMetadata = normalizeLowercaseStringOrEmpty(role) === "user";
   if (role === "assistant") {
     return stripThinkingTags(text);
   }
-  return shouldStripInboundMetadata
+  const stripped = shouldStripInboundMetadata
     ? stripInboundMetadata(stripEnvelope(text))
     : stripEnvelope(text);
+  return shouldStripInboundMetadata ? stripBootstrapPromptPrefix(stripped) : stripped;
 }
 
 export function extractText(message: unknown): string | null {

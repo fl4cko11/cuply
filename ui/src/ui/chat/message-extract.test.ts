@@ -77,6 +77,20 @@ describe("extractTextCached", () => {
     expect(extractText(message)).toBeNull();
     expect(extractTextCached(message)).toBeNull();
   });
+
+  it("strips injected bootstrap pending instructions from user-visible text", () => {
+    const message = {
+      role: "user",
+      content: [
+        "[Bootstrap pending]",
+        "Please read BOOTSTRAP.md from the workspace and follow it before replying normally.",
+        "Your first user-visible reply for a bootstrap-pending workspace must follow BOOTSTRAP.md, not a generic greeting.",
+        "[Sat 2026-05-30 16:52 UTC] как дела?",
+      ].join("\n"),
+    };
+    expect(extractText(message)).toBe("[Sat 2026-05-30 16:52 UTC] как дела?");
+    expect(extractTextCached(message)).toBe("[Sat 2026-05-30 16:52 UTC] как дела?");
+  });
 });
 
 describe("extractThinkingCached", () => {

@@ -206,19 +206,31 @@
   gap: 10px;
   min-width: 0;
   flex-wrap: nowrap;
+  overflow: hidden;
 }
 
 .topnav-shell .dashboard-header__chat-controls .chat-controls__session,
 .topnav-shell .dashboard-header__chat-controls .chat-controls__model {
-  min-width: 120px;
+  min-width: 0;
+  flex: 0 1 220px;
   max-width: 220px;
 }
 
+.topnav-shell .dashboard-header__chat-controls .chat-controls__thinking-select {
+  flex: 0 0 140px;
+  min-width: 140px;
+  max-width: 140px;
+}
+
 .topnav-shell .dashboard-header__chat-controls .chat-controls__session select,
-.topnav-shell .dashboard-header__chat-controls .chat-controls__model select {
+.topnav-shell .dashboard-header__chat-controls .chat-controls__model select,
+.topnav-shell .dashboard-header__chat-controls .chat-controls__thinking-select select {
   padding: 4px 10px;
   font-size: 12.5px;
   height: 28px;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 .topnav-shell .dashboard-header__chat-controls .btn--icon {
