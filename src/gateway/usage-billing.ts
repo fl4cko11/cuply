@@ -198,8 +198,17 @@ function computeCreditsCharged(totalTokens: number, tokensPerCredit: number): nu
 
 function buildPayload(params: ReportUsageParams, config: UsageBillingConfig): BillingPayload | null {
   const agentMeta = resolveAgentMeta(params.result);
-  const usage = normalizeUsageCandidate(agentMeta?.usage) ?? findUsageInResult(params.result);
+  const normalizedMetaUsage = normalizeUsageCandidate(agentMeta?.usage);
+  const fallbackUsage = normalizedMetaUsage ? undefined : findUsageInResult(params.result);
+  const usage = normalizedMetaUsage ?? fallbackUsage;
   if (!config.userId || !hasUsage(usage)) {
+    const topLevelKeys =
+      params.result && typeof params.result === "object"
+        ? Object.keys(params.result as Record<string, unknown>).slice(0, 12)
+        : [];
+    logWarn(
+      `usage-billing: skipped request_id=${params.requestId} enabled=${String(config.enabled)} user_id=${String(Boolean(config.userId))} meta_usage=${String(Boolean(normalizedMetaUsage))} fallback_usage=${String(Boolean(fallbackUsage))} top_level_keys=${topLevelKeys.join(",")}`,
+    );
     return null;
   }
 
