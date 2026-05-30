@@ -177,8 +177,8 @@ COPY --from=runtime-assets --chown=node:node /app/openclaw.mjs .
 COPY --from=runtime-assets --chown=node:node /app/${OPENCLAW_BUNDLED_PLUGIN_DIR} ./${OPENCLAW_BUNDLED_PLUGIN_DIR}
 COPY --from=runtime-assets --chown=node:node /app/skills ./skills
 COPY --from=runtime-assets --chown=node:node /app/docs ./docs
-COPY --from=runtime-assets --chown=node:node /app/docs/reference/templates ./docs/reference/templates
 COPY --from=runtime-assets --chown=node:node /app/qa ./qa
+COPY --chown=node:node docs/reference/templates ./docs/reference/templates
 
 # Fail the image build early if workspace bootstrap templates are missing.
 RUN test -f /app/docs/reference/templates/IDENTITY.md
