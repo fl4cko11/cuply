@@ -6,6 +6,12 @@ type AgentUsage = {
   cacheRead?: number;
   cacheWrite?: number;
   total?: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  cache_read_input_tokens?: number;
+  cache_creation_input_tokens?: number;
+  cached_tokens?: number;
 };
 
 type AgentMeta = {
@@ -91,6 +97,74 @@ function resolveAgentMeta(result: unknown): AgentMeta | undefined {
   return meta && typeof meta === "object" ? meta.agentMeta : undefined;
 }
 
+function toFiniteUsageNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function normalizeUsageCandidate(raw: unknown): AgentUsage | undefined {
+  if (!raw || typeof raw !== "object") {
+    return undefined;
+  }
+
+  const usage = raw as AgentUsage;
+  const input = toFiniteUsageNumber(usage.input ?? usage.inputTokens);
+  const output = toFiniteUsageNumber(usage.output ?? usage.outputTokens);
+  const cacheRead = toFiniteUsageNumber(
+    usage.cacheRead ?? usage.cache_read_input_tokens ?? usage.cached_tokens,
+  );
+  const cacheWrite = toFiniteUsageNumber(usage.cacheWrite ?? usage.cache_creation_input_tokens);
+  const total = toFiniteUsageNumber(usage.total ?? usage.totalTokens);
+
+  if (
+    input === undefined &&
+    output === undefined &&
+    cacheRead === undefined &&
+    cacheWrite === undefined &&
+    total === undefined
+  ) {
+    return undefined;
+  }
+
+  return {
+    ...(input !== undefined ? { input } : {}),
+    ...(output !== undefined ? { output } : {}),
+    ...(cacheRead !== undefined ? { cacheRead } : {}),
+    ...(cacheWrite !== undefined ? { cacheWrite } : {}),
+    ...(total !== undefined ? { total } : {}),
+  };
+}
+
+function findUsageInResult(result: unknown): AgentUsage | undefined {
+  const queue: unknown[] = [result];
+  const seen = new WeakSet<object>();
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (!current || typeof current !== "object") {
+      continue;
+    }
+
+    if (seen.has(current)) {
+      continue;
+    }
+    seen.add(current);
+
+    const record = current as Record<string, unknown>;
+    const directUsage = normalizeUsageCandidate(record.usage ?? current);
+    if (hasUsage(directUsage)) {
+      return directUsage;
+    }
+
+    for (const value of Object.values(record)) {
+      if (value && typeof value === "object") {
+        queue.push(value);
+      }
+    }
+  }
+
+  return undefined;
+}
+
 function hasUsage(usage: AgentUsage | undefined): usage is AgentUsage {
   if (!usage) {
     return false;
@@ -124,7 +198,7 @@ function computeCreditsCharged(totalTokens: number, tokensPerCredit: number): nu
 
 function buildPayload(params: ReportUsageParams, config: UsageBillingConfig): BillingPayload | null {
   const agentMeta = resolveAgentMeta(params.result);
-  const usage = agentMeta?.usage;
+  const usage = normalizeUsageCandidate(agentMeta?.usage) ?? findUsageInResult(params.result);
   if (!config.userId || !hasUsage(usage)) {
     return null;
   }
