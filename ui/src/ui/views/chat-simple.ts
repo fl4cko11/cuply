@@ -427,21 +427,6 @@ function buildActivityEntries(props: ChatProps): ActivityEntry[] {
     }
   });
 
-  if (
-    !entries.some((entry) => entry.kind === "reasoning") &&
-    props.showThinking &&
-    props.thinkingLevel &&
-    props.thinkingLevel !== "off" &&
-    (props.loading || props.sending || props.stream !== null)
-  ) {
-    entries.push({
-      id: "reasoning:pending",
-      kind: "reasoning",
-      title: "Reasoning",
-      body: "Reasoning is enabled for this run, but the model has not emitted any visible reasoning yet.",
-    });
-  }
-
   if (props.thinkingStream?.trim()) {
     entries.push({
       id: "reasoning:streaming",

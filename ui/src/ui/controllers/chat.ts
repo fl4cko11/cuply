@@ -126,6 +126,17 @@ export type ChatEventPayload = {
   errorMessage?: string;
 };
 
+function upsertReasoningEntry(
+  state: Pick<ChatState, "chatReasoningEntries">,
+  entry: { runId: string; text: string; ts: number },
+) {
+  const existingIndex = state.chatReasoningEntries.findIndex((item) => item.runId === entry.runId);
+  state.chatReasoningEntries =
+    existingIndex >= 0
+      ? state.chatReasoningEntries.map((item, index) => (index === existingIndex ? entry : item))
+      : [...state.chatReasoningEntries, entry];
+}
+
 function maybeResetToolStream(state: ChatState) {
   const toolHost = state as ChatState & Partial<Parameters<typeof resetToolStream>[0]>;
   if (
@@ -358,6 +369,13 @@ export async function sendChatMessage(
   state.chatStream = "";
   state.chatStreamStartedAt = now;
   state.chatThinkingStream = null;
+  if (state.chatThinkingLevel && state.chatThinkingLevel !== "off") {
+    upsertReasoningEntry(state, {
+      runId,
+      text: "Thinking is enabled for this run. Waiting for visible reasoning from the model...",
+      ts: now,
+    });
+  }
 
   try {
     await requestChatSend(state, { message: msg, attachments, runId });
@@ -454,19 +472,11 @@ export function handleChatEvent(state: ChatState, payload?: ChatEventPayload) {
     if (typeof nextThinking === "string" && nextThinking.trim()) {
       const trimmed = nextThinking.trim();
       state.chatThinkingStream = trimmed;
-      const existingIndex = state.chatReasoningEntries.findIndex((entry) => entry.runId === payload.runId);
-      const nextEntry = {
+      upsertReasoningEntry(state, {
         runId: payload.runId,
         text: trimmed,
         ts: Date.now(),
-      };
-      if (existingIndex >= 0) {
-        state.chatReasoningEntries = state.chatReasoningEntries.map((entry, index) =>
-          index === existingIndex ? nextEntry : entry,
-        );
-      } else {
-        state.chatReasoningEntries = [...state.chatReasoningEntries, nextEntry];
-      }
+      });
     }
   } else if (payload.state === "final") {
     const finalMessage = normalizeFinalAssistantMessage(payload.message);
@@ -484,14 +494,17 @@ export function handleChatEvent(state: ChatState, payload?: ChatEventPayload) {
       ];
     }
     if (finalThinking) {
-      const nextEntry = { runId: payload.runId, text: finalThinking, ts: Date.now() };
-      const existingIndex = state.chatReasoningEntries.findIndex((entry) => entry.runId === payload.runId);
-      state.chatReasoningEntries =
-        existingIndex >= 0
-          ? state.chatReasoningEntries.map((entry, index) =>
-              index === existingIndex ? nextEntry : entry,
-            )
-          : [...state.chatReasoningEntries, nextEntry];
+      upsertReasoningEntry(state, {
+        runId: payload.runId,
+        text: finalThinking,
+        ts: Date.now(),
+      });
+    } else if (state.chatThinkingLevel && state.chatThinkingLevel !== "off") {
+      upsertReasoningEntry(state, {
+        runId: payload.runId,
+        text: "This response finished without any visible reasoning blocks from the model.",
+        ts: Date.now(),
+      });
     }
     state.chatThinkingStream = null;
     state.chatStream = null;
@@ -514,11 +527,25 @@ export function handleChatEvent(state: ChatState, payload?: ChatEventPayload) {
         ];
       }
     }
+    if (payload.runId && state.chatThinkingLevel && state.chatThinkingLevel !== "off") {
+      upsertReasoningEntry(state, {
+        runId: payload.runId,
+        text: "The run was aborted before the model produced visible reasoning.",
+        ts: Date.now(),
+      });
+    }
     state.chatThinkingStream = null;
     state.chatStream = null;
     state.chatRunId = null;
     state.chatStreamStartedAt = null;
   } else if (payload.state === "error") {
+    if (payload.runId && state.chatThinkingLevel && state.chatThinkingLevel !== "off") {
+      upsertReasoningEntry(state, {
+        runId: payload.runId,
+        text: `The run ended with an error before any visible reasoning was emitted.${payload.errorMessage ? ` Error: ${payload.errorMessage}` : ""}`,
+        ts: Date.now(),
+      });
+    }
     state.chatThinkingStream = null;
     state.chatStream = null;
     state.chatRunId = null;
