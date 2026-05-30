@@ -3,7 +3,7 @@ import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import type { ChatProps } from "./chat.ts";
-import { extractTextCached } from "../chat/message-extract.ts";
+import { extractTextCached, extractThinkingCached } from "../chat/message-extract.ts";
 import {
   buildToolCardSidebarContent,
   extractToolCards,
@@ -370,15 +370,7 @@ function normalizeWhitespace(text: string): string {
 }
 
 function extractReasoningText(msg: unknown): string {
-  const normalized = normalizeMessage(msg);
-  const parts = normalized.content
-    .filter(
-      (item): item is Extract<(typeof normalized.content)[number], { type: "thinking" }> =>
-        item.type === "thinking" && typeof item.thinking === "string",
-    )
-    .map((item) => item.thinking.trim())
-    .filter(Boolean);
-  return parts.join("\n\n");
+  return extractThinkingCached(msg)?.trim() ?? "";
 }
 
 function buildActivityEntries(props: ChatProps): ActivityEntry[] {
@@ -430,6 +422,21 @@ function buildActivityEntries(props: ChatProps): ActivityEntry[] {
     }
   });
 
+  if (
+    entries.length === 0 &&
+    props.showThinking &&
+    props.thinkingLevel &&
+    props.thinkingLevel !== "off" &&
+    (props.loading || props.sending || props.stream !== null)
+  ) {
+    entries.push({
+      id: "reasoning:pending",
+      kind: "reasoning",
+      title: "Reasoning",
+      body: "Reasoning is enabled for this run, but the model has not emitted any visible reasoning yet.",
+    });
+  }
+
   return entries;
 }
 
@@ -459,6 +466,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
   const noMatches = _searchQuery && groups.length === 0 && allGroups.length > 0;
   const activityEntries = buildActivityEntries(props);
   const hasActivity = activityEntries.length > 0;
+  const hasStreamText = Boolean(props.stream && props.stream.trim().length > 0);
   const requestUpdate = props.onRequestUpdate ?? (() => {});
 
   return html`
@@ -568,15 +576,20 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                 </div>`;
             })}
 
-            ${props.stream ? html`
+            ${props.stream !== null ? html`
               <div class="chs-group chs-group--bot chs-group--live">
                 <div class="chs-av-wrap">${avatarTpl("assistant", props)}</div>
                 <div class="chs-bubbles">
-                  <div class="chs-bubble chs-bubble--stream">
-                    <div class="chs-stream-label">Responding</div>
-                    ${unsafeHTML(renderMd(props.stream))}
-                    <span class="chs-stream-cursor" aria-hidden="true"></span>
-                  </div>
+                  ${hasStreamText
+                    ? html`<div class="chs-bubble chs-bubble--stream">
+                        <div class="chs-stream-label">Responding</div>
+                        ${unsafeHTML(renderMd(props.stream ?? ""))}
+                        <span class="chs-stream-cursor" aria-hidden="true"></span>
+                      </div>`
+                    : html`<div class="chs-bubble chs-bubble--typing">
+                        <div class="chs-stream-label">Thinking</div>
+                        <div class="chs-dots"><span></span><span></span><span></span></div>
+                      </div>`}
                 </div>
               </div>` : nothing}
 

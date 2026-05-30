@@ -760,6 +760,13 @@ img.chs-av--bot { object-fit: cover; }
     inset 0 1px 0 rgba(255, 255, 255, 0.04),
     0 0 0 1px color-mix(in srgb, var(--accent) 4%, transparent);
 }
+.chs-bubble--typing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 120px;
+}
 .chs-bubble--stream::before {
   content: "";
   position: absolute;
@@ -786,6 +793,9 @@ img.chs-av--bot { object-fit: cover; }
   letter-spacing: 0.08em;
   color: var(--ca);
 }
+.chs-bubble--typing .chs-stream-label {
+  margin-bottom: 4px;
+}
 .chs-stream-label::before {
   content: "";
   width: 6px;
@@ -804,6 +814,10 @@ img.chs-av--bot { object-fit: cover; }
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 92%, white 8%);
   animation: chs-stream-cursor 1s step-end infinite;
+}
+
+.chs-bubble--typing .chs-dots {
+  padding: 4px 0 0;
 }
 
 @keyframes chs-stream-sheen {

@@ -167,15 +167,18 @@
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
+  flex-wrap: nowrap;
 }
 
 .topnav-shell .dashboard-header__breadcrumb {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .topnav-shell .dashboard-header__breadcrumb-link,
@@ -197,13 +200,26 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
 
 .topnav-shell .dashboard-header__chat-controls {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.topnav-shell .dashboard-header__chat-controls .chat-controls__session-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
   min-width: 0;
   flex-wrap: nowrap;
   overflow: hidden;
@@ -212,14 +228,14 @@
 .topnav-shell .dashboard-header__chat-controls .chat-controls__session,
 .topnav-shell .dashboard-header__chat-controls .chat-controls__model {
   min-width: 0;
-  flex: 0 1 220px;
-  max-width: 220px;
+  flex: 1 1 0;
+  max-width: 210px;
 }
 
 .topnav-shell .dashboard-header__chat-controls .chat-controls__thinking-select {
-  flex: 0 0 140px;
-  min-width: 140px;
-  max-width: 140px;
+  flex: 0 1 132px;
+  min-width: 110px;
+  max-width: 132px;
 }
 
 .topnav-shell .dashboard-header__chat-controls .chat-controls__session select,
