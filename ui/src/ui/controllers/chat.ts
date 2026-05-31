@@ -137,6 +137,29 @@ function upsertReasoningEntry(
       : [...state.chatReasoningEntries, entry];
 }
 
+function deriveReasoningEntriesFromMessages(
+  sessionKey: string,
+  messages: unknown[],
+): Array<{ runId: string; text: string; ts: number }> {
+  return messages
+    .map((message, index) => {
+      const reasoning = extractThinking(message);
+      if (!reasoning?.trim()) {
+        return null;
+      }
+      const entry = message as { runId?: unknown; timestamp?: unknown };
+      return {
+        runId:
+          typeof entry.runId === "string" && entry.runId.trim()
+            ? entry.runId
+            : `history:${sessionKey}:${index}`,
+        text: reasoning.trim(),
+        ts: typeof entry.timestamp === "number" ? entry.timestamp : Date.now(),
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+}
+
 function maybeResetToolStream(state: ChatState) {
   const toolHost = state as ChatState & Partial<Parameters<typeof resetToolStream>[0]>;
   if (
@@ -189,27 +212,17 @@ export async function loadChatHistory(state: ChatState) {
     if (!shouldApplyChatHistoryResult(state, requestVersion, sessionKey)) {
       return;
     }
+    const existingReasoningEntries = [...state.chatReasoningEntries];
     const messages = Array.isArray(res.messages) ? res.messages : [];
     state.chatMessages = messages.filter((message) => !shouldHideHistoryMessage(message));
     state.chatThinkingLevel = res.thinkingLevel ?? null;
     state.chatThinkingStream = null;
-    state.chatReasoningEntries = state.chatMessages
-      .map((message, index) => {
-        const reasoning = extractThinking(message);
-        if (!reasoning?.trim()) {
-          return null;
-        }
-        const entry = message as { runId?: unknown; timestamp?: unknown };
-        return {
-          runId:
-            typeof entry.runId === "string" && entry.runId.trim()
-              ? entry.runId
-              : `history:${sessionKey}:${index}`,
-          text: reasoning.trim(),
-          ts: typeof entry.timestamp === "number" ? entry.timestamp : Date.now(),
-        };
-      })
-      .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+    const historyReasoningEntries = deriveReasoningEntriesFromMessages(sessionKey, state.chatMessages);
+    const historyRunIds = new Set(historyReasoningEntries.map((entry) => entry.runId));
+    const preservedReasoningEntries = existingReasoningEntries.filter(
+      (entry) => entry.runId.trim() && !historyRunIds.has(entry.runId),
+    );
+    state.chatReasoningEntries = [...historyReasoningEntries, ...preservedReasoningEntries];
     // Clear all streaming state — history includes tool results and text
     // inline, so keeping streaming artifacts would cause duplicates.
     maybeResetToolStream(state);
