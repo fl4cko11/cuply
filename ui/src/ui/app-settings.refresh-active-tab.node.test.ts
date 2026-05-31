@@ -116,7 +116,7 @@ describe("refreshActiveTab", () => {
       expect(mocks.loadAgentFilesMock).toHaveBeenCalledTimes(
         panel === "files" || panel === "automations" ? 1 : 0,
       );
-      expect(mocks.loadAgentFileContentMock).toHaveBeenCalledTimes(panel === "automations" ? 1 : 0);
+      expect(mocks.loadAgentFileContentMock).toHaveBeenCalledTimes(panel === "automations" ? 2 : 0);
       expect(mocks.loadAgentSkillsMock).toHaveBeenCalledTimes(panel === "skills" ? 1 : 0);
       expect(mocks.loadChannelsMock).toHaveBeenCalledTimes(panel === "channels" ? 1 : 0);
       const expectedLoader = panelLoaderArgs[panel];
@@ -129,6 +129,11 @@ describe("refreshActiveTab", () => {
           host,
           "agent-b",
           "AUTOMATIONS.md",
+        );
+        expect(mocks.loadAgentFileContentMock).toHaveBeenCalledWith(
+          host,
+          "agent-b",
+          "HEARTBEAT.md",
         );
       }
       expectNoCronLoaders();

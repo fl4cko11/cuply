@@ -670,6 +670,7 @@ img.chs-av--bot { object-fit: cover; }
 
 .chs-panel-bd {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 12px;
   display: flex;
@@ -690,6 +691,7 @@ img.chs-av--bot { object-fit: cover; }
 
 /* Log entries */
 .chs-log {
+  flex: 0 0 auto;
   background: color-mix(in srgb, var(--cb) 90%, var(--cs));
   border: 1px solid var(--cbr);
   border-radius: 10px;

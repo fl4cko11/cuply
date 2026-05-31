@@ -294,7 +294,8 @@ async function refreshAgentsTab(host: SettingsHost, app: SettingsAppHost) {
     case "automations":
       void (async () => {
         await loadAgentFiles(app, agentId);
-        void loadAgentFileContent(app, agentId, "AUTOMATIONS.md");
+        await loadAgentFileContent(app, agentId, "AUTOMATIONS.md");
+        await loadAgentFileContent(app, agentId, "HEARTBEAT.md");
       })();
       return;
     case "skills":

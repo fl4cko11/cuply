@@ -399,7 +399,8 @@ export function renderAgentAutomations(params: {
           <h3 class="ov-panel__title">Automations</h3>
           <div class="ov-panel__sub">
             Toggle automations from <span class="mono">AUTOMATIONS.md</span>. Runtime details stay
-            in <span class="mono">TOOLS.md</span> and <span class="mono">HEARTBEAT.md</span>.
+            in <span class="mono">TOOLS.md</span> and <span class="mono">HEARTBEAT.md</span>. Saving
+            this panel also refreshes managed heartbeat tasks for enabled automations.
           </div>
         </div>
         <div class="agent-files-main__actions">

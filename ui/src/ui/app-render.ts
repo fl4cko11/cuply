@@ -22,6 +22,7 @@ import {
 } from "./app-render.helpers.ts";
 import { warnQueryToken } from "./app-settings.ts";
 import type { AppViewState } from "./app-view-state.ts";
+import { syncHeartbeatTasksFromAutomations } from "./automations-heartbeat.ts";
 import { loadAgentFileContent, loadAgentFiles, saveAgentFile } from "./controllers/agent-files.ts";
 import { loadAgentIdentities, loadAgentIdentity } from "./controllers/agent-identity.ts";
 import { loadAgentSkills } from "./controllers/agent-skills.ts";
@@ -1144,7 +1145,8 @@ export function renderApp(state: AppViewState) {
       case "automations":
         void (async () => {
           await loadAgentFiles(state, agentId);
-          void loadAgentFileContent(state, agentId, "AUTOMATIONS.md");
+          await loadAgentFileContent(state, agentId, "AUTOMATIONS.md");
+          await loadAgentFileContent(state, agentId, "HEARTBEAT.md");
         })();
         return;
       case "skills":
@@ -1976,7 +1978,10 @@ export function renderApp(state: AppViewState) {
                     void loadAgentFiles(state, resolvedAgentId);
                   }
                   if (panel === "automations" && resolvedAgentId) {
-                    void loadAgentFileContent(state, resolvedAgentId, "AUTOMATIONS.md");
+                    void (async () => {
+                      await loadAgentFileContent(state, resolvedAgentId, "AUTOMATIONS.md");
+                      await loadAgentFileContent(state, resolvedAgentId, "HEARTBEAT.md");
+                    })();
                   }
                   if (panel === "skills" && resolvedAgentId) {
                     void loadAgentSkills(state, resolvedAgentId);
@@ -2027,9 +2032,28 @@ export function renderApp(state: AppViewState) {
                   if (!resolvedAgentId) {
                     return;
                   }
-                  const content =
-                    state.agentFileDrafts[name] ?? state.agentFileContents[name] ?? "";
-                  void saveAgentFile(state, resolvedAgentId, name, content);
+                  void (async () => {
+                    const content =
+                      state.agentFileDrafts[name] ?? state.agentFileContents[name] ?? "";
+                    if (name !== "AUTOMATIONS.md") {
+                      await saveAgentFile(state, resolvedAgentId, name, content);
+                      return;
+                    }
+                    const heartbeatBase =
+                      state.agentFileDrafts["HEARTBEAT.md"] ??
+                      state.agentFileContents["HEARTBEAT.md"] ??
+                      "";
+                    const syncedHeartbeat = syncHeartbeatTasksFromAutomations(
+                      heartbeatBase,
+                      content,
+                    );
+                    state.agentFileDrafts = {
+                      ...state.agentFileDrafts,
+                      "HEARTBEAT.md": syncedHeartbeat,
+                    };
+                    await saveAgentFile(state, resolvedAgentId, "HEARTBEAT.md", syncedHeartbeat);
+                    await saveAgentFile(state, resolvedAgentId, name, content);
+                  })();
                 },
                 onToolsProfileChange: (agentId, profile, clearAllow) => {
                   const basePath = resolveAgentToolsPath(agentId, Boolean(profile || clearAllow));
