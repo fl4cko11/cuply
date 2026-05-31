@@ -311,32 +311,56 @@ function renderAutomationControls(params: {
           <span class="mono">Status:</span> lines in the markdown.
         </div>
       </div>
+      ${parsed.definitions.some((automation) => automation.source === "enabled-list")
+        ? html`
+            <div class="callout warn" style="margin: 0 0 12px 0;">
+              Some automations are only listed as enabled but do not have their own
+              <span class="mono">## Automation:</span> section yet.
+            </div>
+          `
+        : nothing}
       <div class="agent-automations__list">
         ${parsed.definitions.map((automation) => {
           const enabled = enabledSet.has(automation.key);
           return html`
-            <label class="agent-automation-row ${enabled ? "is-on" : ""}">
-              <input
-                type="checkbox"
-                .checked=${enabled}
-                @change=${(e: Event) => {
-                  const checked = (e.target as HTMLInputElement).checked;
-                  params.onDraftChange(
-                    setAutomationEnabledState(params.draft, automation.key, checked),
-                  );
-                }}
-              />
-              <div class="agent-automation-row__body">
-                <div class="agent-automation-row__title">${automation.title}</div>
-                <div class="agent-automation-row__meta">
+            <label class="agent-automation-card ${enabled ? "is-on" : ""}">
+              <div class="agent-automation-card__body">
+                <div class="agent-automation-card__title-row">
+                  <div class="agent-automation-card__title">${automation.title}</div>
+                  ${automation.source === "enabled-list"
+                    ? html`
+                        <span class="agent-automation-card__warning">Missing section</span>
+                      `
+                    : nothing}
+                </div>
+                <div class="agent-automation-card__meta">
                   <span class="mono">${automation.key}</span>
-                  ${automation.frequency ? html`<span>· ${automation.frequency}</span>` : nothing}
-                  ${automation.category ? html`<span>· ${automation.category}</span>` : nothing}
+                  ${automation.frequency ? html`<span>${automation.frequency}</span>` : nothing}
+                  ${automation.category ? html`<span>${automation.category}</span>` : nothing}
                 </div>
               </div>
-              <span class="ov-status-pill ov-status-pill--${enabled ? "ok" : "warn"}">
-                ${enabled ? "Enabled" : "Disabled"}
-              </span>
+              <div class="agent-automation-card__side">
+                <span class="ov-status-pill ov-status-pill--${enabled ? "ok" : "warn"}">
+                  ${enabled ? "Enabled" : "Disabled"}
+                </span>
+                <span class="agent-automation-switch">
+                  <input
+                    class="agent-automation-switch__input"
+                    type="checkbox"
+                    .checked=${enabled}
+                    aria-label=${`Toggle ${automation.title}`}
+                    @change=${(e: Event) => {
+                      const checked = (e.target as HTMLInputElement).checked;
+                      params.onDraftChange(
+                        setAutomationEnabledState(params.draft, automation.key, checked),
+                      );
+                    }}
+                  />
+                  <span class="agent-automation-switch__track">
+                    <span class="agent-automation-switch__thumb"></span>
+                  </span>
+                </span>
+              </div>
             </label>
           `;
         })}

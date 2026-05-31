@@ -4,6 +4,7 @@ export type AutomationDefinition = {
   status: "enabled" | "disabled" | "unknown";
   frequency?: string;
   category?: string;
+  source: "section" | "enabled-list";
 };
 
 export type AutomationsMarkdownModel = {
@@ -61,6 +62,7 @@ export function parseAutomationsMarkdown(content: string): AutomationsMarkdownMo
         key,
         title: title || titleizeAutomationKey(key),
         status: "unknown",
+        source: "section",
       };
       continue;
     }
@@ -116,6 +118,7 @@ export function parseAutomationsMarkdown(content: string): AutomationsMarkdownMo
       key,
       title: titleizeAutomationKey(key),
       status: "enabled",
+      source: "enabled-list",
     });
   }
 

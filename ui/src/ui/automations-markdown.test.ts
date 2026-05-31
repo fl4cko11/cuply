@@ -44,10 +44,38 @@ describe("automations-markdown", () => {
           status: "enabled",
           frequency: "daily",
           category: "research",
+          source: "section",
         }),
         expect.objectContaining({
           key: "message-summary",
           status: "disabled",
+          source: "section",
+        }),
+      ]),
+    );
+  });
+
+  it("marks enabled-list placeholders when a section is missing", () => {
+    const parsed = parseAutomationsMarkdown(`# AUTOMATIONS.md
+
+## Enabled Automations
+
+- daily-news-summary
+- calendar-assistant
+
+## Automation: Daily News Summary
+
+Status: enabled
+`);
+    expect(parsed.definitions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          key: "daily-news-summary",
+          source: "section",
+        }),
+        expect.objectContaining({
+          key: "calendar-assistant",
+          source: "enabled-list",
         }),
       ]),
     );
