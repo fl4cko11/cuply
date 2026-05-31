@@ -296,7 +296,8 @@ function renderAutomationControls(params: {
   if (parsed.definitions.length === 0) {
     return html`
       <div class="callout info" style="margin: 0;">
-        Add `## Automation: ...` sections to manage automation toggles from the UI.
+        Add <span class="mono">## Automation: ...</span> sections to manage automation toggles
+        from the UI.
       </div>
     `;
   }
