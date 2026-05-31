@@ -215,8 +215,27 @@ describe("ensureAgentWorkspace", () => {
     expect(heartbeat).toContain(
       "# Add tasks below when you want the agent to check something periodically.",
     );
+    expect(heartbeat).toContain("tasks:");
+    expect(heartbeat).toContain("name: automation-daily-news-summary");
+    expect(heartbeat).toContain("interval: 24h");
     expect(automations).toContain("## Enabled Automations");
     expect(automations).toContain("daily-news-summary");
+  });
+
+  it("migrates untouched HEARTBEAT.md scaffolds to include automation tasks", async () => {
+    const tempDir = await makeTempWorkspace("openclaw-workspace-");
+
+    await ensureAgentWorkspace({ dir: tempDir, ensureBootstrapFiles: true });
+    const heartbeatPath = path.join(tempDir, DEFAULT_HEARTBEAT_FILENAME);
+    const originalHeartbeat = await fs.readFile(heartbeatPath, "utf-8");
+    const strippedHeartbeat = originalHeartbeat.replace(/\n\ntasks:[\s\S]*$/, "\n");
+    await fs.writeFile(heartbeatPath, strippedHeartbeat, "utf-8");
+
+    await ensureAgentWorkspace({ dir: tempDir, ensureBootstrapFiles: true });
+
+    const migratedHeartbeat = await fs.readFile(heartbeatPath, "utf-8");
+    expect(migratedHeartbeat).toContain("tasks:");
+    expect(migratedHeartbeat).toContain("name: automation-daily-news-summary");
   });
 });
 

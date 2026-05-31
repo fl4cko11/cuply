@@ -96,12 +96,12 @@ function resolveManagedTaskInterval(definition: AutomationDefinition): string {
     return "1h";
   }
   if (frequency === "daily") {
-    return "1h";
+    return "24h";
   }
   if (frequency === "weekly") {
-    return "12h";
+    return "7d";
   }
-  return "1h";
+  return "24h";
 }
 
 function buildManagedTaskPrompt(definition: AutomationDefinition): string {

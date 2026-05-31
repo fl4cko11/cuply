@@ -1234,4 +1234,70 @@ describe("agents.files.get/set symlink safety", () => {
       undefined,
     );
   });
+
+  it("syncs HEARTBEAT.md when saving AUTOMATIONS.md", async () => {
+    mocks.fsReadFile.mockRejectedValue(createEnoentError());
+    mocks.fsLstat.mockImplementation(async (...args: unknown[]) => {
+      const target = args[0];
+      if (
+        target === "/workspace/test-agent/AUTOMATIONS.md" ||
+        target === "/workspace/test-agent/HEARTBEAT.md"
+      ) {
+        return makeFileStat({ size: 42, mtimeMs: 4567 });
+      }
+      throw createEnoentError();
+    });
+    mocks.fsStat.mockImplementation(async (...args: unknown[]) => {
+      const target = args[0];
+      if (
+        target === "/workspace/test-agent/AUTOMATIONS.md" ||
+        target === "/workspace/test-agent/HEARTBEAT.md"
+      ) {
+        return makeFileStat({ size: 42, mtimeMs: 4567 });
+      }
+      throw createEnoentError();
+    });
+
+    const content = `# AUTOMATIONS.md
+
+## Enabled Automations
+
+- daily-news-summary
+
+## Automation: Daily News Summary
+
+Status: enabled
+Frequency: daily
+Category: research
+`;
+
+    const { respond, promise } = makeCall("agents.files.set", {
+      agentId: "main",
+      name: "AUTOMATIONS.md",
+      content,
+    });
+    await promise;
+
+    expect(mocks.writeFileWithinRoot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rootDir: "/workspace/test-agent",
+        relativePath: "HEARTBEAT.md",
+        data: expect.stringContaining("name: automation-daily-news-summary"),
+      }),
+    );
+    expect(mocks.writeFileWithinRoot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rootDir: "/workspace/test-agent",
+        relativePath: "AUTOMATIONS.md",
+        data: content,
+      }),
+    );
+    expect(respond).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({
+        file: expect.objectContaining({ name: "AUTOMATIONS.md", content }),
+      }),
+      undefined,
+    );
+  });
 });

@@ -8,6 +8,7 @@ import { runCommandWithTimeout } from "../process/exec.js";
 import { isCronSessionKey, isSubagentSessionKey } from "../routing/session-key.js";
 import { normalizeOptionalLowercaseString, readStringValue } from "../shared/string-coerce.js";
 import { resolveUserPath } from "../utils.js";
+import { syncHeartbeatTasksFromAutomations } from "./automations-heartbeat.js";
 import { resolveWorkspaceTemplateDir } from "./workspace-templates.js";
 
 export function resolveDefaultAgentWorkspaceDir(
@@ -40,6 +41,10 @@ const WORKSPACE_STATE_VERSION = 1;
 const workspaceTemplateCache = new Map<string, Promise<string>>();
 let gitAvailabilityPromise: Promise<boolean> | null = null;
 const MAX_WORKSPACE_BOOTSTRAP_FILE_BYTES = 2 * 1024 * 1024;
+const HEARTBEAT_SCAFFOLD_MARKERS = [
+  "# Keep this file empty (or with only comments) to skip heartbeat API calls.",
+  "# Add tasks below when you want the agent to check something periodically.",
+];
 
 // File content cache keyed by stable file identity to avoid stale reads.
 const workspaceFileCache = new Map<string, { content: string; identity: string }>();
@@ -410,13 +415,40 @@ export async function ensureAgentWorkspace(params?: {
   const userTemplate = await loadTemplate(DEFAULT_USER_FILENAME);
   const heartbeatTemplate = await loadTemplate(DEFAULT_HEARTBEAT_FILENAME);
   const automationsTemplate = await loadTemplate(DEFAULT_AUTOMATIONS_FILENAME);
+  const syncedHeartbeatTemplate = syncHeartbeatTasksFromAutomations(
+    heartbeatTemplate,
+    automationsTemplate,
+  );
   await writeFileIfMissing(agentsPath, agentsTemplate);
   await writeFileIfMissing(soulPath, soulTemplate);
   await writeFileIfMissing(toolsPath, toolsTemplate);
   const identityPathCreated = await writeFileIfMissing(identityPath, identityTemplate);
   await writeFileIfMissing(userPath, userTemplate);
-  await writeFileIfMissing(heartbeatPath, heartbeatTemplate);
+  const heartbeatPathCreated = await writeFileIfMissing(heartbeatPath, syncedHeartbeatTemplate);
   await writeFileIfMissing(automationsPath, automationsTemplate);
+  if (!heartbeatPathCreated) {
+    try {
+      const [currentHeartbeat, currentAutomations] = await Promise.all([
+        fs.readFile(heartbeatPath, "utf-8"),
+        fs.readFile(automationsPath, "utf-8"),
+      ]);
+      const looksLikeUntouchedHeartbeatScaffold =
+        currentHeartbeat === heartbeatTemplate ||
+        (!currentHeartbeat.includes("tasks:") &&
+          HEARTBEAT_SCAFFOLD_MARKERS.every((marker) => currentHeartbeat.includes(marker)));
+      if (looksLikeUntouchedHeartbeatScaffold) {
+        const syncedHeartbeat = syncHeartbeatTasksFromAutomations(
+          currentHeartbeat,
+          currentAutomations,
+        );
+        if (syncedHeartbeat !== currentHeartbeat) {
+          await fs.writeFile(heartbeatPath, syncedHeartbeat, "utf-8");
+        }
+      }
+    } catch {
+      // Ignore migration failures here; workspace creation should still succeed.
+    }
+  }
 
   let state = await readWorkspaceSetupState(statePath);
   let stateDirty = false;
