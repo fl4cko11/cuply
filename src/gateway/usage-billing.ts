@@ -65,6 +65,48 @@ type UsageBillingConfig = {
   timeoutMs: number;
 };
 
+type CreditBalanceResponse = {
+  credits_available?: number;
+  hard_limit_exceeded?: boolean;
+};
+
+type BalanceCacheEntry = {
+  expiresAt: number;
+  allowed: boolean;
+  creditsAvailable: number;
+  hardLimitExceeded: boolean;
+};
+
+type BalanceCheckParams = {
+  requestId?: string;
+  sessionKey?: string;
+  source?: string;
+};
+
+const USAGE_CREDITS_EXHAUSTED_ERROR_MESSAGE = "insufficient credits";
+const BALANCE_CACHE_TTL_MS = 3000;
+
+let balanceCache: BalanceCacheEntry | null = null;
+let balanceCheckInFlight: Promise<void> | null = null;
+
+export class UsageCreditsExhaustedError extends Error {
+  readonly creditsAvailable: number;
+  readonly hardLimitExceeded: boolean;
+
+  constructor(params: { creditsAvailable: number; hardLimitExceeded: boolean }) {
+    super(USAGE_CREDITS_EXHAUSTED_ERROR_MESSAGE);
+    this.name = "UsageCreditsExhaustedError";
+    this.creditsAvailable = params.creditsAvailable;
+    this.hardLimitExceeded = params.hardLimitExceeded;
+  }
+}
+
+export function isUsageCreditsExhaustedError(
+  value: unknown,
+): value is UsageCreditsExhaustedError {
+  return value instanceof UsageCreditsExhaustedError;
+}
+
 function resolveConfig(): UsageBillingConfig {
   const apiBaseUrl = process.env.OPENCLAW_USAGE_API_BASE_URL?.trim();
   const internalToken = process.env.OPENCLAW_USAGE_API_TOKEN?.trim();
@@ -291,5 +333,125 @@ export async function reportUsageCharge(params: ReportUsageParams): Promise<void
     );
   } catch (err) {
     logWarn(`usage-billing: charge request failed for request_id=${payload.request_id}: ${String(err)}`);
+  }
+}
+
+function resolveCachedBalanceError(): UsageCreditsExhaustedError | null {
+  if (!balanceCache || balanceCache.allowed) {
+    return null;
+  }
+  return new UsageCreditsExhaustedError({
+    creditsAvailable: balanceCache.creditsAvailable,
+    hardLimitExceeded: balanceCache.hardLimitExceeded,
+  });
+}
+
+function cacheBalance(params: {
+  allowed: boolean;
+  creditsAvailable: number;
+  hardLimitExceeded: boolean;
+}) {
+  balanceCache = {
+    expiresAt: Date.now() + BALANCE_CACHE_TTL_MS,
+    allowed: params.allowed,
+    creditsAvailable: params.creditsAvailable,
+    hardLimitExceeded: params.hardLimitExceeded,
+  };
+}
+
+export async function assertUsageCreditsAvailable(
+  params: BalanceCheckParams = {},
+): Promise<void> {
+  const config = resolveConfig();
+  if (!config.enabled || !config.apiBaseUrl || !config.internalToken || !config.userId) {
+    return;
+  }
+
+  if (balanceCache && balanceCache.expiresAt > Date.now()) {
+    const cachedError = resolveCachedBalanceError();
+    if (cachedError) {
+      throw cachedError;
+    }
+    return;
+  }
+
+  if (!balanceCheckInFlight) {
+    balanceCheckInFlight = (async () => {
+      try {
+        const timeoutSignal =
+          typeof AbortSignal.timeout === "function"
+            ? AbortSignal.timeout(config.timeoutMs)
+            : undefined;
+        const response = await fetch(
+          `${config.apiBaseUrl.replace(/\/+$/, "")}/internal/usage/user/${encodeURIComponent(config.userId)}/balance`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${config.internalToken}`,
+            },
+            signal: timeoutSignal,
+          },
+        );
+
+        if (!response.ok) {
+          const detail = await response.text().catch(() => "");
+          logWarn(
+            `usage-billing: balance precheck returned ${response.status} for user_id=${config.userId}${detail ? ` body=${detail}` : ""}`,
+          );
+          cacheBalance({
+            allowed: true,
+            creditsAvailable: 0,
+            hardLimitExceeded: false,
+          });
+          return;
+        }
+
+        const balance = (await response.json().catch(() => ({}))) as CreditBalanceResponse;
+        const creditsAvailableRaw = balance.credits_available;
+        const creditsAvailable =
+          typeof creditsAvailableRaw === "number" && Number.isFinite(creditsAvailableRaw)
+            ? Math.floor(creditsAvailableRaw)
+            : 0;
+        const hardLimitExceeded = balance.hard_limit_exceeded === true;
+        const allowed = !hardLimitExceeded && creditsAvailable > 0;
+
+        cacheBalance({
+          allowed,
+          creditsAvailable,
+          hardLimitExceeded,
+        });
+
+        if (!allowed) {
+          logInfo(
+            `usage-billing: blocked request_id=${params.requestId ?? "unknown"} source=${params.source ?? "unknown"} session_key=${params.sessionKey ?? "unknown"} user_id=${config.userId} credits_available=${creditsAvailable} hard_limit_exceeded=${String(hardLimitExceeded)}`,
+          );
+          throw new UsageCreditsExhaustedError({
+            creditsAvailable,
+            hardLimitExceeded,
+          });
+        }
+      } catch (err) {
+        if (isUsageCreditsExhaustedError(err)) {
+          throw err;
+        }
+        logWarn(
+          `usage-billing: balance precheck failed for user_id=${config.userId}: ${String(err)}`,
+        );
+        cacheBalance({
+          allowed: true,
+          creditsAvailable: 0,
+          hardLimitExceeded: false,
+        });
+      }
+    })().finally(() => {
+      balanceCheckInFlight = null;
+    });
+  }
+
+  await balanceCheckInFlight;
+
+  const cachedError = resolveCachedBalanceError();
+  if (cachedError) {
+    throw cachedError;
   }
 }

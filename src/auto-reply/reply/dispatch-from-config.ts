@@ -51,6 +51,11 @@ import {
   resolveConfiguredTtsMode,
   shouldAttemptTtsPayload,
 } from "../../tts/tts-config.js";
+import { BILLING_ERROR_USER_MESSAGE } from "../../agents/pi-embedded-helpers.js";
+import {
+  assertUsageCreditsAvailable,
+  isUsageCreditsExhaustedError,
+} from "../../gateway/usage-billing.js";
 import { INTERNAL_MESSAGE_CHANNEL, normalizeMessageChannel } from "../../utils/message-channel.js";
 import type { BlockReplyContext } from "../get-reply-options.types.js";
 import { getReplyPayloadMetadata, type ReplyPayload } from "../reply-payload.js";
@@ -879,6 +884,36 @@ export async function dispatchReplyFromConfig(
       originatingChannel,
       systemEvent: shouldRouteToOriginating,
     });
+
+    try {
+      await assertUsageCreditsAvailable({
+        requestId: params.replyOptions?.runId,
+        sessionKey,
+        source: "dispatch",
+      });
+    } catch (err) {
+      if (!isUsageCreditsExhaustedError(err)) {
+        throw err;
+      }
+      let queuedFinal = false;
+      let routedFinalCount = 0;
+      if (!suppressDelivery) {
+        const blockedReply = await sendFinalPayload({
+          text: BILLING_ERROR_USER_MESSAGE,
+          isError: true,
+        });
+        queuedFinal = blockedReply.queuedFinal;
+        routedFinalCount += blockedReply.routedFinalCount;
+      }
+      const counts = dispatcher.getQueuedCounts();
+      counts.final += routedFinalCount;
+      if (inboundDedupeClaim.status === "claimed") {
+        commitInboundDedupe(inboundDedupeClaim.key);
+      }
+      recordProcessed("completed", { reason: "billing_exhausted" });
+      markIdle("billing_exhausted");
+      return { queuedFinal, counts };
+    }
 
     const replyResolver =
       params.replyResolver ?? (await loadGetReplyFromConfigRuntime()).getReplyFromConfig;

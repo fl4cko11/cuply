@@ -9,6 +9,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ImageContent } from "../agents/command/types.js";
+import { BILLING_ERROR_USER_MESSAGE } from "../agents/pi-embedded-helpers.js";
 import type { ClientToolDefinition } from "../agents/pi-embedded-runner/run/params.js";
 import { isClientToolNameConflictError } from "../agents/pi-tool-definition-adapter.js";
 import { createDefaultDeps } from "../cli/deps.js";
@@ -58,7 +59,11 @@ import {
 import { wrapUntrustedFileContent } from "./openresponses-file-content.js";
 import { buildAgentPrompt } from "./openresponses-prompt.js";
 import { createAssistantOutputItem, createFunctionCallOutputItem } from "./openresponses-shape.js";
-import { reportUsageCharge } from "./usage-billing.js";
+import {
+  assertUsageCreditsAvailable,
+  isUsageCreditsExhaustedError,
+  reportUsageCharge,
+} from "./usage-billing.js";
 
 type OpenResponsesHttpOptions = {
   auth: ResolvedGatewayAuth;
@@ -678,6 +683,25 @@ export async function handleOpenResponsesHttpRequest(
     typeof payload.max_output_tokens === "number"
       ? { maxTokens: payload.max_output_tokens }
       : undefined;
+
+  try {
+    await assertUsageCreditsAvailable({
+      requestId: responseId,
+      sessionKey,
+      source: "openresponses-http",
+    });
+  } catch (err) {
+    if (isUsageCreditsExhaustedError(err)) {
+      sendJson(res, 402, {
+        error: {
+          message: BILLING_ERROR_USER_MESSAGE,
+          type: "insufficient_credits",
+        },
+      });
+      return true;
+    }
+    throw err;
+  }
 
   if (!stream) {
     const stopWatchingDisconnect = watchClientDisconnect(req, res, abortController);

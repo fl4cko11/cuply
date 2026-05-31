@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { listAgentIds, resolveAgentWorkspaceDir } from "../../agents/agent-scope.js";
 import type { AgentInternalEvent } from "../../agents/internal-events.js";
+import { BILLING_ERROR_USER_MESSAGE } from "../../agents/pi-embedded-helpers.js";
 import {
   normalizeSpawnedRunMetadata,
   resolveIngressWorkspaceOverrideForSpawnedRun,
@@ -83,7 +84,11 @@ import {
 import { formatForLog } from "../ws-log.js";
 import { waitForAgentJob } from "./agent-job.js";
 import { injectTimestamp, timestampOptsFromConfig } from "./agent-timestamp.js";
-import { reportUsageCharge } from "../usage-billing.js";
+import {
+  assertUsageCreditsAvailable,
+  isUsageCreditsExhaustedError,
+  reportUsageCharge,
+} from "../usage-billing.js";
 import {
   readTerminalSnapshotFromGatewayDedupe,
   setGatewayDedupeEntry,
@@ -869,6 +874,54 @@ export const agentHandlers: GatewayRequestHandlers = {
 
     const deliver = request.deliver === true && resolvedChannel !== INTERNAL_MESSAGE_CHANNEL;
 
+    if (shouldPrependStartupContext && resolvedSessionKey) {
+      const { runtimeWorkspaceDir } = resolveSessionRuntimeWorkspace({
+        cfg: cfgForAgent ?? cfg,
+        sessionKey: resolvedSessionKey,
+        sessionEntry,
+        spawnedBy: spawnedByValue,
+      });
+      const startupContextPrelude = await buildSessionStartupContextPrelude({
+        workspaceDir: runtimeWorkspaceDir,
+        cfg: cfgForAgent ?? cfg,
+      });
+      if (startupContextPrelude) {
+        message = `${startupContextPrelude}\n\n${message}`;
+      }
+    }
+
+    const resolvedThreadId = explicitThreadId ?? deliveryPlan.resolvedThreadId;
+
+    try {
+      await assertUsageCreditsAvailable({
+        requestId: runId,
+        sessionKey: resolvedSessionKey,
+        source: "agent-rpc",
+      });
+    } catch (err) {
+      if (isUsageCreditsExhaustedError(err)) {
+        const billingError = errorShape(ErrorCodes.UNAVAILABLE, BILLING_ERROR_USER_MESSAGE);
+        const rejectedPayload = {
+          runId,
+          status: "error" as const,
+          summary: BILLING_ERROR_USER_MESSAGE,
+        };
+        setGatewayDedupeEntry({
+          dedupe: context.dedupe,
+          key: `agent:${idem}`,
+          entry: {
+            ts: Date.now(),
+            ok: false,
+            payload: rejectedPayload,
+            error: billingError,
+          },
+        });
+        respond(false, rejectedPayload, billingError, { runId });
+        return;
+      }
+      throw err;
+    }
+
     const accepted = {
       runId,
       status: "accepted" as const,
@@ -905,24 +958,6 @@ export const agentHandlers: GatewayRequestHandlers = {
         reason: "send",
       });
     }
-
-    if (shouldPrependStartupContext && resolvedSessionKey) {
-      const { runtimeWorkspaceDir } = resolveSessionRuntimeWorkspace({
-        cfg: cfgForAgent ?? cfg,
-        sessionKey: resolvedSessionKey,
-        sessionEntry,
-        spawnedBy: spawnedByValue,
-      });
-      const startupContextPrelude = await buildSessionStartupContextPrelude({
-        workspaceDir: runtimeWorkspaceDir,
-        cfg: cfgForAgent ?? cfg,
-      });
-      if (startupContextPrelude) {
-        message = `${startupContextPrelude}\n\n${message}`;
-      }
-    }
-
-    const resolvedThreadId = explicitThreadId ?? deliveryPlan.resolvedThreadId;
 
     dispatchAgentRunFromGateway({
       ingressOpts: {

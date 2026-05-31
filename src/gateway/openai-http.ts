@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ImageContent } from "../agents/command/types.js";
+import { BILLING_ERROR_USER_MESSAGE } from "../agents/pi-embedded-helpers.js";
 import { normalizeUsage, toOpenAiChatCompletionsUsage } from "../agents/usage.js";
 import { createDefaultDeps } from "../cli/deps.js";
 import { agentCommandFromIngress } from "../commands/agent.js";
@@ -39,7 +40,11 @@ import {
   resolveOpenAiCompatibleHttpSenderIsOwner,
 } from "./http-utils.js";
 import { normalizeInputHostnameAllowlist } from "./input-allowlist.js";
-import { reportUsageCharge } from "./usage-billing.js";
+import {
+  assertUsageCreditsAvailable,
+  isUsageCreditsExhaustedError,
+  reportUsageCharge,
+} from "./usage-billing.js";
 
 type OpenAiHttpOptions = {
   auth: ResolvedGatewayAuth;
@@ -592,6 +597,25 @@ export async function handleOpenAiHttpRequest(
     abortSignal: abortController.signal,
     senderIsOwner,
   });
+
+  try {
+    await assertUsageCreditsAvailable({
+      requestId: runId,
+      sessionKey,
+      source: "openai-http",
+    });
+  } catch (err) {
+    if (isUsageCreditsExhaustedError(err)) {
+      sendJson(res, 402, {
+        error: {
+          message: BILLING_ERROR_USER_MESSAGE,
+          type: "insufficient_credits",
+        },
+      });
+      return true;
+    }
+    throw err;
+  }
 
   if (!stream) {
     const stopWatchingDisconnect = watchClientDisconnect(req, res, abortController);
