@@ -715,6 +715,22 @@ img.chs-av--bot { object-fit: cover; }
   border-bottom: 1px solid var(--cbr);
   background: var(--ca-soft);
 }
+.chs-log-name--toggle {
+  width: 100%;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.chs-log-name--toggle:hover {
+  background: color-mix(in srgb, var(--ca-soft) 88%, var(--cb));
+}
+.chs-log-name--toggle:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, white);
+  outline-offset: -2px;
+}
+.chs-log-name--collapsed {
+  border-bottom-color: transparent;
+}
 .chs-log-kind {
   display: inline-flex;
   align-items: center;
@@ -728,6 +744,14 @@ img.chs-av--bot { object-fit: cover; }
   background: color-mix(in srgb, var(--cb) 75%, transparent);
   color: var(--cm2);
 }
+.chs-log-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cm);
+  opacity: 0.85;
+}
 .chs-log-body {
   padding: 8px 12px;
   font-size: 11px;
@@ -739,6 +763,9 @@ img.chs-av--bot { object-fit: cover; }
   overflow-y: auto;
   font-family: "JetBrains Mono", "Fira Code", monospace;
   line-height: 1.5;
+}
+.chs-log--collapsed {
+  background: color-mix(in srgb, var(--cb) 92%, var(--cs));
 }
 .chs-log-body--rich {
   white-space: normal;

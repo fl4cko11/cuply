@@ -82,7 +82,7 @@ Rules:
 ## Automation: Calendar Assistant
 
 Status: enabled
-Frequency: hourly
+Frequency: daily
 Category: planning
 
 Tools:

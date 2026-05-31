@@ -25,6 +25,7 @@ marked.use({ async: false, breaks: true, gfm: true });
 
 let _logPanelOpen = false;
 let _searchQuery = "";
+const _collapsedActivityEntryIds = new Set<string>();
 
 // Ephemeral slash-menu state — mirrors the original chat view.
 const slashState = {
@@ -365,6 +366,15 @@ type ActivityEntry = {
   body: string;
 };
 
+function syncCollapsedActivityEntries(entries: ActivityEntry[]): void {
+  const validIds = new Set(entries.map((entry) => entry.id));
+  for (const entryId of _collapsedActivityEntryIds) {
+    if (!validIds.has(entryId)) {
+      _collapsedActivityEntryIds.delete(entryId);
+    }
+  }
+}
+
 function normalizeWhitespace(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
@@ -472,6 +482,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
   const isEmpty = allGroups.length === 0 && !props.stream && !props.loading;
   const noMatches = _searchQuery && groups.length === 0 && allGroups.length > 0;
   const activityEntries = buildActivityEntries(props);
+  syncCollapsedActivityEntries(activityEntries);
   const hasActivity = activityEntries.length > 0;
   const hasStreamText = Boolean(props.stream && props.stream.trim().length > 0);
   const requestUpdate = props.onRequestUpdate ?? (() => {});
@@ -773,17 +784,42 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
             ${activityEntries.length === 0
               ? html`<p class="chs-panel-empty">No activity yet.<br/>Reasoning and tool calls will appear here.</p>`
               : activityEntries.map(
-                  (entry) => html`
-                    <div class="chs-log chs-log--${entry.kind}">
-                      <div class="chs-log-name">
+                  (entry) => {
+                    const isCollapsed = _collapsedActivityEntryIds.has(entry.id);
+                    return html`
+                    <div class="chs-log chs-log--${entry.kind} ${isCollapsed ? "chs-log--collapsed" : ""}">
+                      <button
+                        class="chs-log-name chs-log-name--toggle ${isCollapsed ? "chs-log-name--collapsed" : ""}"
+                        type="button"
+                        aria-expanded=${String(!isCollapsed)}
+                        @click=${() => {
+                          if (isCollapsed) {
+                            _collapsedActivityEntryIds.delete(entry.id);
+                          } else {
+                            _collapsedActivityEntryIds.add(entry.id);
+                          }
+                          requestUpdate();
+                        }}
+                      >
                         <span class="chs-log-kind">${entry.kind}</span>
                         <span>${entry.title}</span>
-                      </div>
-                      <div class="chs-log-body chs-log-body--rich">
+                        <span class="chs-log-toggle" aria-hidden="true">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            ${isCollapsed
+                              ? html`<polyline points="9 18 15 12 9 6"/>`
+                              : html`<polyline points="6 9 12 15 18 9"/>`}
+                          </svg>
+                        </span>
+                      </button>
+                      ${isCollapsed
+                        ? nothing
+                        : html`<div class="chs-log-body chs-log-body--rich">
                         ${unsafeHTML(renderMd(entry.body))}
-                      </div>
+                      </div>`}
                     </div>
-                  `,
+                  `;
+                  },
                 )}
           </div>
         </aside>
