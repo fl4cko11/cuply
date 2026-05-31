@@ -1053,6 +1053,7 @@ describe("agents.files.list", () => {
   it("includes BOOTSTRAP.md when setup has not completed", async () => {
     const names = await listAgentFileNames();
     expect(names).toContain("BOOTSTRAP.md");
+    expect(names).toContain("AUTOMATIONS.md");
   });
 
   it("hides BOOTSTRAP.md when workspace setup is complete", async () => {

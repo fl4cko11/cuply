@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   scheduleChatScrollMock: vi.fn(),
   scheduleLogsScrollMock: vi.fn(),
   loadAgentFilesMock: vi.fn(async () => {}),
+  loadAgentFileContentMock: vi.fn(async () => {}),
   loadAgentIdentitiesMock: vi.fn(async () => {}),
   loadAgentIdentityMock: vi.fn(async () => {}),
   loadAgentSkillsMock: vi.fn(async () => {}),
@@ -27,6 +28,7 @@ vi.mock("./app-scroll.ts", () => ({
 }));
 vi.mock("./controllers/agent-files.ts", () => ({
   loadAgentFiles: mocks.loadAgentFilesMock,
+  loadAgentFileContent: mocks.loadAgentFileContentMock,
 }));
 vi.mock("./controllers/agent-identity.ts", () => ({
   loadAgentIdentities: mocks.loadAgentIdentitiesMock,
@@ -97,12 +99,13 @@ describe("refreshActiveTab", () => {
   };
   const panelLoaderArgs = {
     files: [mocks.loadAgentFilesMock, "agent-b"],
+    automations: [mocks.loadAgentFilesMock, "agent-b"],
     skills: [mocks.loadAgentSkillsMock, "agent-b"],
     channels: [mocks.loadChannelsMock, false],
     tools: null,
   } as const;
 
-  for (const panel of ["files", "skills", "channels", "tools"] as const) {
+  for (const panel of ["files", "automations", "skills", "channels", "tools"] as const) {
     it(`routes agents ${panel} panel refresh through the expected loaders`, async () => {
       const host = createHost();
       host.agentsPanel = panel;
@@ -110,13 +113,23 @@ describe("refreshActiveTab", () => {
       await refreshActiveTab(host as never);
 
       expectCommonAgentsTabRefresh(host);
-      expect(mocks.loadAgentFilesMock).toHaveBeenCalledTimes(panel === "files" ? 1 : 0);
+      expect(mocks.loadAgentFilesMock).toHaveBeenCalledTimes(
+        panel === "files" || panel === "automations" ? 1 : 0,
+      );
+      expect(mocks.loadAgentFileContentMock).toHaveBeenCalledTimes(panel === "automations" ? 1 : 0);
       expect(mocks.loadAgentSkillsMock).toHaveBeenCalledTimes(panel === "skills" ? 1 : 0);
       expect(mocks.loadChannelsMock).toHaveBeenCalledTimes(panel === "channels" ? 1 : 0);
       const expectedLoader = panelLoaderArgs[panel];
       if (expectedLoader) {
         const [loader, expectedArg] = expectedLoader;
         expect(loader).toHaveBeenCalledWith(host, expectedArg);
+      }
+      if (panel === "automations") {
+        expect(mocks.loadAgentFileContentMock).toHaveBeenCalledWith(
+          host,
+          "agent-b",
+          "AUTOMATIONS.md",
+        );
       }
       expectNoCronLoaders();
     });
@@ -136,6 +149,7 @@ describe("refreshActiveTab", () => {
     expect(mocks.loadCronJobsPageMock).toHaveBeenCalledOnce();
     expect(mocks.loadCronRunsMock).toHaveBeenCalledWith(host, "job-123");
     expect(mocks.loadAgentFilesMock).not.toHaveBeenCalled();
+    expect(mocks.loadAgentFileContentMock).not.toHaveBeenCalled();
     expect(mocks.loadAgentSkillsMock).not.toHaveBeenCalled();
   });
 

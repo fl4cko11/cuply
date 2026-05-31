@@ -13,7 +13,9 @@ import {
   resolveBootstrapTotalMaxChars,
 } from "./pi-embedded-helpers.js";
 import {
+  DEFAULT_AUTOMATIONS_FILENAME,
   DEFAULT_HEARTBEAT_FILENAME,
+  DEFAULT_TOOLS_FILENAME,
   filterBootstrapFilesForSession,
   isWorkspaceBootstrapPending,
   loadWorkspaceBootstrapFiles,
@@ -29,6 +31,11 @@ export const FULL_BOOTSTRAP_COMPLETED_CUSTOM_TYPE = "openclaw:bootstrap-context:
 const BOOTSTRAP_WARNING_DEDUPE_LIMIT = 1024;
 const seenBootstrapWarnings = new Set<string>();
 const bootstrapWarningOrder: string[] = [];
+const LIGHTWEIGHT_HEARTBEAT_FILE_NAMES = new Set([
+  DEFAULT_HEARTBEAT_FILENAME,
+  DEFAULT_AUTOMATIONS_FILENAME,
+  DEFAULT_TOOLS_FILENAME,
+]);
 
 function rememberBootstrapWarning(key: string): boolean {
   if (seenBootstrapWarnings.has(key)) {
@@ -173,7 +180,7 @@ function applyContextModeFilter(params: {
     return params.files;
   }
   if (runKind === "heartbeat") {
-    return params.files.filter((file) => file.name === "HEARTBEAT.md");
+    return params.files.filter((file) => LIGHTWEIGHT_HEARTBEAT_FILE_NAMES.has(file.name));
   }
   // cron/default lightweight mode keeps bootstrap context empty on purpose.
   return [];

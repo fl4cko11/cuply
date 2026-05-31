@@ -9,6 +9,16 @@ read_when:
 
 Skills define _how_ tools work. This file is for _your_ specifics — the stuff that's unique to your setup.
 
+When an automation in `AUTOMATIONS.md` depends on local details, keep those details here instead of hardcoding them into the automation definition.
+
+Examples:
+
+- RSS feed URLs or source nicknames
+- Calendar names
+- Mailbox/account labels
+- Device identifiers
+- Internal hostnames or dashboards
+
 ## What Goes Here
 
 Things like:
@@ -41,6 +51,8 @@ Things like:
 ## Why Separate?
 
 Skills are shared. Your setup is yours. Keeping them apart means you can update skills without losing your notes, and share skills without leaking your infrastructure.
+
+`AUTOMATIONS.md` says _what_ should run. `TOOLS.md` stores the local facts that help those automations run correctly.
 
 ---
 

@@ -119,9 +119,11 @@ describe("resolveBootstrapContextForRun", () => {
     expect(result.contextFiles.some((file) => file.path.endsWith("AGENTS.md"))).toBe(true);
   });
 
-  it("uses heartbeat-only bootstrap files in lightweight heartbeat mode", async () => {
+  it("uses heartbeat, automations, and tools bootstrap files in lightweight heartbeat mode", async () => {
     const workspaceDir = await makeTempWorkspace("openclaw-bootstrap-");
     await fs.writeFile(path.join(workspaceDir, "HEARTBEAT.md"), "check inbox", "utf8");
+    await fs.writeFile(path.join(workspaceDir, "AUTOMATIONS.md"), "daily automations", "utf8");
+    await fs.writeFile(path.join(workspaceDir, "TOOLS.md"), "local feeds", "utf8");
     await fs.writeFile(path.join(workspaceDir, "SOUL.md"), "persona", "utf8");
 
     const files = await resolveBootstrapFilesForRun({
@@ -131,7 +133,10 @@ describe("resolveBootstrapContextForRun", () => {
     });
 
     expect(files.length).toBeGreaterThan(0);
-    expect(files.every((file) => file.name === "HEARTBEAT.md")).toBe(true);
+    expect(files.map((file) => file.name)).toEqual(
+      expect.arrayContaining(["HEARTBEAT.md", "AUTOMATIONS.md", "TOOLS.md"]),
+    );
+    expect(files.some((file) => file.name === "SOUL.md")).toBe(false);
   });
 
   it("keeps bootstrap context empty in lightweight cron mode", async () => {

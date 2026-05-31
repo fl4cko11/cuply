@@ -1141,6 +1141,12 @@ export function renderApp(state: AppViewState) {
       case "files":
         void loadAgentFiles(state, agentId);
         return;
+      case "automations":
+        void (async () => {
+          await loadAgentFiles(state, agentId);
+          void loadAgentFileContent(state, agentId, "AUTOMATIONS.md");
+        })();
+        return;
       case "skills":
         void loadAgentSkills(state, agentId);
         return;
@@ -1962,12 +1968,15 @@ export function renderApp(state: AppViewState) {
                 onSelectPanel: (panel) => {
                   state.agentsPanel = panel;
                   if (
-                    panel === "files" &&
+                    (panel === "files" || panel === "automations") &&
                     resolvedAgentId &&
                     state.agentFilesList?.agentId !== resolvedAgentId
                   ) {
                     resetAgentFilesState();
                     void loadAgentFiles(state, resolvedAgentId);
+                  }
+                  if (panel === "automations" && resolvedAgentId) {
+                    void loadAgentFileContent(state, resolvedAgentId, "AUTOMATIONS.md");
                   }
                   if (panel === "skills" && resolvedAgentId) {
                     void loadAgentSkills(state, resolvedAgentId);

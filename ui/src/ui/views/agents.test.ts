@@ -176,4 +176,51 @@ describe("renderAgents", () => {
 
     expect(skillsTab?.textContent?.trim()).toContain("1");
   });
+
+  it("shows the automations tab and counts definitions from AUTOMATIONS.md", async () => {
+    const container = document.createElement("div");
+    render(
+      renderAgents(
+        createProps({
+          agentFiles: {
+            list: {
+              agentId: "beta",
+              workspace: "/tmp/workspace",
+              files: [],
+            },
+            loading: false,
+            error: null,
+            active: null,
+            contents: {
+              "AUTOMATIONS.md": `# AUTOMATIONS.md
+
+## Enabled Automations
+
+- daily-news-summary
+
+## Automation: Daily News Summary
+
+Status: enabled
+
+## Automation: Calendar Assistant
+
+Status: disabled
+`,
+            },
+            drafts: {},
+            saving: false,
+          },
+        }),
+      ),
+      container,
+    );
+    await Promise.resolve();
+
+    const automationsTab = Array.from(container.querySelectorAll<HTMLButtonElement>(".agent-tab")).find(
+      (button) => button.textContent?.includes("Automations"),
+    );
+
+    expect(automationsTab?.textContent?.trim()).toContain("Automations");
+    expect(automationsTab?.textContent?.trim()).toContain("2");
+  });
 });

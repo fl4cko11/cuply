@@ -8,7 +8,11 @@ import {
   stopDebugPolling,
 } from "./app-polling.ts";
 import { scheduleChatScroll, scheduleLogsScroll } from "./app-scroll.ts";
-import { loadAgentFiles, type AgentFilesState } from "./controllers/agent-files.ts";
+import {
+  loadAgentFileContent,
+  loadAgentFiles,
+  type AgentFilesState,
+} from "./controllers/agent-files.ts";
 import {
   loadAgentIdentities,
   loadAgentIdentity,
@@ -79,7 +83,7 @@ type SettingsHost = {
   basePath: string;
   agentsList?: AgentsListResult | null;
   agentsSelectedId?: string | null;
-  agentsPanel?: "overview" | "files" | "tools" | "skills" | "channels" | "cron";
+  agentsPanel?: "overview" | "files" | "automations" | "tools" | "skills" | "channels" | "cron";
   pendingGatewayUrl?: string | null;
   systemThemeCleanup?: (() => void) | null;
   pendingGatewayToken?: string | null;
@@ -286,6 +290,12 @@ async function refreshAgentsTab(host: SettingsHost, app: SettingsAppHost) {
   switch (host.agentsPanel) {
     case "files":
       void loadAgentFiles(app, agentId);
+      return;
+    case "automations":
+      void (async () => {
+        await loadAgentFiles(app, agentId);
+        void loadAgentFileContent(app, agentId, "AUTOMATIONS.md");
+      })();
       return;
     case "skills":
       void loadAgentSkills(app, agentId);

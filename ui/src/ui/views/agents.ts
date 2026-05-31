@@ -1,5 +1,6 @@
 import { html, nothing } from "lit";
 import { t } from "../../i18n/index.ts";
+import { parseAutomationsMarkdown } from "../automations-markdown.ts";
 import { icons } from "../icons.ts";
 import type {
   AgentIdentityResult,
@@ -17,6 +18,7 @@ import type {
 import { renderAgentOverview } from "./agents-panels-overview.ts";
 import {
   renderAgentFiles,
+  renderAgentAutomations,
   renderAgentChannels,
   renderAgentCron,
 } from "./agents-panels-status-files.ts";
@@ -176,8 +178,18 @@ export function renderAgents(props: AgentsProps) {
     ? Object.keys(props.channels.snapshot.channelAccounts ?? {}).length
     : null;
   const cronJobCount = props.cron.jobs.filter((j) => j.agentId === selectedAgent.id).length;
+  const automationsContent =
+    props.agentFiles.list?.agentId === selectedAgent.id
+      ? (props.agentFiles.drafts["AUTOMATIONS.md"] ??
+        props.agentFiles.contents["AUTOMATIONS.md"] ??
+        "")
+      : "";
+  const automationsCount = automationsContent
+    ? parseAutomationsMarkdown(automationsContent).definitions.length
+    : null;
   const tabCounts: Record<string, number | null> = {
     files: props.agentFiles.list?.files?.length ?? null,
+    automations: automationsCount,
     skills: selectedSkillCount,
     channels: channelEntryCount,
     cron: cronJobCount || null,
@@ -229,6 +241,23 @@ export function renderAgents(props: AgentsProps) {
                     onFileDraftChange: props.onFileDraftChange,
                     onFileReset: props.onFileReset,
                     onFileSave: props.onFileSave,
+                  })
+                : nothing}
+              ${props.activePanel === "automations"
+                ? renderAgentAutomations({
+                    agentId: selectedAgent.id,
+                    agentFilesList: props.agentFiles.list,
+                    agentFilesLoading: props.agentFiles.loading,
+                    agentFilesError: props.agentFiles.error,
+                    agentFileContents: props.agentFiles.contents,
+                    agentFileDrafts: props.agentFiles.drafts,
+                    agentFileSaving: props.agentFiles.saving,
+                    onLoadFiles: props.onLoadFiles,
+                    onSelectFile: props.onSelectFile,
+                    onFileDraftChange: props.onFileDraftChange,
+                    onFileReset: props.onFileReset,
+                    onFileSave: props.onFileSave,
+                    onSelectPanel: props.onSelectPanel,
                   })
                 : nothing}
               ${props.activePanel === "tools"
@@ -324,6 +353,7 @@ function renderAgentTabs(
   const tabs: Array<{ id: AgentsPanel; label: string }> = [
     { id: "overview", label: "Overview" },
     { id: "files", label: "Files" },
+    { id: "automations", label: "Automations" },
     { id: "tools", label: "Tools" },
     { id: "skills", label: "Skills" },
     { id: "channels", label: "Channels" },

@@ -4,6 +4,10 @@ import { html, nothing } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { marked } from "marked";
 import { t } from "../../i18n/index.ts";
+import {
+  parseAutomationsMarkdown,
+  setAutomationEnabledState,
+} from "../automations-markdown.ts";
 import { formatRelativeTimestamp } from "../format.ts";
 import { icons } from "../icons.ts";
 import { formatCronSchedule, formatNextRun } from "../presenter.ts";
@@ -284,6 +288,166 @@ function fileIcon() {
   return icons.fileText;
 }
 
+function renderAutomationControls(params: {
+  draft: string;
+  onDraftChange: (content: string) => void;
+}) {
+  const parsed = parseAutomationsMarkdown(params.draft);
+  if (parsed.definitions.length === 0) {
+    return html`
+      <div class="callout info" style="margin: 0;">
+        Add `## Automation: ...` sections to manage automation toggles from the UI.
+      </div>
+    `;
+  }
+  const enabledSet = new Set(parsed.enabledKeys);
+  return html`
+    <div class="agent-automations">
+      <div class="agent-automations__head">
+        <div class="agent-automations__title">Automation toggles</div>
+        <div class="agent-automations__sub">
+          Updates <span class="mono">Enabled Automations</span> and matching
+          <span class="mono">Status:</span> lines in the markdown.
+        </div>
+      </div>
+      <div class="agent-automations__list">
+        ${parsed.definitions.map((automation) => {
+          const enabled = enabledSet.has(automation.key);
+          return html`
+            <label class="agent-automation-row ${enabled ? "is-on" : ""}">
+              <input
+                type="checkbox"
+                .checked=${enabled}
+                @change=${(e: Event) => {
+                  const checked = (e.target as HTMLInputElement).checked;
+                  params.onDraftChange(
+                    setAutomationEnabledState(params.draft, automation.key, checked),
+                  );
+                }}
+              />
+              <div class="agent-automation-row__body">
+                <div class="agent-automation-row__title">${automation.title}</div>
+                <div class="agent-automation-row__meta">
+                  <span class="mono">${automation.key}</span>
+                  ${automation.frequency ? html`<span>· ${automation.frequency}</span>` : nothing}
+                  ${automation.category ? html`<span>· ${automation.category}</span>` : nothing}
+                </div>
+              </div>
+              <span class="ov-status-pill ov-status-pill--${enabled ? "ok" : "warn"}">
+                ${enabled ? "Enabled" : "Disabled"}
+              </span>
+            </label>
+          `;
+        })}
+      </div>
+    </div>
+  `;
+}
+
+export function renderAgentAutomations(params: {
+  agentId: string;
+  agentFilesList: AgentsFilesListResult | null;
+  agentFilesLoading: boolean;
+  agentFilesError: string | null;
+  agentFileContents: Record<string, string>;
+  agentFileDrafts: Record<string, string>;
+  agentFileSaving: boolean;
+  onLoadFiles: (agentId: string) => void;
+  onSelectFile: (name: string) => void;
+  onFileDraftChange: (name: string, content: string) => void;
+  onFileReset: (name: string) => void;
+  onFileSave: (name: string) => void;
+  onSelectPanel: (panel: AgentsPanel) => void;
+}) {
+  const fileName = "AUTOMATIONS.md";
+  const list = params.agentFilesList?.agentId === params.agentId ? params.agentFilesList : null;
+  const fileEntry = list?.files.find((file) => file.name === fileName) ?? null;
+  const baseContent = params.agentFileContents[fileName] ?? "";
+  const hasLoadedContent = Object.hasOwn(params.agentFileContents, fileName);
+  const draft = params.agentFileDrafts[fileName] ?? baseContent;
+  const isDirty = draft !== baseContent;
+
+  return html`
+    <section class="ov-panel">
+      <div class="ov-panel__head">
+        <div class="ov-panel__heading">
+          <h3 class="ov-panel__title">Automations</h3>
+          <div class="ov-panel__sub">
+            Toggle automations from <span class="mono">AUTOMATIONS.md</span>. Runtime details stay
+            in <span class="mono">TOOLS.md</span> and <span class="mono">HEARTBEAT.md</span>.
+          </div>
+        </div>
+        <div class="agent-files-main__actions">
+          <button
+            class="btn btn--sm"
+            ?disabled=${params.agentFilesLoading}
+            @click=${() => params.onLoadFiles(params.agentId)}
+          >
+            ${params.agentFilesLoading ? t("common.loading") : t("common.refresh")}
+          </button>
+          <button
+            class="btn btn--sm"
+            @click=${() => {
+              params.onSelectFile(fileName);
+              params.onSelectPanel("files");
+            }}
+          >
+            ${icons.fileText ?? ""} Open file
+          </button>
+          <button class="btn btn--sm" ?disabled=${!isDirty} @click=${() => params.onFileReset(fileName)}>
+            Reset
+          </button>
+          <button
+            class="btn btn--sm primary"
+            ?disabled=${params.agentFileSaving || !isDirty}
+            @click=${() => params.onFileSave(fileName)}
+          >
+            ${params.agentFileSaving ? "Saving…" : "Save"}
+          </button>
+        </div>
+      </div>
+
+      ${params.agentFilesError
+        ? html`<div class="callout danger" style="margin: 0;">${params.agentFilesError}</div>`
+        : nothing}
+      ${!list
+        ? html`
+            <div class="ov-panel__empty muted">
+              Load the agent workspace files to manage automations.
+            </div>
+          `
+        : !fileEntry
+          ? html`
+              <div class="callout info" style="margin: 0;">
+                <span class="mono">AUTOMATIONS.md</span> is not in the workspace file list yet.
+              </div>
+            `
+          : !hasLoadedContent && !params.agentFilesLoading
+            ? html`
+                <div class="ov-panel__empty muted">
+                  Loading automation definitions from
+                  <span class="mono">AUTOMATIONS.md</span>…
+                </div>
+              `
+            : html`
+                ${fileEntry.missing
+                  ? html`
+                      <div class="callout info" style="margin: 0;">
+                        This file is missing. Saving here will create
+                        <span class="mono">AUTOMATIONS.md</span> in the agent workspace.
+                      </div>
+                    `
+                  : nothing}
+                <div class="muted mono" style="font-size: 11px;">${fileEntry.path}</div>
+                ${renderAutomationControls({
+                  draft,
+                  onDraftChange: (content) => params.onFileDraftChange(fileName, content),
+                })}
+              `}
+    </section>
+  `;
+}
+
 export function renderAgentFiles(params: {
   agentId: string;
   agentFilesList: AgentsFilesListResult | null;
@@ -316,7 +480,7 @@ export function renderAgentFiles(params: {
             ${list
               ? html`Workspace
                   <span class="mono" style="color: var(--text);">${list.workspace}</span>`
-              : "Bootstrap persona, identity, and tool guidance."}
+              : "Bootstrap persona, identity, tool, and automation guidance."}
           </div>
         </div>
         <button
