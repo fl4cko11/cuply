@@ -26,12 +26,12 @@ function toolTypeLabel(section: AgentToolSection, tool: AgentToolEntry): {
   const source = tool.source ?? section.source;
   const pluginId = tool.pluginId ?? section.pluginId;
   if (source === "plugin" && pluginId) {
-    return { label: pluginId, accent: true };
+    return { label: "Connected app", accent: true };
   }
   if (source === "plugin") {
-    return { label: "skill", accent: true };
+    return { label: "Connected app", accent: true };
   }
-  return { label: "built-in", accent: false };
+  return { label: "Included", accent: false };
 }
 
 export function renderAgentTools(params: {
@@ -143,9 +143,8 @@ export function renderAgentTools(params: {
         <div class="ov-panel__heading">
           <h3 class="ov-panel__title">Tools</h3>
           <div class="ov-panel__sub">
-            Control which tools this agent can use.
-            <span class="mono">${enabledCount}/${toolIds.length}</span> enabled · profile
-            <span class="mono">${profile}</span>.
+            Choose what this assistant can use.
+            <span class="mono">${enabledCount}/${toolIds.length}</span> available.
           </div>
         </div>
         <div class="agent-files-main__actions">
@@ -169,35 +168,33 @@ export function renderAgentTools(params: {
       ${!params.configForm
         ? html`
             <div class="callout info" style="margin: 0;">
-              Load the gateway config to adjust tool access.
+              Load assistant settings to manage tool access.
             </div>
           `
         : nothing}
       ${hasAgentAllow
         ? html`
             <div class="callout info" style="margin: 0;">
-              This agent uses an explicit allowlist in config — toggles are read-only here. Edit
-              allow/deny in the Config tab.
+              Tool access is locked by advanced settings, so changes are read-only here.
             </div>
           `
         : nothing}
       ${hasGlobalAllow
         ? html`
             <div class="callout info" style="margin: 0;">
-              Global <span class="mono">tools.allow</span> is set. Agent overrides cannot enable
-              tools that are globally blocked.
+              Some tools are limited globally and cannot be turned on here.
             </div>
           `
         : nothing}
       ${params.toolsCatalogError
         ? html`
             <div class="callout info" style="margin: 0;">
-              Could not load runtime tool catalog. Showing built-in fallback list instead.
+              Live tool details are temporarily unavailable. Showing the saved list instead.
             </div>
           `
         : nothing}
       ${params.toolsCatalogLoading && !params.toolsCatalogResult && !params.toolsCatalogError
-        ? html`<div class="ov-panel__empty muted">Loading runtime tool catalog…</div>`
+        ? html`<div class="ov-panel__empty muted">Loading tools…</div>`
         : nothing}
 
       <div class="agent-tools-table agent-tools-table--single">
@@ -261,31 +258,28 @@ function renderEffectiveToolsSection(params: {
     <details class="ov-secondary">
       <summary class="ov-secondary__toggle">
         Available right now
-        ${params.runtimeSessionKey
-          ? html`<span class="mono" style="opacity: 0.65;">${params.runtimeSessionKey}</span>`
-          : nothing}
       </summary>
       <div class="ov-secondary__body">
         ${!params.runtimeSessionMatchesSelectedAgent
           ? html`
               <div class="callout info" style="margin: 0;">
-                Switch chat to this agent to view its live runtime tools.
+                Open this assistant in chat to see its live tool list.
               </div>
             `
           : params.toolsEffectiveLoading &&
               !params.toolsEffectiveResult &&
               !params.toolsEffectiveError
-            ? html`<div class="ov-panel__empty muted">Loading available tools…</div>`
+            ? html`<div class="ov-panel__empty muted">Loading live tool list…</div>`
             : params.toolsEffectiveError
               ? html`
                   <div class="callout info" style="margin: 0;">
-                    Could not load available tools for this session.
+                    Live tool details are unavailable right now.
                   </div>
                 `
               : groupCount === 0
                 ? html`
                     <div class="ov-panel__empty muted">
-                      No tools are available for this session right now.
+                      No tools are available right now.
                     </div>
                   `
                 : html`
@@ -380,9 +374,9 @@ export function renderAgentSkills(params: {
         <div class="ov-panel__heading">
           <h3 class="ov-panel__title">Skills</h3>
           <div class="ov-panel__sub">
-            Per-agent skill allowlist.
+            Choose which helpers this assistant can use.
             ${totalCount > 0
-              ? html`<span class="mono">${enabledCount}/${totalCount}</span> enabled.`
+              ? html`<span class="mono">${enabledCount}/${totalCount}</span> on.`
               : nothing}
           </div>
         </div>
@@ -412,10 +406,10 @@ export function renderAgentSkills(params: {
           <input
             .value=${params.filter}
             @input=${(e: Event) => params.onFilterChange((e.target as HTMLInputElement).value)}
-            placeholder="Search skills…"
+            placeholder="Search helpers…"
             autocomplete="off"
             name="agent-skills-filter"
-            aria-label="Filter skills"
+            aria-label="Filter helpers"
           />
         </label>
         <div class="agent-skills-toolbar__actions">
@@ -423,7 +417,7 @@ export function renderAgentSkills(params: {
             class="btn btn--sm"
             ?disabled=${!editable}
             @click=${() => params.onDisableAll(params.agentId)}
-            title="Disable all skills for this agent"
+            title="Turn off all helpers for this assistant"
           >
             Disable all
           </button>
@@ -431,7 +425,7 @@ export function renderAgentSkills(params: {
             class="btn btn--sm"
             ?disabled=${!editable || !usingAllowlist}
             @click=${() => params.onClear(params.agentId)}
-            title="Remove per-agent allowlist (use all skills)"
+            title="Use the shared helper settings again"
           >
             Clear overrides
           </button>
@@ -441,14 +435,14 @@ export function renderAgentSkills(params: {
       ${!params.configForm
         ? html`
             <div class="callout info" style="margin: 0;">
-              Load the gateway config to set per-agent skills.
+              Load assistant settings to manage skills.
             </div>
           `
         : nothing}
       ${!reportReady && !params.loading
         ? html`
             <div class="callout info" style="margin: 0;">
-              Load skills for this agent to view workspace-specific entries.
+              Load skills for this assistant to view the current list.
             </div>
           `
         : nothing}
@@ -511,10 +505,10 @@ function renderAgentSkillRow(
           ? html`<div class="agent-skills-row__desc">${skill.description}</div>`
           : nothing}
         ${missing.length > 0
-          ? html`<div class="agent-skills-row__warn">Missing: ${missing.join(", ")}</div>`
+          ? html`<div class="agent-skills-row__warn">Setup needed: ${missing.join(", ")}</div>`
           : nothing}
         ${reasons.length > 0
-          ? html`<div class="agent-skills-row__warn">Reason: ${reasons.join(", ")}</div>`
+          ? html`<div class="agent-skills-row__warn">${reasons.join(", ")}</div>`
           : nothing}
       </div>
       <span class="ov-status-dot ov-status-dot--${tone}"></span>

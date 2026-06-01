@@ -1,5 +1,8 @@
 import fs from "node:fs";
-import { restoreAutomationsAfterBillingRecovery } from "../../agents/automations-billing-state.js";
+import {
+  disableAutomationsForExhaustedCredits,
+  restoreAutomationsAfterBillingRecovery,
+} from "../../agents/automations-billing-state.js";
 import { loadConfig } from "../../config/config.js";
 import {
   resolveSessionFilePath,
@@ -376,23 +379,27 @@ export const usageHandlers: GatewayRequestHandlers = {
   },
   "usage.billing": async ({ respond }) => {
     const snapshot = await loadUsageBillingSnapshot();
-    if (
-      snapshot &&
-      snapshot.hard_limit_exceeded !== true &&
-      typeof snapshot.credits_available === "number" &&
-      snapshot.credits_available > 0
-    ) {
+    if (snapshot) {
       const config = loadConfig();
       const agents = listAgentsForGateway(config).agents;
-      const restoreResults = await Promise.allSettled(
+      const shouldDisable =
+        snapshot.hard_limit_exceeded === true ||
+        (typeof snapshot.credits_available === "number" && snapshot.credits_available <= 0);
+      const syncResults = await Promise.allSettled(
         agents.map(async (agent) => {
-          await restoreAutomationsAfterBillingRecovery(agent.workspace);
+          if (shouldDisable) {
+            await disableAutomationsForExhaustedCredits(agent.workspace);
+            return;
+          }
+          if (typeof snapshot.credits_available === "number" && snapshot.credits_available > 0) {
+            await restoreAutomationsAfterBillingRecovery(agent.workspace);
+          }
         }),
       );
-      for (const [index, result] of restoreResults.entries()) {
+      for (const [index, result] of syncResults.entries()) {
         if (result.status === "rejected") {
           logWarn(
-            `usage-billing: failed to restore automations for agent=${agents[index]?.id ?? "unknown"}: ${String(result.reason)}`,
+            `usage-billing: failed to sync automations for agent=${agents[index]?.id ?? "unknown"}: ${String(result.reason)}`,
           );
         }
       }

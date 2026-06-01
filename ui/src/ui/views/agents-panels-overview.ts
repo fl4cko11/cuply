@@ -72,14 +72,6 @@ export function renderAgentOverview(params: {
   } = params;
   const config = resolveAgentConfig(configForm, agent.id);
   const agentModel = agent.model;
-  const workspaceFromFiles =
-    agentFilesList && agentFilesList.agentId === agent.id ? agentFilesList.workspace : null;
-  const workspace =
-    workspaceFromFiles ||
-    config.entry?.workspace ||
-    config.defaults?.workspace ||
-    agent.workspace ||
-    "default";
   const modelLabel = config.entry?.model
     ? resolveModelLabel(config.entry?.model)
     : config.defaults?.model
@@ -144,8 +136,8 @@ export function renderAgentOverview(params: {
             ></textarea>
             <span class="agent-soul-field__hint">
               ${soulHasContent
-                ? "Edit via the gateway config (agents.list[].description)."
-                : "No description set. Edit via the gateway config (agents.list[].description)."}
+                ? "Update this in the assistant settings."
+                : "No description yet. Add one in the assistant settings."}
             </span>
           </div>
 
@@ -158,27 +150,27 @@ export function renderAgentOverview(params: {
               rows="5"
               placeholder=${instructions.hasList
                 ? instructions.missing
-                  ? "SYSTEM.md not loaded. Open the Files tab to create it."
+                  ? "Instructions are not set up yet. Open Files to create them."
                   : ""
-                : "Load workspace files to view SYSTEM.md."}
+                : "Open Files to view the saved instructions."}
             ></textarea>
             <span class="agent-soul-field__hint">
               <button
                 type="button"
                 class="workspace-link"
                 @click=${() => onSelectPanel("files")}
-                title="Open SYSTEM.md in the Files tab"
+                title="Open instructions in Files"
               >
                 Open in Files
               </button>
-              · sourced from SYSTEM.md in the agent workspace.
+              · managed in the assistant files.
             </span>
           </div>
         </div>
 
         ${configDirty
           ? html`
-              <div class="callout warn" style="margin: 0;">You have unsaved config changes.</div>
+              <div class="callout warn" style="margin: 0;">You have unsaved changes.</div>
             `
           : nothing}
 
@@ -208,7 +200,7 @@ export function renderAgentOverview(params: {
 
         <div class="agent-model-fields">
           <label class="field">
-            <span>Primary model${isDefault ? " (default)" : ""}</span>
+            <span>Model${isDefault ? " (default)" : ""}</span>
             <select
               .value=${isDefault ? (effectivePrimary ?? "") : (entryPrimary ?? "")}
               ?disabled=${disabled}
@@ -273,14 +265,14 @@ export function renderAgentOverview(params: {
       <section class="ov-panel">
         <div class="ov-panel__head">
           <div class="ov-panel__heading">
-            <h3 class="ov-panel__title">Configuration</h3>
-            <div class="ov-panel__sub">Model and workspace settings.</div>
+            <h3 class="ov-panel__title">Assistant setup</h3>
+            <div class="ov-panel__sub">A quick summary of this assistant.</div>
           </div>
         </div>
 
         <div class="agent-config-grid">
           <div class="agent-config-cell">
-            <span class="agent-config-cell__label">Workspace</span>
+            <span class="agent-config-cell__label">Files</span>
             <button
               type="button"
               class="workspace-link mono"
@@ -288,20 +280,20 @@ export function renderAgentOverview(params: {
               @click=${() => onSelectPanel("files")}
               title="Open Files tab"
             >
-              ${workspace}
+              Open assistant files
             </button>
           </div>
           <div class="agent-config-cell">
-            <span class="agent-config-cell__label">Primary model</span>
-            <span class="agent-config-cell__value mono">${modelLabel}</span>
+            <span class="agent-config-cell__label">Model</span>
+            <span class="agent-config-cell__value mono">${modelLabel === "-" ? "Not set yet" : modelLabel}</span>
           </div>
           <div class="agent-config-cell">
-            <span class="agent-config-cell__label">Default</span>
+            <span class="agent-config-cell__label">Main assistant</span>
             <span class="agent-config-cell__value">${isDefault ? "Yes" : "No"}</span>
           </div>
           <div class="agent-config-cell">
-            <span class="agent-config-cell__label">Last active</span>
-            <span class="agent-config-cell__value">n/a</span>
+            <span class="agent-config-cell__label">Status</span>
+            <span class="agent-config-cell__value">Ready</span>
           </div>
         </div>
       </section>

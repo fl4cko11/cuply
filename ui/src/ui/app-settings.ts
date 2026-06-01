@@ -237,6 +237,26 @@ export function setTab(host: SettingsHost, next: Tab) {
   applyTabSelection(host, next, { refreshPolicy: "always", syncUrl: true });
 }
 
+function applyLegacyAgentPanelRoute(host: SettingsHost, pathname: string) {
+  const base = normalizeBasePath(host.basePath);
+  let path = pathname || "/";
+  if (base) {
+    if (path === base) {
+      path = "/";
+    } else if (path.startsWith(`${base}/`)) {
+      path = path.slice(base.length);
+    }
+  }
+  const normalized = normalizePath(path).toLowerCase();
+  if (normalized === "/channels") {
+    host.agentsPanel = "channels";
+    return;
+  }
+  if (normalized === "/cron") {
+    host.agentsPanel = "cron";
+  }
+}
+
 function applyThemeTransition(
   host: SettingsHost,
   nextTheme: ResolvedTheme,
@@ -472,9 +492,10 @@ export function syncTabWithLocation(host: SettingsHost, replace: boolean) {
   if (typeof window === "undefined") {
     return;
   }
+  applyLegacyAgentPanelRoute(host, window.location.pathname);
   const resolved = tabFromPath(window.location.pathname, host.basePath) ?? "chat";
   setTabFromRoute(host, resolved);
-  syncUrlWithTab(host, resolved, replace);
+  syncUrlWithTab(host, host.tab, replace);
 }
 
 export function onPopState(host: SettingsHost) {
@@ -485,6 +506,7 @@ export function onPopState(host: SettingsHost) {
   if (!resolved) {
     return;
   }
+  applyLegacyAgentPanelRoute(host, window.location.pathname);
 
   const url = new URL(window.location.href);
   const session = normalizeOptionalString(url.searchParams.get("session"));
@@ -511,6 +533,13 @@ function applyTabSelection(
   next: Tab,
   options: { refreshPolicy: "always" | "connected"; syncUrl?: boolean },
 ) {
+  if (next === "channels") {
+    host.agentsPanel = "channels";
+    next = "agents";
+  } else if (next === "cron") {
+    host.agentsPanel = "cron";
+    next = "agents";
+  }
   const prev = host.tab;
   host.tab = next;
 

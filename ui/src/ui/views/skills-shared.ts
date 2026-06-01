@@ -1,22 +1,47 @@
 import { html, nothing } from "lit";
 import type { SkillStatusEntry } from "../types.ts";
 
+function formatSkillSourceLabel(source: string): string {
+  const normalized = source.trim().toLowerCase();
+  if (normalized === "openclaw-bundled") {
+    return "Included";
+  }
+  if (normalized === "openclaw-workspace") {
+    return "Workspace";
+  }
+  return source.replace(/[-_]+/g, " ");
+}
+
+function formatMissingOsLabel(os: string): string {
+  const normalized = os.trim().toLowerCase();
+  if (normalized === "darwin") {
+    return "macOS only";
+  }
+  if (normalized === "win32") {
+    return "Windows only";
+  }
+  if (normalized === "linux") {
+    return "Linux only";
+  }
+  return `available on ${os}`;
+}
+
 export function computeSkillMissing(skill: SkillStatusEntry): string[] {
   return [
-    ...skill.missing.bins.map((b) => `bin:${b}`),
-    ...skill.missing.env.map((e) => `env:${e}`),
-    ...skill.missing.config.map((c) => `config:${c}`),
-    ...skill.missing.os.map((o) => `os:${o}`),
+    ...skill.missing.bins.map((b) => `Needs app: ${b}`),
+    ...skill.missing.env.map((e) => `Needs key: ${e}`),
+    ...skill.missing.config.map((c) => `Needs setup: ${c}`),
+    ...skill.missing.os.map((o) => formatMissingOsLabel(o)),
   ];
 }
 
 export function computeSkillReasons(skill: SkillStatusEntry): string[] {
   const reasons: string[] = [];
   if (skill.disabled) {
-    reasons.push("disabled");
+    reasons.push("turned off");
   }
   if (skill.blockedByAllowlist) {
-    reasons.push("blocked by allowlist");
+    reasons.push("not allowed for this assistant");
   }
   return reasons;
 }
@@ -29,12 +54,12 @@ export function renderSkillStatusChips(params: {
   const showBundledBadge = Boolean(params.showBundledBadge);
   return html`
     <div class="chip-row" style="margin-top: 6px;">
-      <span class="chip">${skill.source}</span>
-      ${showBundledBadge ? html` <span class="chip">bundled</span> ` : nothing}
+      <span class="chip">${formatSkillSourceLabel(skill.source)}</span>
+      ${showBundledBadge ? html` <span class="chip">Included</span> ` : nothing}
       <span class="chip ${skill.eligible ? "chip-ok" : "chip-warn"}">
-        ${skill.eligible ? "eligible" : "blocked"}
+        ${skill.eligible ? "ready" : "needs setup"}
       </span>
-      ${skill.disabled ? html` <span class="chip chip-warn">disabled</span> ` : nothing}
+      ${skill.disabled ? html` <span class="chip chip-warn">off</span> ` : nothing}
     </div>
   `;
 }

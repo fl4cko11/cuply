@@ -24,6 +24,7 @@ import type { CronFormState } from "../ui-types.ts";
 
 export type CronProps = {
   basePath: string;
+  forcedAgentId?: string | null;
   loading: boolean;
   jobsLoadingMore: boolean;
   status: CronStatus | null;
@@ -743,19 +744,29 @@ export function renderCron(props: CronProps) {
                     props.onFormChange({ description: (e.target as HTMLInputElement).value })}
                 />
               </label>
-              <label class="field">
-                ${renderFieldLabel(t("cron.form.agentId"))}
-                <input
-                  id="cron-agent-id"
-                  .value=${props.form.agentId}
-                  list="cron-agent-suggestions"
-                  ?disabled=${props.form.clearAgent}
-                  @input=${(e: Event) =>
-                    props.onFormChange({ agentId: (e.target as HTMLInputElement).value })}
-                  placeholder=${t("cron.form.agentPlaceholder")}
-                />
-                <div class="cron-help">${t("cron.form.agentHelp")}</div>
-              </label>
+              ${props.forcedAgentId
+                ? html`
+                    <label class="field">
+                      ${renderFieldLabel(t("cron.form.agentId"))}
+                      <input id="cron-agent-id" .value=${props.forcedAgentId} disabled />
+                      <div class="cron-help">This schedule is locked to the current assistant.</div>
+                    </label>
+                  `
+                : html`
+                    <label class="field">
+                      ${renderFieldLabel(t("cron.form.agentId"))}
+                      <input
+                        id="cron-agent-id"
+                        .value=${props.form.agentId}
+                        list="cron-agent-suggestions"
+                        ?disabled=${props.form.clearAgent}
+                        @input=${(e: Event) =>
+                          props.onFormChange({ agentId: (e.target as HTMLInputElement).value })}
+                        placeholder=${t("cron.form.agentPlaceholder")}
+                      />
+                      <div class="cron-help">${t("cron.form.agentHelp")}</div>
+                    </label>
+                  `}
               <label class="field checkbox cron-checkbox cron-checkbox-inline">
                 <input
                   type="checkbox"
@@ -1016,18 +1027,22 @@ export function renderCron(props: CronProps) {
                 <span class="field-checkbox__label">${t("cron.form.deleteAfterRun")}</span>
                 <div class="cron-help">${t("cron.form.deleteAfterRunHelp")}</div>
               </label>
-              <label class="field checkbox cron-checkbox">
-                <input
-                  type="checkbox"
-                  .checked=${props.form.clearAgent}
-                  @change=${(e: Event) =>
-                    props.onFormChange({
-                      clearAgent: (e.target as HTMLInputElement).checked,
-                    })}
-                />
-                <span class="field-checkbox__label">${t("cron.form.clearAgentOverride")}</span>
-                <div class="cron-help">${t("cron.form.clearAgentHelp")}</div>
-              </label>
+              ${props.forcedAgentId
+                ? nothing
+                : html`
+                    <label class="field checkbox cron-checkbox">
+                      <input
+                        type="checkbox"
+                        .checked=${props.form.clearAgent}
+                        @change=${(e: Event) =>
+                          props.onFormChange({
+                            clearAgent: (e.target as HTMLInputElement).checked,
+                          })}
+                      />
+                      <span class="field-checkbox__label">${t("cron.form.clearAgentOverride")}</span>
+                      <div class="cron-help">${t("cron.form.clearAgentHelp")}</div>
+                    </label>
+                  `}
               <label class="field cron-span-2">
                 ${renderFieldLabel("Session key")}
                 <input

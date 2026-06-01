@@ -8,6 +8,7 @@ import type {
   AgentsListResult,
   ChannelsStatusSnapshot,
   CronJob,
+  CronRunLogEntry,
   CronStatus,
   GatewayAgentRow,
   ModelCatalogEntry,
@@ -24,6 +25,8 @@ import {
 } from "./agents-panels-status-files.ts";
 export type { AgentsPanel } from "./agents.types.ts";
 import { renderAgentTools, renderAgentSkills } from "./agents-panels-tools-skills.ts";
+import type { ChannelsProps } from "./channels.types.ts";
+import type { CronProps } from "./cron.ts";
 import {
   agentAvatarHue,
   buildAgentContext,
@@ -45,6 +48,7 @@ export type ChannelsState = {
   loading: boolean;
   error: string | null;
   lastSuccess: number | null;
+  ui: ChannelsProps;
 };
 
 export type CronState = {
@@ -52,6 +56,8 @@ export type CronState = {
   jobs: CronJob[];
   loading: boolean;
   error: string | null;
+  runs: CronRunLogEntry[];
+  ui: CronProps;
 };
 
 export type AgentFilesState = {
@@ -88,6 +94,7 @@ export type AgentsProps = {
   basePath: string;
   loading: boolean;
   error: string | null;
+  automationLocked: boolean;
   agentsList: AgentsListResult | null;
   selectedAgentId: string | null;
   activePanel: AgentsPanel;
@@ -229,6 +236,7 @@ export function renderAgents(props: AgentsProps) {
               ${props.activePanel === "files"
                 ? renderAgentFiles({
                     agentId: selectedAgent.id,
+                    automationLocked: props.automationLocked,
                     agentFilesList: props.agentFiles.list,
                     agentFilesLoading: props.agentFiles.loading,
                     agentFilesError: props.agentFiles.error,
@@ -246,6 +254,7 @@ export function renderAgents(props: AgentsProps) {
               ${props.activePanel === "automations"
                 ? renderAgentAutomations({
                     agentId: selectedAgent.id,
+                    automationLocked: props.automationLocked,
                     agentFilesList: props.agentFiles.list,
                     agentFilesLoading: props.agentFiles.loading,
                     agentFilesError: props.agentFiles.error,
@@ -304,39 +313,14 @@ export function renderAgents(props: AgentsProps) {
                 : nothing}
               ${props.activePanel === "channels"
                 ? renderAgentChannels({
-                    context: buildAgentContext(
-                      selectedAgent,
-                      props.config.form,
-                      props.agentFiles.list,
-                      defaultId,
-                      props.agentIdentityById[selectedAgent.id] ?? null,
-                    ),
-                    configForm: props.config.form,
-                    snapshot: props.channels.snapshot,
-                    loading: props.channels.loading,
-                    error: props.channels.error,
-                    lastSuccess: props.channels.lastSuccess,
-                    onRefresh: props.onChannelsRefresh,
-                    onSelectPanel: props.onSelectPanel,
+                    channelsProps: props.channels.ui,
                   })
                 : nothing}
               ${props.activePanel === "cron"
                 ? renderAgentCron({
-                    context: buildAgentContext(
-                      selectedAgent,
-                      props.config.form,
-                      props.agentFiles.list,
-                      defaultId,
-                      props.agentIdentityById[selectedAgent.id] ?? null,
-                    ),
                     agentId: selectedAgent.id,
-                    jobs: props.cron.jobs,
-                    status: props.cron.status,
-                    loading: props.cron.loading,
-                    error: props.cron.error,
-                    onRefresh: props.onCronRefresh,
-                    onRunNow: props.onCronRunNow,
-                    onSelectPanel: props.onSelectPanel,
+                    cronProps: props.cron.ui,
+                    runs: props.cron.runs,
                   })
                 : nothing}
             `}

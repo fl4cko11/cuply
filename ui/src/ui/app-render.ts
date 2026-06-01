@@ -674,7 +674,13 @@ export function renderApp(state: AppViewState) {
   const chatDisabledReason = !state.connected
     ? t("chat.disconnected")
     : isBillingLocked
-      ? "Your balance is empty. Top up on Lumeris to continue chatting."
+      ? html`
+          Your balance is empty.
+          <a href="https://www.lumeris.online" target="_blank" rel="noopener noreferrer">
+            Top up on Lumeris
+          </a>
+          to continue chatting.
+        `
       : null;
   const isChat = state.tab === "chat";
   const chatFocus = isChat && (state.settings.chatFocusMode || state.onboarding);
@@ -992,7 +998,8 @@ export function renderApp(state: AppViewState) {
               mcpServerCount: extractMcpServerCount(state),
             },
             onManageCron: () => {
-              state.tab = "cron" as import("./navigation.ts").Tab;
+              state.agentsPanel = "cron";
+              state.setTab("agents" as import("./navigation.ts").Tab);
               requestHostUpdate?.();
             },
             onBrowseSkills: () => {
@@ -1196,6 +1203,21 @@ export function renderApp(state: AppViewState) {
     state.toolsCatalogError = null;
     state.toolsCatalogLoading = false;
     resetToolsEffectiveState(state);
+  };
+  const primeCronFormForAgent = (agentId: string) => {
+    const editingJob = state.cronEditingJobId
+      ? state.cronJobs.find((job) => job.id === state.cronEditingJobId) ?? null
+      : null;
+    if (editingJob?.agentId === agentId) {
+      return;
+    }
+    state.cronEditingJobId = null;
+    state.cronForm = normalizeCronFormState({
+      ...DEFAULT_CRON_FORM,
+      agentId,
+      clearAgent: false,
+    });
+    state.cronFieldErrors = validateCronForm(state.cronForm);
   };
 
   return html`
@@ -1591,7 +1613,14 @@ export function renderApp(state: AppViewState) {
               },
               onConnect: () => state.connect(),
               onRefresh: () => state.loadOverview({ refresh: true }),
-              onNavigate: (tab) => state.setTab(tab as import("./navigation.ts").Tab),
+              onNavigate: (tab) => {
+                if (tab === "channels" || tab === "cron") {
+                  state.agentsPanel = tab;
+                  state.setTab("agents" as import("./navigation.ts").Tab);
+                  return;
+                }
+                state.setTab(tab as import("./navigation.ts").Tab);
+              },
               onRefreshLogs: () => state.loadOverview({ refresh: true }),
             })
           : nothing}
@@ -1862,6 +1891,7 @@ export function renderApp(state: AppViewState) {
                 basePath: state.basePath ?? "",
                 loading: state.agentsLoading,
                 error: state.agentsError,
+                automationLocked: isBillingLocked,
                 agentsList: state.agentsList,
                 selectedAgentId: state.agentsSelectedId ?? null,
                 activePanel: state.agentsPanel,
@@ -1876,12 +1906,148 @@ export function renderApp(state: AppViewState) {
                   loading: state.channelsLoading,
                   error: state.channelsError,
                   lastSuccess: state.channelsLastSuccess,
+                  ui: {
+                    connected: state.connected,
+                    loading: state.channelsLoading,
+                    snapshot: state.channelsSnapshot,
+                    lastError: state.channelsError,
+                    lastSuccessAt: state.channelsLastSuccess,
+                    whatsappMessage: state.whatsappLoginMessage,
+                    whatsappQrDataUrl: state.whatsappLoginQrDataUrl,
+                    whatsappConnected: state.whatsappLoginConnected,
+                    whatsappBusy: state.whatsappBusy,
+                    configSchema: state.configSchema,
+                    configSchemaLoading: state.configSchemaLoading,
+                    configForm: state.configForm,
+                    configUiHints: state.configUiHints,
+                    configSaving: state.configSaving,
+                    configFormDirty: state.configFormDirty,
+                    nostrProfileFormState: state.nostrProfileFormState,
+                    nostrProfileAccountId: state.nostrProfileAccountId,
+                    onRefresh: (probe) => loadChannels(state, probe),
+                    onWhatsAppStart: (force) => state.handleWhatsAppStart(force),
+                    onWhatsAppWait: () => state.handleWhatsAppWait(),
+                    onWhatsAppLogout: () => state.handleWhatsAppLogout(),
+                    onConfigPatch: (path, value) => updateConfigFormValue(state, path, value),
+                    onConfigSave: () => state.handleChannelConfigSave(),
+                    onConfigReload: () => state.handleChannelConfigReload(),
+                    onNostrProfileEdit: (accountId, profile) =>
+                      state.handleNostrProfileEdit(accountId, profile),
+                    onNostrProfileCancel: () => state.handleNostrProfileCancel(),
+                    onNostrProfileFieldChange: (field, value) =>
+                      state.handleNostrProfileFieldChange(field, value),
+                    onNostrProfileSave: () => state.handleNostrProfileSave(),
+                    onNostrProfileImport: () => state.handleNostrProfileImport(),
+                    onNostrProfileToggleAdvanced: () => state.handleNostrProfileToggleAdvanced(),
+                  },
                 },
                 cron: {
                   status: state.cronStatus,
                   jobs: state.cronJobs,
                   loading: state.cronLoading,
                   error: state.cronError,
+                  runs: state.cronRuns,
+                  ui: {
+                    basePath: state.basePath,
+                    loading: state.cronLoading,
+                    status: state.cronStatus,
+                    jobs: visibleCronJobs,
+                    jobsLoadingMore: state.cronJobsLoadingMore,
+                    jobsTotal: state.cronJobsTotal,
+                    jobsHasMore: state.cronJobsHasMore,
+                    jobsQuery: state.cronJobsQuery,
+                    jobsEnabledFilter: state.cronJobsEnabledFilter,
+                    jobsScheduleKindFilter: state.cronJobsScheduleKindFilter,
+                    jobsLastStatusFilter: state.cronJobsLastStatusFilter,
+                    jobsSortBy: state.cronJobsSortBy,
+                    jobsSortDir: state.cronJobsSortDir,
+                    editingJobId: state.cronEditingJobId,
+                    error: state.cronError,
+                    busy: state.cronBusy,
+                    form: state.cronForm,
+                    fieldErrors: state.cronFieldErrors,
+                    canSubmit: !hasCronFormErrors(state.cronFieldErrors),
+                    channels: state.channelsSnapshot?.channelMeta?.length
+                      ? state.channelsSnapshot.channelMeta.map((entry) => entry.id)
+                      : (state.channelsSnapshot?.channelOrder ?? []),
+                    channelLabels: state.channelsSnapshot?.channelLabels ?? {},
+                    channelMeta: state.channelsSnapshot?.channelMeta ?? [],
+                    runsJobId: state.cronRunsJobId,
+                    runs: state.cronRuns,
+                    runsTotal: state.cronRunsTotal,
+                    runsHasMore: state.cronRunsHasMore,
+                    runsLoadingMore: state.cronRunsLoadingMore,
+                    runsScope: state.cronRunsScope,
+                    runsStatuses: state.cronRunsStatuses,
+                    runsDeliveryStatuses: state.cronRunsDeliveryStatuses,
+                    runsStatusFilter: state.cronRunsStatusFilter,
+                    runsQuery: state.cronRunsQuery,
+                    runsSortDir: state.cronRunsSortDir,
+                    agentSuggestions: cronAgentSuggestions,
+                    modelSuggestions: cronModelSuggestions,
+                    thinkingSuggestions: CRON_THINKING_SUGGESTIONS,
+                    timezoneSuggestions: CRON_TIMEZONE_SUGGESTIONS,
+                    deliveryToSuggestions,
+                    accountSuggestions,
+                    onFormChange: (patch) => {
+                      state.cronForm = normalizeCronFormState({ ...state.cronForm, ...patch });
+                      state.cronFieldErrors = validateCronForm(state.cronForm);
+                    },
+                    onRefresh: () => state.loadCron(),
+                    onAdd: () => addCronJob(state),
+                    onEdit: (job) => startCronEdit(state, job),
+                    onClone: (job) => startCronClone(state, job),
+                    onCancelEdit: () => cancelCronEdit(state),
+                    onToggle: (job, enabled) => toggleCronJob(state, job, enabled),
+                    onRun: (job, mode) => runCronJob(state, job, mode ?? "force"),
+                    onRemove: (job) => removeCronJob(state, job),
+                    onQuickCreate: () => {
+                      state.cronQuickCreateOpen = true;
+                      state.cronQuickCreateStep = "what";
+                      state.cronQuickCreateDraft = createDefaultDraft();
+                      requestHostUpdate?.();
+                    },
+                    onLoadRuns: async (jobId) => {
+                      updateCronRunsFilter(state, { cronRunsScope: "job" });
+                      await loadCronRuns(state, jobId);
+                    },
+                    onLoadMoreJobs: () => loadCronJobsPage(state, { append: true }),
+                    onJobsFiltersChange: async (patch) => {
+                      updateCronJobsFilter(state, patch);
+                      const shouldReload =
+                        typeof patch.cronJobsQuery === "string" ||
+                        Boolean(patch.cronJobsEnabledFilter) ||
+                        Boolean(patch.cronJobsSortBy) ||
+                        Boolean(patch.cronJobsSortDir);
+                      if (shouldReload) {
+                        await loadCronJobsPage(state, { append: false });
+                      }
+                    },
+                    onJobsFiltersReset: async () => {
+                      updateCronJobsFilter(state, {
+                        cronJobsQuery: "",
+                        cronJobsEnabledFilter: "all",
+                        cronJobsScheduleKindFilter: "all",
+                        cronJobsLastStatusFilter: "all",
+                        cronJobsSortBy: "nextRunAtMs",
+                        cronJobsSortDir: "asc",
+                      });
+                      await loadCronJobsPage(state, { append: false });
+                    },
+                    onLoadMoreRuns: () => loadMoreCronRuns(state),
+                    onRunsFiltersChange: async (patch) => {
+                      updateCronRunsFilter(state, patch);
+                      if (state.cronRunsScope === "all") {
+                        await loadCronRuns(state, null);
+                        return;
+                      }
+                      await loadCronRuns(state, state.cronRunsJobId);
+                    },
+                    onNavigateToChat: (sessionKey) => {
+                      switchChatSession(state, sessionKey);
+                      state.setTab("chat" as import("./navigation.ts").Tab);
+                    },
+                  },
                 },
                 agentFiles: {
                   list: state.agentFilesList,
@@ -1930,6 +2096,9 @@ export function renderApp(state: AppViewState) {
                   }
                   state.agentsSelectedId = agentId;
                   resetAgentSelectionPanelState();
+                  if (state.agentsPanel === "cron") {
+                    primeCronFormForAgent(agentId);
+                  }
                   void loadAgentIdentity(state, agentId);
                   loadAgentPanelDataForSelectedAgent(agentId);
                 },
@@ -1976,6 +2145,9 @@ export function renderApp(state: AppViewState) {
                     } else {
                       resetToolsEffectiveState(state);
                     }
+                  }
+                  if (panel === "cron" && resolvedAgentId) {
+                    primeCronFormForAgent(resolvedAgentId);
                   }
                   refreshAgentsPanelSupplementalData(panel);
                 },

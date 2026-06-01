@@ -10,276 +10,57 @@ import {
 } from "../automations-markdown.ts";
 import { formatRelativeTimestamp } from "../format.ts";
 import { icons } from "../icons.ts";
-import { formatCronSchedule, formatNextRun } from "../presenter.ts";
 import type {
   AgentsFilesListResult,
-  ChannelAccountSnapshot,
-  ChannelsStatusSnapshot,
-  CronJob,
-  CronStatus,
+  CronRunLogEntry,
 } from "../types.ts";
-import { formatBytes, type AgentContext } from "./agents-utils.ts";
+import { renderChannels } from "./channels.ts";
+import type { ChannelsProps } from "./channels.types.ts";
+import { renderCron, type CronProps } from "./cron.ts";
+import { formatBytes } from "./agents-utils.ts";
 import type { AgentsPanel } from "./agents.types.ts";
 
-type ChannelSummaryEntry = {
-  id: string;
-  label: string;
-  accounts: ChannelAccountSnapshot[];
-};
-
-function resolveChannelLabel(snapshot: ChannelsStatusSnapshot, id: string) {
-  const meta = snapshot.channelMeta?.find((entry) => entry.id === id);
-  if (meta?.label) {
-    return meta.label;
-  }
-  return snapshot.channelLabels?.[id] ?? id;
-}
-
-function resolveChannelEntries(snapshot: ChannelsStatusSnapshot | null): ChannelSummaryEntry[] {
-  if (!snapshot) {
-    return [];
-  }
-  const ids = new Set<string>();
-  for (const id of snapshot.channelOrder ?? []) {
-    ids.add(id);
-  }
-  for (const entry of snapshot.channelMeta ?? []) {
-    ids.add(entry.id);
-  }
-  for (const id of Object.keys(snapshot.channelAccounts ?? {})) {
-    ids.add(id);
-  }
-  const ordered: string[] = [];
-  const seed = snapshot.channelOrder?.length ? snapshot.channelOrder : Array.from(ids);
-  for (const id of seed) {
-    if (!ids.has(id)) {
-      continue;
-    }
-    ordered.push(id);
-    ids.delete(id);
-  }
-  for (const id of ids) {
-    ordered.push(id);
-  }
-  return ordered.map((id) => ({
-    id,
-    label: resolveChannelLabel(snapshot, id),
-    accounts: snapshot.channelAccounts?.[id] ?? [],
-  }));
-}
-
-type ChannelTone = "ok" | "warn" | "danger" | "off";
-
-function summarizeChannelAccounts(accounts: ChannelAccountSnapshot[]) {
-  let connected = 0;
-  let configured = 0;
-  let enabled = 0;
-  for (const account of accounts) {
-    const probeOk =
-      account.probe && typeof account.probe === "object" && "ok" in account.probe
-        ? Boolean((account.probe as { ok?: unknown }).ok)
-        : false;
-    const isConnected = account.connected === true || account.running === true || probeOk;
-    if (isConnected) {
-      connected += 1;
-    }
-    if (account.configured) {
-      configured += 1;
-    }
-    if (account.enabled) {
-      enabled += 1;
-    }
-  }
-  return {
-    total: accounts.length,
-    connected,
-    configured,
-    enabled,
-  };
-}
-
-function deriveChannelTone(summary: {
-  total: number;
-  connected: number;
-  configured: number;
-  enabled: number;
-}): { tone: ChannelTone; label: string } {
-  if (summary.total === 0 || summary.configured === 0) {
-    return { tone: "off", label: "Not configured" };
-  }
-  if (summary.connected > 0) {
-    return { tone: "ok", label: "Connected" };
-  }
-  if (summary.enabled > 0) {
-    return { tone: "warn", label: "Degraded" };
-  }
-  return { tone: "danger", label: "Offline" };
-}
-
 export function renderAgentChannels(params: {
-  context: AgentContext;
-  configForm: Record<string, unknown> | null;
-  snapshot: ChannelsStatusSnapshot | null;
-  loading: boolean;
-  error: string | null;
-  lastSuccess: number | null;
-  onRefresh: () => void;
-  onSelectPanel: (panel: AgentsPanel) => void;
+  channelsProps: ChannelsProps;
 }) {
-  const entries = resolveChannelEntries(params.snapshot);
-  const lastSuccessLabel = params.lastSuccess
-    ? formatRelativeTimestamp(params.lastSuccess)
-    : "never";
-
-  return html`
-    <div class="agent-panels">
-      <section class="ov-panel">
-        <div class="ov-panel__head">
-          <div class="ov-panel__heading">
-            <h3 class="ov-panel__title">Channels</h3>
-            <div class="ov-panel__sub">
-              Messaging channels available to this agent. Last refresh: ${lastSuccessLabel}.
-            </div>
-          </div>
-          <button class="btn btn--sm" ?disabled=${params.loading} @click=${params.onRefresh}>
-            ${params.loading ? t("common.refreshing") : t("common.refresh")}
-          </button>
-        </div>
-
-        ${params.error
-          ? html`<div class="callout danger" style="margin: 0;">${params.error}</div>`
-          : nothing}
-        ${!params.snapshot
-          ? html`
-              <div class="ov-panel__empty muted">Load channels to see live status.</div>
-            `
-          : entries.length === 0
-            ? html`<div class="ov-panel__empty muted">No channels configured.</div>`
-            : html`
-                <div class="agent-rows">
-                  ${entries.map((entry) => {
-                    const summary = summarizeChannelAccounts(entry.accounts);
-                    const tone = deriveChannelTone(summary);
-                    return html`
-                      <div class="agent-channel-row">
-                        <span class="ov-status-dot ov-status-dot--${tone.tone}"></span>
-                        <div>
-                          <span class="agent-channel-row__name">${entry.label}</span>
-                          <span class="agent-channel-row__meta" style="margin-left: 8px;"
-                            >${entry.id}</span
-                          >
-                        </div>
-                        <span class="agent-channel-row__meta">
-                          ${summary.total
-                            ? `${summary.connected}/${summary.total}`
-                            : "—"}
-                        </span>
-                        <span class="ov-status-pill ov-status-pill--${tone.tone === "off"
-                          ? "warn"
-                          : tone.tone}">
-                          ${tone.label}
-                        </span>
-                      </div>
-                    `;
-                  })}
-                </div>
-              `}
-      </section>
-    </div>
-  `;
-}
-
-function describeNextRun(nextRunAtMs?: number | null): string {
-  if (typeof nextRunAtMs !== "number" || !Number.isFinite(nextRunAtMs)) {
-    return "—";
-  }
-  const diff = nextRunAtMs - Date.now();
-  if (diff <= 0) {
-    return "due now";
-  }
-  const minutes = Math.round(diff / 60_000);
-  if (minutes < 1) {
-    return "in <1m";
-  }
-  if (minutes < 60) {
-    return `in ${minutes}m`;
-  }
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) {
-    return `in ${hours}h`;
-  }
-  const days = Math.round(hours / 24);
-  return `in ${days}d`;
+  return html`<div class="agent-panels">${renderChannels(params.channelsProps)}</div>`;
 }
 
 export function renderAgentCron(params: {
-  context: AgentContext;
   agentId: string;
-  jobs: CronJob[];
-  status: CronStatus | null;
-  loading: boolean;
-  error: string | null;
-  onRefresh: () => void;
-  onRunNow: (jobId: string) => void;
-  onSelectPanel: (panel: AgentsPanel) => void;
+  cronProps: CronProps;
+  runs: CronRunLogEntry[];
 }) {
-  const jobs = params.jobs.filter((job) => job.agentId === params.agentId);
-  const nextWakeLabel = formatNextRun(params.status?.nextWakeAtMs ?? null);
+  const jobs = params.cronProps.jobs.filter((job) => job.agentId === params.agentId);
+  const jobIds = new Set(jobs.map((job) => job.id));
+  const filteredRuns = params.runs.filter((entry) => jobIds.has(entry.jobId));
+  const editingJob = params.cronProps.editingJobId
+    ? jobs.find((job) => job.id === params.cronProps.editingJobId) ?? null
+    : null;
 
   return html`
     <div class="agent-panels">
-      <section class="ov-panel">
-        <div class="ov-panel__head">
-          <div class="ov-panel__heading">
-            <h3 class="ov-panel__title">Cron jobs</h3>
-            <div class="ov-panel__sub">
-              ${jobs.length} job${jobs.length === 1 ? "" : "s"} targeting this agent.
-              ${params.status?.enabled === false
-                ? " Scheduler disabled."
-                : params.status
-                  ? ` Next wake: ${nextWakeLabel}.`
-                  : ""}
-            </div>
-          </div>
-          <button class="btn btn--sm" ?disabled=${params.loading} @click=${params.onRefresh}>
-            ${params.loading ? t("common.refreshing") : t("common.refresh")}
-          </button>
-        </div>
-
-        ${params.error
-          ? html`<div class="callout danger" style="margin: 0;">${params.error}</div>`
-          : nothing}
-        ${jobs.length === 0
-          ? html`<div class="ov-panel__empty muted">No jobs assigned to this agent.</div>`
-          : html`
-              <div class="agent-rows">
-                ${jobs.map((job) => {
-                  const tone: ChannelTone = job.enabled ? "ok" : "off";
-                  const next = describeNextRun(job.nextRunAtMs);
-                  return html`
-                    <div class="agent-cron-row">
-                      <span class="ov-status-dot ov-status-dot--${tone}"></span>
-                      <div>
-                        <div class="agent-cron-row__name">${job.name}</div>
-                        ${job.description
-                          ? html`<div class="agent-cron-row__sub">${job.description}</div>`
-                          : nothing}
-                      </div>
-                      <span class="agent-cron-row__cron">${formatCronSchedule(job)}</span>
-                      <span class="agent-cron-row__next">${job.enabled ? next : "disabled"}</span>
-                      <button
-                        class="btn btn--sm"
-                        ?disabled=${!job.enabled}
-                        @click=${() => params.onRunNow(job.id)}
-                      >
-                        Run now
-                      </button>
-                    </div>
-                  `;
-                })}
-              </div>
-            `}
-      </section>
+      ${renderCron({
+        ...params.cronProps,
+        forcedAgentId: params.agentId,
+        jobs,
+        jobsTotal: jobs.length,
+        editingJobId: editingJob?.id ?? null,
+        form: {
+          ...params.cronProps.form,
+          agentId: params.agentId,
+          clearAgent: false,
+        },
+        runs: filteredRuns,
+        runsTotal: filteredRuns.length,
+        agentSuggestions: [params.agentId],
+        onFormChange: (patch) =>
+          params.cronProps.onFormChange({
+            ...patch,
+            agentId: params.agentId,
+            clearAgent: false,
+          }),
+      })}
     </div>
   `;
 }
@@ -290,14 +71,14 @@ function fileIcon() {
 
 function renderAutomationControls(params: {
   draft: string;
+  locked: boolean;
   onDraftChange: (content: string) => void;
 }) {
   const parsed = parseAutomationsMarkdown(params.draft);
   if (parsed.definitions.length === 0) {
     return html`
       <div class="callout info" style="margin: 0;">
-        Add <span class="mono">## Automation: ...</span> sections to manage automation toggles
-        from the UI.
+        Add automation entries to start managing them here.
       </div>
     `;
   }
@@ -305,12 +86,18 @@ function renderAutomationControls(params: {
   return html`
     <div class="agent-automations">
       <div class="agent-automations__head">
-        <div class="agent-automations__title">Automation toggles</div>
+        <div class="agent-automations__title">Automations</div>
         <div class="agent-automations__sub">
-          Updates <span class="mono">Enabled Automations</span> and matching
-          <span class="mono">Status:</span> lines in the markdown.
+          Turn scheduled helpers on or off for this assistant.
         </div>
       </div>
+      ${params.locked
+        ? html`
+            <div class="callout warn" style="margin: 0 0 12px 0;">
+              Automations are locked until this account has credits again.
+            </div>
+          `
+        : nothing}
       ${parsed.definitions.some((automation) => automation.source === "enabled-list")
         ? html`
             <div class="callout warn" style="margin: 0 0 12px 0;">
@@ -329,12 +116,11 @@ function renderAutomationControls(params: {
                   <div class="agent-automation-card__title">${automation.title}</div>
                   ${automation.source === "enabled-list"
                     ? html`
-                        <span class="agent-automation-card__warning">Missing section</span>
+                        <span class="agent-automation-card__warning">Needs details</span>
                       `
                     : nothing}
                 </div>
                 <div class="agent-automation-card__meta">
-                  <span class="mono">${automation.key}</span>
                   ${automation.frequency ? html`<span>${automation.frequency}</span>` : nothing}
                   ${automation.category ? html`<span>${automation.category}</span>` : nothing}
                 </div>
@@ -348,8 +134,12 @@ function renderAutomationControls(params: {
                     class="agent-automation-switch__input"
                     type="checkbox"
                     .checked=${enabled}
+                    ?disabled=${params.locked}
                     aria-label=${`Toggle ${automation.title}`}
                     @change=${(e: Event) => {
+                      if (params.locked) {
+                        return;
+                      }
                       const checked = (e.target as HTMLInputElement).checked;
                       params.onDraftChange(
                         setAutomationEnabledState(params.draft, automation.key, checked),
@@ -371,6 +161,7 @@ function renderAutomationControls(params: {
 
 export function renderAgentAutomations(params: {
   agentId: string;
+  automationLocked: boolean;
   agentFilesList: AgentsFilesListResult | null;
   agentFilesLoading: boolean;
   agentFilesError: string | null;
@@ -398,9 +189,8 @@ export function renderAgentAutomations(params: {
         <div class="ov-panel__heading">
           <h3 class="ov-panel__title">Automations</h3>
           <div class="ov-panel__sub">
-            Toggle automations from <span class="mono">AUTOMATIONS.md</span>. Runtime details stay
-            in <span class="mono">TOOLS.md</span> and <span class="mono">HEARTBEAT.md</span>. Saving
-            this panel also refreshes managed heartbeat tasks for enabled automations.
+            Manage recurring automations for this assistant. Saving also updates the scheduled
+            checks behind the scenes.
           </div>
         </div>
         <div class="agent-files-main__actions">
@@ -413,19 +203,27 @@ export function renderAgentAutomations(params: {
           </button>
           <button
             class="btn btn--sm"
+            ?disabled=${params.automationLocked}
             @click=${() => {
+              if (params.automationLocked) {
+                return;
+              }
               params.onSelectFile(fileName);
               params.onSelectPanel("files");
             }}
           >
-            ${icons.fileText ?? ""} Open file
+            ${icons.fileText ?? ""} Open source
           </button>
-          <button class="btn btn--sm" ?disabled=${!isDirty} @click=${() => params.onFileReset(fileName)}>
+          <button
+            class="btn btn--sm"
+            ?disabled=${params.automationLocked || !isDirty}
+            @click=${() => params.onFileReset(fileName)}
+          >
             Reset
           </button>
           <button
             class="btn btn--sm primary"
-            ?disabled=${params.agentFileSaving || !isDirty}
+            ?disabled=${params.automationLocked || params.agentFileSaving || !isDirty}
             @click=${() => params.onFileSave(fileName)}
           >
             ${params.agentFileSaving ? "Saving…" : "Save"}
@@ -439,34 +237,33 @@ export function renderAgentAutomations(params: {
       ${!list
         ? html`
             <div class="ov-panel__empty muted">
-              Load the agent workspace files to manage automations.
+              Load assistant files to manage automations.
             </div>
           `
         : !fileEntry
           ? html`
               <div class="callout info" style="margin: 0;">
-                <span class="mono">AUTOMATIONS.md</span> is not in the workspace file list yet.
+                Automation settings are not available yet for this assistant.
               </div>
             `
           : !hasLoadedContent && !params.agentFilesLoading
             ? html`
                 <div class="ov-panel__empty muted">
-                  Loading automation definitions from
-                  <span class="mono">AUTOMATIONS.md</span>…
+                  Loading automation settings…
                 </div>
               `
             : html`
                 ${fileEntry.missing
                   ? html`
                       <div class="callout info" style="margin: 0;">
-                        This file is missing. Saving here will create
-                        <span class="mono">AUTOMATIONS.md</span> in the agent workspace.
+                        Automation settings have not been created yet. Saving here will create
+                        them automatically.
                       </div>
                     `
                   : nothing}
-                <div class="muted mono" style="font-size: 11px;">${fileEntry.path}</div>
                 ${renderAutomationControls({
                   draft,
+                  locked: params.automationLocked,
                   onDraftChange: (content) => params.onFileDraftChange(fileName, content),
                 })}
               `}
@@ -476,6 +273,7 @@ export function renderAgentAutomations(params: {
 
 export function renderAgentFiles(params: {
   agentId: string;
+  automationLocked: boolean;
   agentFilesList: AgentsFilesListResult | null;
   agentFilesLoading: boolean;
   agentFilesError: string | null;
@@ -496,6 +294,8 @@ export function renderAgentFiles(params: {
   const baseContent = active ? (params.agentFileContents[active] ?? "") : "";
   const draft = active ? (params.agentFileDrafts[active] ?? baseContent) : "";
   const isDirty = active ? draft !== baseContent : false;
+  const activeAutomationFile = active === "AUTOMATIONS.md" || active === "HEARTBEAT.md";
+  const activeFileLocked = params.automationLocked && activeAutomationFile;
 
   return html`
     <section class="ov-panel">
@@ -504,9 +304,8 @@ export function renderAgentFiles(params: {
           <h3 class="ov-panel__title">Files</h3>
           <div class="ov-panel__sub">
             ${list
-              ? html`Workspace
-                  <span class="mono" style="color: var(--text);">${list.workspace}</span>`
-              : "Bootstrap persona, identity, tool, and automation guidance."}
+              ? "Instructions, notes, and automation files for this assistant."
+              : "Instructions, notes, and automation files for this assistant."}
           </div>
         </div>
         <button
@@ -524,7 +323,7 @@ export function renderAgentFiles(params: {
       ${!list
         ? html`
             <div class="ov-panel__empty muted">
-              Load the agent workspace files to edit core instructions.
+              Load assistant files to edit instructions.
             </div>
           `
         : files.length === 0
@@ -567,8 +366,12 @@ export function renderAgentFiles(params: {
                           <div class="agent-files-main__actions">
                             <button
                               class="btn btn--sm"
+                              ?disabled=${activeFileLocked}
                               title="Preview rendered markdown"
                               @click=${(e: Event) => {
+                                if (activeFileLocked) {
+                                  return;
+                                }
                                 const btn = e.currentTarget as HTMLElement;
                                 const dialog = btn.closest(".ov-panel")?.querySelector("dialog");
                                 if (dialog) {
@@ -580,20 +383,27 @@ export function renderAgentFiles(params: {
                             </button>
                             <button
                               class="btn btn--sm"
-                              ?disabled=${!isDirty}
+                              ?disabled=${activeFileLocked || !isDirty}
                               @click=${() => params.onFileReset(activeEntry.name)}
                             >
                               Reset
                             </button>
                             <button
                               class="btn btn--sm primary"
-                              ?disabled=${params.agentFileSaving || !isDirty}
+                              ?disabled=${activeFileLocked || params.agentFileSaving || !isDirty}
                               @click=${() => params.onFileSave(activeEntry.name)}
                             >
                               ${params.agentFileSaving ? "Saving…" : "Save"}
                             </button>
                           </div>
                         </div>
+                        ${activeFileLocked
+                          ? html`
+                              <div class="callout warn" style="margin: 0;">
+                                Automation files are locked until this account has credits again.
+                              </div>
+                            `
+                          : nothing}
                         ${activeEntry.missing
                           ? html`
                               <div class="callout info" style="margin: 0;">
@@ -602,10 +412,10 @@ export function renderAgentFiles(params: {
                               </div>
                             `
                           : nothing}
-                        <div class="muted mono" style="font-size: 11px;">${activeEntry.path}</div>
                         <textarea
                           class="agent-files-textarea agent-file-textarea"
                           .value=${draft}
+                          ?disabled=${activeFileLocked}
                           @input=${(e: Event) =>
                             params.onFileDraftChange(
                               activeEntry.name,

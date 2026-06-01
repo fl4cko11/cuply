@@ -284,8 +284,8 @@ export const en: TranslationMap = {
       title: "Attention",
     },
     eventLog: {
-      title: "Event log",
-      subtitle: "Recent gateway activity",
+      title: "Recent activity",
+      subtitle: "Latest background updates",
       empty: "No recent activity.",
     },
     gateway: {

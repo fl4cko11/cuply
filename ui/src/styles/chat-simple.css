@@ -316,6 +316,9 @@
   text-align: center;
   pointer-events: none;
 }
+.chs-empty-cta {
+  pointer-events: auto;
+}
 .chs-empty-glyph {
   width: 64px;
   height: 64px;

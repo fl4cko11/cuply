@@ -594,6 +594,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                   Your workspace is connected, but messaging is currently paused until your balance is restored.
                 </p>
                 <a
+                  class="chs-empty-cta"
                   href="https://www.lumeris.online"
                   target="_blank"
                   rel="noopener noreferrer"
