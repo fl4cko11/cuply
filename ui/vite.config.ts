@@ -15,5 +15,12 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    proxy: {
+      "/api_usage": {
+        target: process.env.LUMERIS_USAGE_API_PROXY_TARGET || "http://127.0.0.1:8400",
+        changeOrigin: true,
+        rewrite: (value) => value.replace(/^\/api_usage/, ""),
+      },
+    },
   },
 });

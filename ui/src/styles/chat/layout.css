@@ -884,6 +884,8 @@
 
 .chat-session-picker {
   position: relative;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .chat-controls__session-row {
@@ -891,10 +893,13 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .chat-session-picker__details {
   position: relative;
+  display: block;
+  min-width: 0;
 }
 
 .chat-session-picker__summary {
@@ -905,7 +910,6 @@
   gap: 8px;
   width: 100%;
   min-width: 140px;
-  max-width: 300px;
   height: 32px;
   padding: 6px 10px;
   border-radius: var(--radius-md);
@@ -1035,6 +1039,10 @@
 .chat-session-picker__create svg {
   width: 14px;
   height: 14px;
+}
+
+.chat-session-picker__create {
+  flex: 0 0 auto;
 }
 
 .chat-controls__model {

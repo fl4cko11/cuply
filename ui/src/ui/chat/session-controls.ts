@@ -115,7 +115,8 @@ export function renderChatSessionSelect(
         title="New session"
         aria-label="New session"
         ?disabled=${!state.connected || !state.client}
-        @click=${async () => {
+        @click=${async (event: Event) => {
+          closeSessionPicker(event.currentTarget);
           await createSessionFromPicker(state, onSwitchSession);
         }}
       >
@@ -124,6 +125,14 @@ export function renderChatSessionSelect(
       ${modelSelect} ${thinkingSelect}
     </div>
   `;
+}
+
+function closeSessionPicker(source: EventTarget | null) {
+  const root = source instanceof HTMLElement ? source.closest(".chat-controls__session-row") : null;
+  const details = root?.querySelector(".chat-session-picker__details");
+  if (details instanceof HTMLDetailsElement) {
+    details.open = false;
+  }
 }
 
 function canDeleteSession(state: AppViewState, sessionKey: string): boolean {
