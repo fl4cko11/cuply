@@ -6,6 +6,10 @@ import {
   resolveSendableOutboundReplyParts,
 } from "openclaw/plugin-sdk/reply-payload";
 import {
+  disableAutomationsForExhaustedCredits,
+  restoreAutomationsAfterBillingRecovery,
+} from "../agents/automations-billing-state.js";
+import {
   resolveAgentConfig,
   resolveAgentWorkspaceDir,
   resolveDefaultAgentId,
@@ -43,6 +47,10 @@ import {
 import type { AgentDefaultsConfig } from "../config/types.agent-defaults.js";
 import type { OpenClawConfig } from "../config/types.openclaw.js";
 import { resolveCronSession } from "../cron/isolated-agent/session.js";
+import {
+  assertUsageCreditsAvailable,
+  isUsageCreditsExhaustedError,
+} from "../gateway/usage-billing.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import { getQueueSize } from "../process/command-queue.js";
 import { CommandLane } from "../process/lanes.js";
@@ -732,6 +740,38 @@ export async function runHeartbeatOnce(opts: {
     return { status: "skipped", reason: "requests-in-flight" };
   }
 
+  const workspaceDir = resolveAgentWorkspaceDir(cfg, agentId);
+  try {
+    await assertUsageCreditsAvailable({
+      sessionKey: opts.sessionKey,
+      source: "heartbeat-preflight",
+    });
+    await restoreAutomationsAfterBillingRecovery(workspaceDir);
+  } catch (err) {
+    if (!isUsageCreditsExhaustedError(err)) {
+      throw err;
+    }
+    try {
+      await disableAutomationsForExhaustedCredits(workspaceDir);
+    } catch (disableErr) {
+      log.warn("heartbeat: failed to disable automations after credits were exhausted", {
+        agentId,
+        err: String(disableErr),
+      });
+    }
+    emitHeartbeatEvent({
+      status: "skipped",
+      reason: "billing-exhausted",
+      durationMs: Date.now() - startedAt,
+    });
+    log.info("heartbeat: skipped preflight because credits were exhausted", {
+      agentId,
+      creditsAvailable: err.creditsAvailable,
+      hardLimitExceeded: err.hardLimitExceeded,
+    });
+    return { status: "skipped", reason: "billing-exhausted" };
+  }
+
   // Preflight centralizes trigger classification, event inspection, and HEARTBEAT.md gating.
   const preflight = await resolveHeartbeatPreflight({
     cfg,
@@ -812,7 +852,6 @@ export async function runHeartbeatOnce(opts: {
   const canRelayToUser = Boolean(
     delivery.channel !== "none" && delivery.to && visibility.showAlerts,
   );
-  const workspaceDir = resolveAgentWorkspaceDir(cfg, agentId);
   const { prompt, hasExecCompletion, hasCronEvents } = resolveHeartbeatRunPrompt({
     cfg,
     heartbeat,
@@ -1240,6 +1279,31 @@ export async function runHeartbeatOnce(opts: {
     consumeInspectedSystemEvents();
     return { status: "ran", durationMs: Date.now() - startedAt };
   } catch (err) {
+    if (isUsageCreditsExhaustedError(err)) {
+      try {
+        await disableAutomationsForExhaustedCredits(workspaceDir);
+      } catch (disableErr) {
+        log.warn("heartbeat: failed to disable automations after credits were exhausted", {
+          agentId,
+          err: String(disableErr),
+        });
+      }
+
+      emitHeartbeatEvent({
+        status: "skipped",
+        reason: "billing-exhausted",
+        durationMs: Date.now() - startedAt,
+        channel: delivery.channel !== "none" ? delivery.channel : undefined,
+        accountId: delivery.accountId,
+      });
+      log.info("heartbeat: skipped run because credits were exhausted", {
+        agentId,
+        creditsAvailable: err.creditsAvailable,
+        hardLimitExceeded: err.hardLimitExceeded,
+      });
+      return { status: "skipped", reason: "billing-exhausted" };
+    }
+
     const reason = formatErrorMessage(err);
     emitHeartbeatEvent({
       status: "failed",

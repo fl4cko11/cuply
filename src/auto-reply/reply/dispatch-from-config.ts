@@ -1,5 +1,6 @@
 import { resolveSendableOutboundReplyParts } from "openclaw/plugin-sdk/reply-payload";
 import { isParentOwnedBackgroundAcpSession } from "../../acp/session-interaction-mode.js";
+import { restoreAutomationsAfterBillingRecovery } from "../../agents/automations-billing-state.js";
 import {
   resolveAgentConfig,
   resolveAgentWorkspaceDir,
@@ -891,6 +892,7 @@ export async function dispatchReplyFromConfig(
         sessionKey,
         source: "dispatch",
       });
+      await restoreAutomationsAfterBillingRecovery(resolveAgentWorkspaceDir(cfg, sessionAgentId));
     } catch (err) {
       if (!isUsageCreditsExhaustedError(err)) {
         throw err;

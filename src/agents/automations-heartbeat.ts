@@ -118,6 +118,38 @@ function parseAutomationsMarkdown(content: string): AutomationDefinition[] {
   return definitions;
 }
 
+export function disableAllAutomations(content: string): string {
+  const lines = content.split(/\r?\n/u);
+  const nextLines: string[] = [];
+  let inEnabledSection = false;
+
+  for (const line of lines) {
+    if (/^##\s+/u.test(line)) {
+      inEnabledSection = line.trim().toLowerCase() === ENABLED_SECTION_HEADER.toLowerCase();
+      nextLines.push(line);
+      continue;
+    }
+
+    if (inEnabledSection) {
+      if (/^\s*-\s+.+?\s*$/u.test(line)) {
+        continue;
+      }
+      if (line.trim() && !/^\s*---\s*$/u.test(line)) {
+        inEnabledSection = false;
+      }
+    }
+
+    if (STATUS_LINE_RE.test(line)) {
+      nextLines.push("Status: disabled");
+      continue;
+    }
+
+    nextLines.push(line);
+  }
+
+  return `${nextLines.join("\n").replace(/[ \t]+$/gmu, "").trimEnd()}\n`;
+}
+
 function isTopLevelLine(line: string): boolean {
   return line.trim().length > 0 && !/^[ \t]/u.test(line);
 }

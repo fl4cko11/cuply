@@ -429,6 +429,8 @@ export async function reportUsageCharge(params: ReportUsageParams): Promise<void
       return;
     }
 
+    clearBalanceCache();
+
     logInfo(
       `usage-billing: charged request_id=${payload.request_id} user_id=${payload.user_id} provider=${payload.provider ?? "unknown"} model=${payload.model ?? "unknown"} total_tokens=${payload.total_tokens} credits_charged=${payload.credits_charged}`,
     );
@@ -458,6 +460,10 @@ function cacheBalance(params: {
     creditsAvailable: params.creditsAvailable,
     hardLimitExceeded: params.hardLimitExceeded,
   };
+}
+
+function clearBalanceCache() {
+  balanceCache = null;
 }
 
 export async function assertUsageCreditsAvailable(

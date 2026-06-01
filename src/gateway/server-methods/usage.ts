@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { restoreAutomationsAfterBillingRecovery } from "../../agents/automations-billing-state.js";
 import { loadConfig } from "../../config/config.js";
 import {
   resolveSessionFilePath,
@@ -6,6 +7,7 @@ import {
 } from "../../config/sessions/paths.js";
 import type { SessionEntry } from "../../config/sessions/types.js";
 import type { OpenClawConfig } from "../../config/types.openclaw.js";
+import { logWarn } from "../../logger.js";
 import { loadProviderUsageSummary } from "../../infra/provider-usage.js";
 import type {
   CostUsageSummary,
@@ -374,6 +376,27 @@ export const usageHandlers: GatewayRequestHandlers = {
   },
   "usage.billing": async ({ respond }) => {
     const snapshot = await loadUsageBillingSnapshot();
+    if (
+      snapshot &&
+      snapshot.hard_limit_exceeded !== true &&
+      typeof snapshot.credits_available === "number" &&
+      snapshot.credits_available > 0
+    ) {
+      const config = loadConfig();
+      const agents = listAgentsForGateway(config).agents;
+      const restoreResults = await Promise.allSettled(
+        agents.map(async (agent) => {
+          await restoreAutomationsAfterBillingRecovery(agent.workspace);
+        }),
+      );
+      for (const [index, result] of restoreResults.entries()) {
+        if (result.status === "rejected") {
+          logWarn(
+            `usage-billing: failed to restore automations for agent=${agents[index]?.id ?? "unknown"}: ${String(result.reason)}`,
+          );
+        }
+      }
+    }
     respond(
       true,
       snapshot ?? {
