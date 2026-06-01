@@ -6,16 +6,11 @@ export type BillingCreditAccount = {
   hard_limit_exceeded: boolean;
 };
 
-type BillingHistoryItem = {
-  credits_charged: number;
-  created_at: string;
-};
-
-type BillingHistoryResponse = {
-  items?: BillingHistoryItem[];
-};
-
 type BillingState = {
+  connected?: boolean;
+  client?: {
+    request<T>(method: string, params: Record<string, unknown>): Promise<T>;
+  } | null;
   billingLoading: boolean;
   billingError: string | null;
   billingBalance: BillingCreditAccount | null;
@@ -23,50 +18,69 @@ type BillingState = {
   billingLastRequestAt: string | null;
 };
 
-const DEFAULT_USAGE_API_BASE = "https://api-usage.lumeris.online";
+type GatewayBillingSnapshot = {
+  credits_available?: unknown;
+  credits_used_current_period?: unknown;
+  credits_granted_current_period?: unknown;
+  hard_limit_exceeded?: unknown;
+  last_request_credits?: unknown;
+  last_request_at?: unknown;
+};
 
-function resolveUsageApiBaseUrl(): string {
-  const runtime = globalThis as typeof globalThis & {
-    __LUMERIS_USAGE_API_BASE__?: string;
-    LUMERIS_USAGE_API_BASE?: string;
-    window?: { LUMERIS_USAGE_API_BASE?: string };
-  };
-  const candidates = [
-    runtime.window?.LUMERIS_USAGE_API_BASE,
-    runtime.LUMERIS_USAGE_API_BASE,
-    runtime.__LUMERIS_USAGE_API_BASE__,
-  ];
-  for (const candidate of candidates) {
-    if (typeof candidate === "string" && candidate.trim()) {
-      return candidate.trim().replace(/\/+$/, "");
+function normalizeFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return parsed;
     }
   }
-  return DEFAULT_USAGE_API_BASE;
+  return null;
 }
 
-async function requestUsageApi<T>(path: string): Promise<T> {
-  const response = await fetch(`${resolveUsageApiBaseUrl()}${path}`, {
-    method: "GET",
-    credentials: "include",
-    headers: {
-      Accept: "application/json",
-    },
-  });
+function applyBillingSnapshot(state: BillingState, snapshot: GatewayBillingSnapshot) {
+  const creditsAvailable = normalizeFiniteNumber(snapshot.credits_available);
+  const creditsUsedCurrentPeriod = normalizeFiniteNumber(snapshot.credits_used_current_period);
+  const creditsGrantedCurrentPeriod = normalizeFiniteNumber(snapshot.credits_granted_current_period);
+  state.billingBalance =
+    creditsAvailable === null &&
+    creditsUsedCurrentPeriod === null &&
+    creditsGrantedCurrentPeriod === null &&
+    snapshot.hard_limit_exceeded !== true
+      ? null
+      : {
+          user_id: "",
+          credits_available: creditsAvailable ?? 0,
+          credits_used_current_period: creditsUsedCurrentPeriod ?? 0,
+          credits_granted_current_period: creditsGrantedCurrentPeriod ?? 0,
+          hard_limit_exceeded: snapshot.hard_limit_exceeded === true,
+        };
+  state.billingLastRequestCredits = normalizeFiniteNumber(snapshot.last_request_credits);
+  state.billingLastRequestAt =
+    typeof snapshot.last_request_at === "string" ? snapshot.last_request_at : null;
+}
 
-  if (!response.ok) {
-    let detail = `${response.status} ${response.statusText}`.trim();
-    try {
-      const payload = (await response.json()) as { detail?: unknown };
-      if (typeof payload?.detail === "string" && payload.detail.trim()) {
-        detail = payload.detail.trim();
-      }
-    } catch {
-      // Ignore non-JSON errors and keep the HTTP status text.
-    }
-    throw new Error(detail);
+function hasGatewayBillingData(snapshot: GatewayBillingSnapshot | null): boolean {
+  if (!snapshot) {
+    return false;
   }
+  return (
+    normalizeFiniteNumber(snapshot.credits_available) !== null ||
+    normalizeFiniteNumber(snapshot.credits_used_current_period) !== null ||
+    normalizeFiniteNumber(snapshot.credits_granted_current_period) !== null ||
+    normalizeFiniteNumber(snapshot.last_request_credits) !== null ||
+    typeof snapshot.last_request_at === "string" ||
+    snapshot.hard_limit_exceeded === true
+  );
+}
 
-  return (await response.json()) as T;
+async function requestGatewayBilling(state: BillingState): Promise<GatewayBillingSnapshot | null> {
+  if (!state.connected || !state.client) {
+    throw new Error("Gateway is not connected");
+  }
+  return await state.client.request<GatewayBillingSnapshot>("usage.billing", {});
 }
 
 export async function loadBillingStatus(
@@ -79,49 +93,19 @@ export async function loadBillingStatus(
   state.billingError = null;
 
   try {
-    const [balanceResult, historyResult] = await Promise.allSettled([
-      requestUsageApi<BillingCreditAccount>("/usage/balance"),
-      requestUsageApi<BillingHistoryResponse>("/usage/history?limit=1"),
-    ]);
-
-    if (balanceResult.status === "fulfilled") {
-      state.billingBalance = balanceResult.value;
-    } else {
+    const gatewaySnapshot = await requestGatewayBilling(state);
+    if (!hasGatewayBillingData(gatewaySnapshot)) {
       state.billingBalance = null;
-    }
-
-    if (historyResult.status === "fulfilled") {
-      const lastEntry = Array.isArray(historyResult.value.items)
-        ? historyResult.value.items[0] ?? null
-        : null;
-      state.billingLastRequestCredits =
-        lastEntry && Number.isFinite(lastEntry.credits_charged) ? lastEntry.credits_charged : null;
-      state.billingLastRequestAt = lastEntry?.created_at ?? null;
-    } else {
       state.billingLastRequestCredits = null;
       state.billingLastRequestAt = null;
+      state.billingError = "Gateway did not return billing data";
+      return;
     }
-
-    if (balanceResult.status === "rejected" && historyResult.status === "rejected") {
-      throw balanceResult.reason instanceof Error
-        ? balanceResult.reason
-        : historyResult.reason instanceof Error
-          ? historyResult.reason
-          : new Error(String(balanceResult.reason ?? historyResult.reason ?? "Billing request failed"));
-    }
-
-    if (balanceResult.status === "rejected") {
-      state.billingError =
-        balanceResult.reason instanceof Error
-          ? balanceResult.reason.message
-          : String(balanceResult.reason);
-    } else if (historyResult.status === "rejected") {
-      state.billingError =
-        historyResult.reason instanceof Error
-          ? historyResult.reason.message
-          : String(historyResult.reason);
-    }
+    applyBillingSnapshot(state, gatewaySnapshot);
   } catch (err) {
+    state.billingBalance = null;
+    state.billingLastRequestCredits = null;
+    state.billingLastRequestAt = null;
     state.billingError = err instanceof Error ? err.message : String(err);
   } finally {
     state.billingLoading = false;

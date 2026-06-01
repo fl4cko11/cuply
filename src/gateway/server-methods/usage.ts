@@ -40,6 +40,7 @@ import {
   formatValidationErrors,
   validateSessionsUsageParams,
 } from "../protocol/index.js";
+import { loadUsageBillingSnapshot } from "../usage-billing.js";
 import {
   listAgentsForGateway,
   loadCombinedSessionStoreForGateway,
@@ -370,6 +371,21 @@ export const usageHandlers: GatewayRequestHandlers = {
   "usage.status": async ({ respond }) => {
     const summary = await loadProviderUsageSummary();
     respond(true, summary, undefined);
+  },
+  "usage.billing": async ({ respond }) => {
+    const snapshot = await loadUsageBillingSnapshot();
+    respond(
+      true,
+      snapshot ?? {
+        credits_available: null,
+        credits_used_current_period: null,
+        credits_granted_current_period: null,
+        hard_limit_exceeded: false,
+        last_request_credits: null,
+        last_request_at: null,
+      },
+      undefined,
+    );
   },
   "usage.cost": async ({ respond, params }) => {
     const config = loadConfig();

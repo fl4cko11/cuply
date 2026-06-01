@@ -67,7 +67,27 @@ type UsageBillingConfig = {
 
 type CreditBalanceResponse = {
   credits_available?: number;
+  credits_used_current_period?: number;
+  credits_granted_current_period?: number;
   hard_limit_exceeded?: boolean;
+};
+
+type CreditHistoryItemResponse = {
+  credits_charged?: number;
+  created_at?: string;
+};
+
+type CreditHistoryResponse = {
+  items?: CreditHistoryItemResponse[];
+};
+
+export type UsageBillingSnapshot = {
+  credits_available: number | null;
+  credits_used_current_period: number | null;
+  credits_granted_current_period: number | null;
+  hard_limit_exceeded: boolean;
+  last_request_credits: number | null;
+  last_request_at: string | null;
 };
 
 type BalanceCacheEntry = {
@@ -236,6 +256,87 @@ function computeCreditsCharged(totalTokens: number, tokensPerCredit: number): nu
     return 0;
   }
   return Math.ceil(totalTokens / tokensPerCredit);
+}
+
+function normalizeFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return null;
+}
+
+async function requestInternalUsageJson(
+  path: string,
+  config: UsageBillingConfig,
+): Promise<unknown> {
+  if (!config.apiBaseUrl || !config.internalToken) {
+    throw new Error("usage billing is not configured");
+  }
+  const timeoutSignal =
+    typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(config.timeoutMs)
+      : undefined;
+  const response = await fetch(`${config.apiBaseUrl.replace(/\/+$/, "")}${path}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${config.internalToken}`,
+      Accept: "application/json",
+    },
+    signal: timeoutSignal,
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(
+      `api_usage returned ${response.status}${detail ? ` body=${detail}` : ""}`,
+    );
+  }
+  return await response.json();
+}
+
+export async function loadUsageBillingSnapshot(): Promise<UsageBillingSnapshot | null> {
+  const config = resolveConfig();
+  if (!config.enabled || !config.apiBaseUrl || !config.internalToken || !config.userId) {
+    return null;
+  }
+
+  const userId = encodeURIComponent(config.userId);
+  const [balanceResult, historyResult] = await Promise.allSettled([
+    requestInternalUsageJson(`/internal/usage/user/${userId}/balance`, config),
+    requestInternalUsageJson(`/internal/usage/user/${userId}/history?limit=1`, config),
+  ]);
+
+  if (balanceResult.status === "rejected" && historyResult.status === "rejected") {
+    logWarn(
+      `usage-billing: ui snapshot failed for user_id=${config.userId}: balance=${String(balanceResult.reason)} history=${String(historyResult.reason)}`,
+    );
+    return null;
+  }
+
+  const balance =
+    balanceResult.status === "fulfilled" && balanceResult.value && typeof balanceResult.value === "object"
+      ? (balanceResult.value as CreditBalanceResponse)
+      : null;
+  const history =
+    historyResult.status === "fulfilled" && historyResult.value && typeof historyResult.value === "object"
+      ? (historyResult.value as CreditHistoryResponse)
+      : null;
+  const historyItems = Array.isArray(history?.items) ? history.items : [];
+  const lastEntry = historyItems[0] ?? null;
+
+  return {
+    credits_available: normalizeFiniteNumber(balance?.credits_available),
+    credits_used_current_period: normalizeFiniteNumber(balance?.credits_used_current_period),
+    credits_granted_current_period: normalizeFiniteNumber(balance?.credits_granted_current_period),
+    hard_limit_exceeded: balance?.hard_limit_exceeded === true,
+    last_request_credits: normalizeFiniteNumber(lastEntry?.credits_charged),
+    last_request_at: typeof lastEntry?.created_at === "string" ? lastEntry.created_at : null,
+  };
 }
 
 function buildPayload(params: ReportUsageParams, config: UsageBillingConfig): BillingPayload | null {
