@@ -23,17 +23,23 @@ type BillingState = {
   billingLastRequestAt: string | null;
 };
 
-const DEFAULT_USAGE_API_BASE = "/api_usage";
+const DEFAULT_USAGE_API_BASE = "https://api-usage.lumeris.online";
 
 function resolveUsageApiBaseUrl(): string {
-  const globalBase = (
-    globalThis as typeof globalThis & {
-      __LUMERIS_USAGE_API_BASE__?: string;
+  const runtime = globalThis as typeof globalThis & {
+    __LUMERIS_USAGE_API_BASE__?: string;
+    LUMERIS_USAGE_API_BASE?: string;
+    window?: { LUMERIS_USAGE_API_BASE?: string };
+  };
+  const candidates = [
+    runtime.window?.LUMERIS_USAGE_API_BASE,
+    runtime.LUMERIS_USAGE_API_BASE,
+    runtime.__LUMERIS_USAGE_API_BASE__,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) {
+      return candidate.trim().replace(/\/+$/, "");
     }
-  ).__LUMERIS_USAGE_API_BASE__;
-  const explicit = typeof globalBase === "string" ? globalBase.trim() : "";
-  if (explicit) {
-    return explicit.replace(/\/+$/, "");
   }
   return DEFAULT_USAGE_API_BASE;
 }
