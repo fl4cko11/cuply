@@ -83,6 +83,24 @@ export function renderChatSessionSelect(
                           <span class="chat-session-picker__option-label">${entry.label}</span>
                         </button>
                         <button
+                          class="chat-session-picker__edit"
+                          type="button"
+                          title="Rename session"
+                          aria-label="Rename session"
+                          ?disabled=${!state.connected || !state.client}
+                          @click=${async (event: Event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            const details = (
+                              event.currentTarget as HTMLElement
+                            ).closest("details") as HTMLDetailsElement | null;
+                            details?.removeAttribute("open");
+                            await renameSessionFromPicker(state, entry.key, entry.label);
+                          }}
+                        >
+                          ${icons.edit}
+                        </button>
+                        <button
                           class="chat-session-picker__delete"
                           type="button"
                           title="Delete session"
@@ -188,6 +206,29 @@ async function deleteSessionFromPicker(
     return;
   }
   await refreshSessionOptions(state);
+}
+
+async function renameSessionFromPicker(
+  state: AppViewState,
+  sessionKey: string,
+  currentLabel: string,
+) {
+  if (!state.client || !state.connected) {
+    return;
+  }
+  const nextLabel = window.prompt("Rename session", currentLabel)?.trim();
+  if (nextLabel == null || nextLabel === currentLabel.trim()) {
+    return;
+  }
+  try {
+    await state.client.request("sessions.patch", {
+      key: sessionKey,
+      label: nextLabel === "" ? null : nextLabel,
+    });
+    await refreshSessionOptions(state);
+  } catch (err) {
+    state.lastError = `Failed to rename session: ${String(err)}`;
+  }
 }
 
 function resolveFallbackSessionKey(state: AppViewState, deletedSessionKey: string): string {

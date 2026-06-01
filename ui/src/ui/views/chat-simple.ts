@@ -360,11 +360,12 @@ function renderCreditsCard(props: ChatProps): TemplateResult {
 
   return html`
     <div class="chs-credits-card" aria-live="polite">
-      <div class="chs-credits-row">
+      <div class="chs-credits-metric">
         <span class="chs-credits-label">Credits</span>
         <strong class="chs-credits-value">${creditsLabel}</strong>
       </div>
-      <div class="chs-credits-row">
+      <div class="chs-credits-divider" aria-hidden="true"></div>
+      <div class="chs-credits-metric">
         <span class="chs-credits-label">Last request</span>
         <span class="chs-credits-subvalue">${lastRequestLabel}</span>
       </div>

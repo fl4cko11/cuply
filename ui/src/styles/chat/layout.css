@@ -1005,6 +1005,7 @@
 }
 
 .chat-session-picker__option-btn:hover,
+.chat-session-picker__edit:hover:not(:disabled),
 .chat-session-picker__delete:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 8%, var(--panel));
 }
@@ -1017,6 +1018,7 @@
   font-size: 13px;
 }
 
+.chat-session-picker__edit,
 .chat-session-picker__delete {
   display: inline-flex;
   align-items: center;
@@ -1030,11 +1032,13 @@
   cursor: pointer;
 }
 
+.chat-session-picker__edit:disabled,
 .chat-session-picker__delete:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
 
+.chat-session-picker__edit svg,
 .chat-session-picker__delete svg,
 .chat-session-picker__create svg {
   width: 14px;

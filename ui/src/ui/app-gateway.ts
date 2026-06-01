@@ -388,12 +388,13 @@ function handleTerminalChatEvent(
         return;
       }
       resetToolStream(toolHost);
+      host.refreshBillingStatus?.({ delayMs: 250, background: true });
       flushQueue();
     });
     return true;
   }
   resetToolStream(toolHost);
-  host.refreshBillingStatus?.({ delayMs: 700, background: true });
+  host.refreshBillingStatus?.({ delayMs: 250, background: true });
   flushQueue();
   return false;
 }

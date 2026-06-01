@@ -151,10 +151,10 @@
 
 .chs-credits-card {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 152px;
-  padding: 8px 12px;
+  align-items: center;
+  gap: 12px;
+  min-width: 280px;
+  padding: 10px 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
@@ -173,11 +173,17 @@
     0 8px 20px rgba(0, 0, 0, 0.06);
 }
 
-.chs-credits-row {
+.chs-credits-metric {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.chs-credits-divider {
+  width: 1px;
+  align-self: stretch;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .chs-credits-label {
@@ -197,6 +203,10 @@
 .chs-credits-subvalue {
   color: var(--ct2);
   font-weight: 500;
+}
+
+:root[data-theme-mode="light"] .chs-credits-divider {
+  background: rgba(0, 0, 0, 0.08);
 }
 
 /* Thinking pill */
@@ -968,5 +978,8 @@ img.chs-av--bot { object-fit: cover; }
 
   .chs-credits-card {
     order: 2;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 12px;
   }
 }
