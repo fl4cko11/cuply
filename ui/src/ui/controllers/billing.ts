@@ -79,16 +79,48 @@ export async function loadBillingStatus(
   state.billingError = null;
 
   try {
-    const [balance, history] = await Promise.all([
+    const [balanceResult, historyResult] = await Promise.allSettled([
       requestUsageApi<BillingCreditAccount>("/usage/balance"),
       requestUsageApi<BillingHistoryResponse>("/usage/history?limit=1"),
     ]);
-    const lastEntry = Array.isArray(history.items) ? history.items[0] ?? null : null;
 
-    state.billingBalance = balance;
-    state.billingLastRequestCredits =
-      lastEntry && Number.isFinite(lastEntry.credits_charged) ? lastEntry.credits_charged : null;
-    state.billingLastRequestAt = lastEntry?.created_at ?? null;
+    if (balanceResult.status === "fulfilled") {
+      state.billingBalance = balanceResult.value;
+    } else {
+      state.billingBalance = null;
+    }
+
+    if (historyResult.status === "fulfilled") {
+      const lastEntry = Array.isArray(historyResult.value.items)
+        ? historyResult.value.items[0] ?? null
+        : null;
+      state.billingLastRequestCredits =
+        lastEntry && Number.isFinite(lastEntry.credits_charged) ? lastEntry.credits_charged : null;
+      state.billingLastRequestAt = lastEntry?.created_at ?? null;
+    } else {
+      state.billingLastRequestCredits = null;
+      state.billingLastRequestAt = null;
+    }
+
+    if (balanceResult.status === "rejected" && historyResult.status === "rejected") {
+      throw balanceResult.reason instanceof Error
+        ? balanceResult.reason
+        : historyResult.reason instanceof Error
+          ? historyResult.reason
+          : new Error(String(balanceResult.reason ?? historyResult.reason ?? "Billing request failed"));
+    }
+
+    if (balanceResult.status === "rejected") {
+      state.billingError =
+        balanceResult.reason instanceof Error
+          ? balanceResult.reason.message
+          : String(balanceResult.reason);
+    } else if (historyResult.status === "rejected") {
+      state.billingError =
+        historyResult.reason instanceof Error
+          ? historyResult.reason.message
+          : String(historyResult.reason);
+    }
   } catch (err) {
     state.billingError = err instanceof Error ? err.message : String(err);
   } finally {
