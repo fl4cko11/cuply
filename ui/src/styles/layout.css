@@ -249,6 +249,24 @@
   text-overflow: ellipsis;
 }
 
+.topnav-shell .dashboard-header__chat-controls .chat-session-picker__summary {
+  min-width: 0;
+  max-width: 210px;
+  height: 28px;
+  padding: 4px 10px;
+}
+
+.topnav-shell .dashboard-header__chat-controls .chat-session-picker__label,
+.topnav-shell .dashboard-header__chat-controls .chat-session-picker__option-label {
+  font-size: 12.5px;
+}
+
+.topnav-shell .dashboard-header__chat-controls .chat-session-picker__create {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+}
+
 .topnav-shell .dashboard-header__chat-controls .btn--icon {
   width: 28px;
   height: 28px;

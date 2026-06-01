@@ -118,7 +118,6 @@ import {
   updateSkillEdit,
   updateSkillEnabled,
 } from "./controllers/skills.ts";
-import { buildExternalLinkRel, EXTERNAL_LINK_TARGET } from "./external-link.ts";
 import "./components/dashboard-header.ts";
 import { icons } from "./icons.ts";
 import { normalizeBasePath, TAB_GROUPS, subtitleForTab, titleForTab } from "./navigation.ts";
@@ -665,7 +664,18 @@ export function renderApp(state: AppViewState) {
   const presenceCount = state.presenceEntries.length;
   const sessionsCount = state.sessionsResult?.count ?? null;
   const cronNext = state.cronStatus?.nextWakeAtMs ?? null;
-  const chatDisabledReason = state.connected ? null : t("chat.disconnected");
+  const creditsAvailable = state.billingBalance?.credits_available ?? null;
+  const isBillingLocked =
+    state.connected &&
+    Boolean(
+      state.billingBalance &&
+        (state.billingBalance.hard_limit_exceeded || state.billingBalance.credits_available <= 0),
+    );
+  const chatDisabledReason = !state.connected
+    ? t("chat.disconnected")
+    : isBillingLocked
+      ? "Your balance is empty. Top up on Lumeris to continue chatting."
+      : null;
   const isChat = state.tab === "chat";
   const chatFocus = isChat && (state.settings.chatFocusMode || state.onboarding);
   const navDrawerOpen = state.navDrawerOpen && !chatFocus && !state.onboarding;
@@ -1379,6 +1389,7 @@ export function renderApp(state: AppViewState) {
                     (g) => g.label === "advanced" || g.label === "settings",
                   );
                   const primaryTabs = [...chatGroup.tabs, ...(mainGroup?.tabs ?? [])];
+                  const advancedTabs = advancedSubGroups.flatMap((group) => group.tabs);
                   // Default collapsed — user opens Advanced only when needed.
                   const isAdvancedCollapsed =
                     state.settings.navGroupsCollapsed.advanced ?? true;
@@ -1411,10 +1422,8 @@ export function renderApp(state: AppViewState) {
                         ${showMoreCompact
                           ? html`
                               <div class="nav-section__items nav-section__items--more-compact">
-                                ${advancedSubGroups.flatMap((group) =>
-                                  group.tabs.map((tab) =>
-                                    renderTab(state, tab, { collapsed: true }),
-                                  ),
+                                ${advancedTabs.map((tab) =>
+                                  renderTab(state, tab, { collapsed: true }),
                                 )}
                               </div>
                             `
@@ -1445,8 +1454,8 @@ export function renderApp(state: AppViewState) {
                         >
                       </button>
                       <div class="nav-section__items nav-section__items--nested">
-                        ${advancedSubGroups.map((group) =>
-                          renderGroup(group, { nested: true }),
+                        ${advancedTabs.map((tab) =>
+                          renderTab(state, tab, { collapsed: false }),
                         )}
                       </div>
                     </section>
@@ -2416,9 +2425,15 @@ export function renderApp(state: AppViewState) {
               draft: state.chatMessage,
               queue: state.chatQueue,
               connected: state.connected,
-              canSend: state.connected,
+              canSend: state.connected && !isBillingLocked,
               disabledReason: chatDisabledReason,
               error: state.lastError,
+              billingLoading: state.billingLoading,
+              billingError: state.billingError,
+              billingCreditsAvailable: creditsAvailable,
+              billingCreditsUsedCurrentPeriod:
+                state.billingBalance?.credits_used_current_period ?? null,
+              billingLastRequestCredits: state.billingLastRequestCredits,
               sessions: state.sessionsResult,
               focusMode: chatFocus,
               autoExpandToolCalls: false,

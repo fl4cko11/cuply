@@ -5,21 +5,11 @@ import { normalizeLowercaseStringOrEmpty } from "./string-coerce.ts";
 export const TAB_GROUPS = [
   { label: "chat", tabs: ["chat"] },
   // Top-level shortcuts surfaced directly under Chat (no group header).
-  { label: "main", tabs: ["overview", "agents", "skills", "channels"] },
-  // Everything else lives inside the collapsible "Advanced" wrapper.
-  { label: "advanced", tabs: ["instances", "sessions", "usage", "cron", "nodes", "dreams"] },
+  { label: "main", tabs: ["overview", "agents", "skills", "channels", "cron"] },
+  // Advanced stays as a single flat list so related tools appear in one place.
   {
-    label: "settings",
-    tabs: [
-      "config",
-      "communications",
-      "appearance",
-      "automation",
-      "infrastructure",
-      "aiAgents",
-      "debug",
-      "logs",
-    ],
+    label: "advanced",
+    tabs: ["nodes", "config", "communications", "appearance", "automation", "infrastructure", "aiAgents"],
   },
 ] as const;
 
@@ -67,7 +57,13 @@ const TAB_PATHS: Record<Tab, string> = {
 };
 
 const PATH_ALIASES: Record<string, Tab> = {
-  "/dreams": "dreams",
+  "/usage": "overview",
+  "/instances": "overview",
+  "/sessions": "overview",
+  "/debug": "overview",
+  "/logs": "overview",
+  "/dreaming": "overview",
+  "/dreams": "overview",
 };
 
 const PATH_TO_TAB = new Map<string, Tab>([

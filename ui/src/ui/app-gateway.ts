@@ -89,6 +89,7 @@ type GatewayHost = {
   assistantAvatar: string | null;
   assistantAgentId: string | null;
   serverVersion: string | null;
+  refreshBillingStatus?: (opts?: { delayMs?: number; background?: boolean }) => void;
   sessionKey: string;
   chatRunId: string | null;
   refreshSessionsAfterChat: Set<string>;
@@ -293,6 +294,7 @@ export function connectGateway(host: GatewayHost, options?: ConnectGatewayOption
       void loadHealthState(host as unknown as HealthState);
       void loadNodes(host as unknown as NodesState, { quiet: true });
       void loadDevices(host as unknown as DevicesState, { quiet: true });
+      host.refreshBillingStatus?.({ delayMs: 0, background: false });
       void refreshActiveTab(host as unknown as Parameters<typeof refreshActiveTab>[0]);
     },
     onClose: ({ code, reason, error }) => {
@@ -391,6 +393,7 @@ function handleTerminalChatEvent(
     return true;
   }
   resetToolStream(toolHost);
+  host.refreshBillingStatus?.({ delayMs: 700, background: true });
   flushQueue();
   return false;
 }

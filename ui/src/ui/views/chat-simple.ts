@@ -335,6 +335,43 @@ function highlightMatches(html: string, query: string): string {
   );
 }
 
+function formatCredits(value: number | null | undefined): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return "—";
+  }
+  return value.toLocaleString();
+}
+
+function renderCreditsCard(props: ChatProps): TemplateResult {
+  const hasBalance = typeof props.billingCreditsAvailable === "number";
+  const hasLastRequest = typeof props.billingLastRequestCredits === "number";
+  const isLoading = Boolean(props.billingLoading) && !hasBalance && !hasLastRequest;
+  const showError = Boolean(props.billingError) && !hasBalance && !hasLastRequest;
+  const creditsLabel = isLoading
+    ? "Loading…"
+    : showError
+      ? "Unavailable"
+      : formatCredits(props.billingCreditsAvailable);
+  const lastRequestLabel = isLoading
+    ? "…"
+    : showError
+      ? "—"
+      : formatCredits(props.billingLastRequestCredits);
+
+  return html`
+    <div class="chs-credits-card" aria-live="polite">
+      <div class="chs-credits-row">
+        <span class="chs-credits-label">Credits</span>
+        <strong class="chs-credits-value">${creditsLabel}</strong>
+      </div>
+      <div class="chs-credits-row">
+        <span class="chs-credits-label">Last request</span>
+        <span class="chs-credits-subvalue">${lastRequestLabel}</span>
+      </div>
+    </div>
+  `;
+}
+
 function avatarTpl(role: string, props: ChatProps): TemplateResult {
   if (isUserRole(role)) {
     return html`<div class="chs-av chs-av--user">You</div>`;
@@ -513,6 +550,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
         </div>
 
         <div class="chs-header-actions">
+          ${renderCreditsCard(props)}
           <button
             class="chs-icon-btn ${_logPanelOpen ? "chs-icon-btn--active" : ""}"
             title="Activity panel"

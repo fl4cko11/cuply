@@ -7,7 +7,8 @@ import {
   resolveChatModelSelectState,
 } from "../chat-model-select-state.ts";
 import { refreshVisibleToolsEffectiveForCurrentSession } from "../controllers/agents.ts";
-import { loadSessions } from "../controllers/sessions.ts";
+import { deleteSessionsAndRefresh, loadSessions } from "../controllers/sessions.ts";
+import { icons } from "../icons.ts";
 import { parseAgentSessionKey } from "../session-key.ts";
 import { normalizeLowercaseStringOrEmpty, normalizeOptionalString } from "../string-coerce.ts";
 import {
@@ -26,54 +27,173 @@ export function renderChatSessionSelect(
   const sessionGroups = resolveSessionOptionGroups(state, state.sessionKey, state.sessionsResult);
   const modelSelect = renderChatModelSelect(state);
   const thinkingSelect = renderChatThinkingSelect(state);
+  const currentSessionInfo =
+    sessionGroups.flatMap((group) => group.options).find((entry) => entry.key === state.sessionKey) ??
+    null;
   const selectedSessionLabel =
-    sessionGroups.flatMap((group) => group.options).find((entry) => entry.key === state.sessionKey)
-      ?.label ?? state.sessionKey;
+    currentSessionInfo?.label ?? state.sessionKey;
   return html`
     <div class="chat-controls__session-row">
-      <label class="field chat-controls__session">
-        <select
-          .value=${state.sessionKey}
-          title=${selectedSessionLabel}
-          ?disabled=${!state.connected || sessionGroups.length === 0}
-          @change=${(e: Event) => {
-            const next = (e.target as HTMLSelectElement).value;
-            if (state.sessionKey === next) {
-              return;
-            }
-            onSwitchSession(state, next);
-          }}
-        >
-          ${(() => {
-            // When the user only has one agent worth of sessions, the
-            // <optgroup> label is just visual noise (e.g. "egor / main"
-            // collapses to "main"). Render flat options in that case.
-            const renderOption = (entry: { key: string; title: string; label: string }) =>
-              html`<option
-                value=${entry.key}
-                title=${entry.title}
-                ?selected=${entry.key === state.sessionKey}
-              >
-                ${entry.label}
-              </option>`;
-            if (sessionGroups.length <= 1) {
-              const flat = sessionGroups[0]?.options ?? [];
-              return repeat(flat, (entry) => entry.key, renderOption);
-            }
-            return repeat(
+      <div class="field chat-controls__session chat-session-picker">
+        <details class="chat-session-picker__details">
+          <summary
+            class="chat-session-picker__summary"
+            title=${selectedSessionLabel}
+            @click=${(event: Event) => {
+              if (!state.connected || sessionGroups.length === 0) {
+                event.preventDefault();
+              }
+            }}
+          >
+            <span class="chat-session-picker__label">${selectedSessionLabel}</span>
+            <span class="chat-session-picker__chevron">${icons.chevronDown}</span>
+          </summary>
+          <div class="chat-session-picker__panel">
+            ${repeat(
               sessionGroups,
               (group) => group.id,
-              (group) =>
-                html`<optgroup label=${group.label}>
-                  ${repeat(group.options, (entry) => entry.key, renderOption)}
-                </optgroup>`,
-            );
-          })()}
-        </select>
-      </label>
+              (group) => html`
+                <div class="chat-session-picker__group">
+                  ${sessionGroups.length > 1
+                    ? html`<div class="chat-session-picker__group-label">${group.label}</div>`
+                    : null}
+                  ${repeat(
+                    group.options,
+                    (entry) => entry.key,
+                    (entry) => html`
+                      <div
+                        class="chat-session-picker__option ${entry.key === state.sessionKey
+                          ? "chat-session-picker__option--active"
+                          : ""}"
+                      >
+                        <button
+                          class="chat-session-picker__option-btn"
+                          type="button"
+                          title=${entry.title}
+                          @click=${(event: Event) => {
+                            const details = (
+                              event.currentTarget as HTMLElement
+                            ).closest("details") as HTMLDetailsElement | null;
+                            details?.removeAttribute("open");
+                            if (state.sessionKey !== entry.key) {
+                              onSwitchSession(state, entry.key);
+                            }
+                          }}
+                        >
+                          <span class="chat-session-picker__option-label">${entry.label}</span>
+                        </button>
+                        <button
+                          class="chat-session-picker__delete"
+                          type="button"
+                          title="Delete session"
+                          aria-label="Delete session"
+                          ?disabled=${!canDeleteSession(state, entry.key)}
+                          @click=${async (event: Event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            const details = (
+                              event.currentTarget as HTMLElement
+                            ).closest("details") as HTMLDetailsElement | null;
+                            details?.removeAttribute("open");
+                            await deleteSessionFromPicker(state, entry.key, onSwitchSession);
+                          }}
+                        >
+                          ${icons.trash}
+                        </button>
+                      </div>
+                    `,
+                  )}
+                </div>
+              `,
+            )}
+          </div>
+        </details>
+      </div>
+      <button
+        class="btn btn--sm btn--icon chat-session-picker__create"
+        type="button"
+        title="New session"
+        aria-label="New session"
+        ?disabled=${!state.connected || !state.client}
+        @click=${async () => {
+          await createSessionFromPicker(state, onSwitchSession);
+        }}
+      >
+        ${icons.plus}
+      </button>
       ${modelSelect} ${thinkingSelect}
     </div>
   `;
+}
+
+function canDeleteSession(state: AppViewState, sessionKey: string): boolean {
+  if (!state.connected || !state.client) {
+    return false;
+  }
+  const normalized = normalizeLowercaseStringOrEmpty(sessionKey);
+  return normalized !== "main" && normalized !== "agent:main:main";
+}
+
+async function createSessionFromPicker(
+  state: AppViewState,
+  onSwitchSession: ChatSessionSwitchHandler,
+) {
+  if (!state.client || !state.connected) {
+    return;
+  }
+  const parsed = parseAgentSessionKey(state.sessionKey);
+  const fallbackAgentId =
+    parsed?.agentId ??
+    normalizeOptionalString(state.agentsList?.defaultId) ??
+    normalizeOptionalString(state.agentsList?.agents?.[0]?.id) ??
+    "main";
+  try {
+    const created = await state.client.request<{ key?: string }>("sessions.create", {
+      agentId: fallbackAgentId,
+    });
+    await refreshSessionOptions(state);
+    const nextKey = normalizeOptionalString(created?.key);
+    if (nextKey) {
+      onSwitchSession(state, nextKey);
+    }
+  } catch (err) {
+    state.lastError = `Failed to create session: ${String(err)}`;
+  }
+}
+
+async function deleteSessionFromPicker(
+  state: AppViewState,
+  sessionKey: string,
+  onSwitchSession: ChatSessionSwitchHandler,
+) {
+  if (!canDeleteSession(state, sessionKey)) {
+    return;
+  }
+  const fallbackKey = resolveFallbackSessionKey(state, sessionKey);
+  const deleted = await deleteSessionsAndRefresh(state, [sessionKey]);
+  if (!deleted.includes(sessionKey)) {
+    return;
+  }
+  if (state.sessionKey === sessionKey) {
+    onSwitchSession(state, fallbackKey);
+    return;
+  }
+  await refreshSessionOptions(state);
+}
+
+function resolveFallbackSessionKey(state: AppViewState, deletedSessionKey: string): string {
+  const sessionGroups = resolveSessionOptionGroups(state, state.sessionKey, state.sessionsResult);
+  const firstOther = sessionGroups
+    .flatMap((group) => group.options)
+    .find((entry) => entry.key !== deletedSessionKey)?.key;
+  if (firstOther) {
+    return firstOther;
+  }
+  const parsed = parseAgentSessionKey(state.sessionKey);
+  if (parsed?.agentId) {
+    return `agent:${normalizeLowercaseStringOrEmpty(parsed.agentId)}:main`;
+  }
+  return "main";
 }
 
 async function refreshSessionOptions(state: AppViewState) {

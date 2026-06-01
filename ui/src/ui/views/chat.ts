@@ -74,6 +74,11 @@ export type ChatProps = {
   canSend: boolean;
   disabledReason: string | null;
   error: string | null;
+  billingLoading?: boolean;
+  billingError?: string | null;
+  billingCreditsAvailable?: number | null;
+  billingCreditsUsedCurrentPeriod?: number | null;
+  billingLastRequestCredits?: number | null;
   sessions: SessionsListResult | null;
   focusMode: boolean;
   sidebarOpen?: boolean;

@@ -111,14 +111,14 @@ export function renderOverviewCards(props: OverviewCardsProps) {
   const cards: StatCard[] = [
     {
       kind: "cost",
-      tab: "usage",
+      tab: "overview",
       label: t("overview.cards.cost"),
       value: totalCost,
       hint: `${totalTokens} tokens · ${totalMessages} msgs`,
     },
     {
       kind: "sessions",
-      tab: "sessions",
+      tab: "overview",
       label: t("overview.stats.sessions"),
       value: String(sessionCount ?? t("common.na")),
       hint: t("overview.stats.sessionsHint"),

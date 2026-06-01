@@ -20,6 +20,7 @@ import {
   handleSendChat as handleSendChatInternal,
   removeQueuedMessage as removeQueuedMessageInternal,
 } from "./app-chat.ts";
+import { loadBillingStatus as loadBillingStatusInternal } from "./controllers/billing.ts";
 import { DEFAULT_CRON_FORM, DEFAULT_LOG_LEVEL_FILTERS } from "./app-defaults.ts";
 import type { EventLogEntry } from "./app-events.ts";
 import { connectGateway as connectGatewayInternal } from "./app-gateway.ts";
@@ -158,6 +159,7 @@ export class OpenClawApp extends LitElement {
   private eventLogBuffer: EventLogEntry[] = [];
   private toolStreamSyncTimer: number | null = null;
   private sidebarCloseTimer: number | null = null;
+  private billingRefreshTimer: number | null = null;
 
   @state() assistantName = bootAssistantIdentity.name;
   @state() assistantAvatar = bootAssistantIdentity.avatar;
@@ -190,6 +192,11 @@ export class OpenClawApp extends LitElement {
   @state() chatQueue: ChatQueueItem[] = [];
   @state() chatAttachments: ChatAttachment[] = [];
   @state() chatManualRefreshInFlight = false;
+  @state() billingLoading = false;
+  @state() billingError: string | null = null;
+  @state() billingBalance = null;
+  @state() billingLastRequestCredits: number | null = null;
+  @state() billingLastRequestAt: string | null = null;
   @state() navDrawerOpen = false;
 
   onSlashAction?: (action: string) => void;
@@ -687,6 +694,33 @@ export class OpenClawApp extends LitElement {
 
   async handleAbortChat() {
     await handleAbortChatInternal(this as unknown as Parameters<typeof handleAbortChatInternal>[0]);
+  }
+
+  async loadBillingStatus(opts?: { background?: boolean }) {
+    await loadBillingStatusInternal(
+      this as unknown as Parameters<typeof loadBillingStatusInternal>[0],
+      opts,
+    );
+  }
+
+  refreshBillingStatus(opts?: { delayMs?: number; background?: boolean }) {
+    if (this.billingRefreshTimer != null) {
+      window.clearTimeout(this.billingRefreshTimer);
+      this.billingRefreshTimer = null;
+    }
+    const delayMs = Math.max(0, opts?.delayMs ?? 0);
+    const run = () =>
+      void this.loadBillingStatus({
+        background: opts?.background ?? true,
+      });
+    if (delayMs === 0) {
+      run();
+      return;
+    }
+    this.billingRefreshTimer = window.setTimeout(() => {
+      this.billingRefreshTimer = null;
+      run();
+    }, delayMs);
   }
 
   removeQueuedMessage(id: string) {
