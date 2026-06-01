@@ -480,6 +480,8 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
     ? allGroups.filter((g) => groupMatchesQuery(g, _searchQuery))
     : allGroups;
   const isEmpty = allGroups.length === 0 && !props.stream && !props.loading;
+  const showBalanceTopUp =
+    isEmpty && !props.canSend && !props.canAbort && Boolean(props.disabledReason);
   const noMatches = _searchQuery && groups.length === 0 && allGroups.length > 0;
   const activityEntries = buildActivityEntries(props);
   syncCollapsedActivityEntries(activityEntries);
@@ -537,7 +539,46 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
         <div class="chs-feed-wrap">
           <div class="chs-feed" id="chs-feed">
 
-            ${isEmpty ? html`
+            ${showBalanceTopUp ? html`
+              <div class="chs-empty">
+                <div class="chs-empty-glyph">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2.75" y="5.25" width="18.5" height="13.5" rx="3"/>
+                    <path d="M2.75 10.5h18.5"/>
+                    <path d="M7 15.5h3.5"/>
+                  </svg>
+                </div>
+                <p class="chs-empty-title">Top up your balance to continue chatting</p>
+                <p class="chs-empty-sub" style="max-width: 460px; text-align: center;">
+                  Your workspace is connected, but messaging is currently paused until your balance is restored.
+                </p>
+                <a
+                  href="https://www.lumeris.online"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style="
+                    display:inline-flex;
+                    align-items:center;
+                    justify-content:center;
+                    gap:8px;
+                    margin-top:10px;
+                    padding:12px 18px;
+                    border-radius:14px;
+                    background:linear-gradient(180deg, rgba(87,160,255,0.96), rgba(63,130,230,0.96));
+                    color:#f8fbff;
+                    text-decoration:none;
+                    font-weight:600;
+                    box-shadow:0 16px 36px rgba(37, 97, 183, 0.28);
+                  "
+                >
+                  Manage billing on lumeris.online
+                </a>
+                <p class="chs-empty-sub" style="margin-top: 14px; max-width: 520px; text-align: center;">
+                  ${props.disabledReason}
+                </p>
+              </div>` : isEmpty ? html`
               <div class="chs-empty">
                 <div class="chs-empty-glyph">
                   ${props.assistantAvatarUrl
@@ -760,6 +801,8 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
               ? html`<p class="chs-status">Connecting…</p>`
               : props.error
               ? html`<p class="chs-status chs-status--err">${props.error}</p>`
+              : !props.canSend && !props.canAbort && props.disabledReason
+              ? html`<p class="chs-status">${props.disabledReason}</p>`
               : nothing}
           </div>
         </div>

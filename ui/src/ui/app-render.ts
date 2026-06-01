@@ -1378,6 +1378,7 @@ export function renderApp(state: AppViewState) {
                   const advancedSubGroups = TAB_GROUPS.filter(
                     (g) => g.label === "advanced" || g.label === "settings",
                   );
+                  const primaryTabs = [...chatGroup.tabs, ...(mainGroup?.tabs ?? [])];
                   // Default collapsed — user opens Advanced only when needed.
                   const isAdvancedCollapsed =
                     state.settings.navGroupsCollapsed.advanced ?? true;
@@ -1390,16 +1391,9 @@ export function renderApp(state: AppViewState) {
 
                   if (navCollapsed) {
                     return html`
-                      ${renderGroup(chatGroup)}
-                      ${mainGroup
-                        ? html`
-                            <div class="nav-section__items">
-                              ${mainGroup.tabs.map((tab) =>
-                                renderTab(state, tab, { collapsed: true }),
-                              )}
-                            </div>
-                          `
-                        : nothing}
+                      <div class="nav-section__items">
+                        ${primaryTabs.map((tab) => renderTab(state, tab, { collapsed: true }))}
+                      </div>
                       <div class="nav-section nav-section--more-compact">
                         <button
                           class="nav-item nav-item--more-toggle ${showMoreCompact
@@ -1430,18 +1424,11 @@ export function renderApp(state: AppViewState) {
                   }
 
                   return html`
-                    ${renderGroup(chatGroup)}
-                    ${mainGroup
-                      ? html`
-                          <section class="nav-section nav-section--flat">
-                            <div class="nav-section__items">
-                              ${mainGroup.tabs.map((tab) =>
-                                renderTab(state, tab, { collapsed: false }),
-                              )}
-                            </div>
-                          </section>
-                        `
-                      : nothing}
+                    <section class="nav-section nav-section--flat">
+                      <div class="nav-section__items">
+                        ${primaryTabs.map((tab) => renderTab(state, tab, { collapsed: false }))}
+                      </div>
+                    </section>
                     <section
                       class="nav-section nav-section--more ${!showAdvancedExpanded
                         ? "nav-section--collapsed"
@@ -1469,38 +1456,8 @@ export function renderApp(state: AppViewState) {
             </div>
             <div class="sidebar-shell__footer">
               <div class="sidebar-utility-group">
-                <a
-                  class="nav-item nav-item--external sidebar-utility-link"
-                  href="https://docs.openclaw.ai"
-                  target=${EXTERNAL_LINK_TARGET}
-                  rel=${buildExternalLinkRel()}
-                  title="${t("common.docs")} (opens in new tab)"
-                >
-                  <span class="nav-item__icon" aria-hidden="true">${icons.book}</span>
-                  ${!navCollapsed
-                    ? html`
-                        <span class="nav-item__text">${t("common.docs")}</span>
-                        <span class="nav-item__external-icon">${icons.externalLink}</span>
-                      `
-                    : nothing}
-                </a>
                 <div class="sidebar-mode-switch">${renderTopbarThemeModeToggle(state)}</div>
-                ${(() => {
-                  const version = state.hello?.server?.version ?? "";
-                  return version
-                    ? html`
-                        <div class="sidebar-version" title=${`v${version}`}>
-                          ${!navCollapsed
-                            ? html`
-                                <span class="sidebar-version__label">${t("common.version")}</span>
-                                <span class="sidebar-version__text">v${version}</span>
-                                ${renderSidebarConnectionStatus(state)}
-                              `
-                            : html` ${renderSidebarConnectionStatus(state)} `}
-                        </div>
-                      `
-                    : nothing;
-                })()}
+                ${renderSidebarConnectionStatus(state)}
               </div>
             </div>
           </div>
