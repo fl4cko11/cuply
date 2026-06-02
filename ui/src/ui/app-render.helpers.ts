@@ -188,21 +188,6 @@ export function renderChatModelSettings(state: AppViewState) {
 }
 
 export function renderChatControls(state: AppViewState) {
-  const refreshIcon = html`
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
-      <path d="M21 3v5h-5"></path>
-    </svg>
-  `;
   return html`
     <div class="chat-controls">
       <button
@@ -228,7 +213,7 @@ export function renderChatControls(state: AppViewState) {
         }}
         title=${t("chat.refreshTitle")}
       >
-        ${refreshIcon}
+        <span aria-hidden="true">🔄</span>
       </button>
     </div>
   `;
@@ -421,12 +406,12 @@ const THEME_MODE_OPTIONS: ThemeModeOption[] = [
 export function renderTopbarThemeModeToggle(state: AppViewState) {
   const modeIcon = (mode: ThemeMode) => {
     if (mode === "system") {
-      return icons.monitor;
+      return "🖥️";
     }
     if (mode === "light") {
-      return icons.sun;
+      return "☀️";
     }
-    return icons.moon;
+    return "🌙";
   };
 
   const applyMode = (mode: ThemeMode, e: Event) => {
@@ -450,7 +435,7 @@ export function renderTopbarThemeModeToggle(state: AppViewState) {
             aria-pressed=${opt.id === state.themeMode}
             @click=${(e: Event) => applyMode(opt.id, e)}
           >
-            ${modeIcon(opt.id)}
+            <span class="topbar-theme-mode__emoji" aria-hidden="true">${modeIcon(opt.id)}</span>
           </button>
         `,
       )}

@@ -288,7 +288,11 @@
   justify-content: center;
 }
 
-.chat-model-panel__icon svg,
+.chat-model-panel__icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
 .chat-model-panel__chevron svg {
   width: 14px;
   height: 14px;
@@ -328,12 +332,6 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
-}
-
-.chat-model-panel__section-value {
-  font-size: 13px;
-  color: var(--text);
-  font-weight: 600;
 }
 
 .chat-model-panel__menu .chat-controls__session,
@@ -559,14 +557,9 @@
   border-color: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
-.topbar-theme-mode__btn svg {
-  width: 14px;
-  height: 14px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.75px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.topbar-theme-mode__emoji {
+  font-size: 14px;
+  line-height: 1;
 }
 
 /* ===========================================

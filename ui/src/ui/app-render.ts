@@ -1457,7 +1457,7 @@ export function renderApp(state: AppViewState) {
               title="Search or jump to… (⌘K)"
               aria-label="Open command palette"
             >
-              <span class="topbar-search__icon" aria-hidden="true">${icons.search}</span>
+              <span class="topbar-search__icon" aria-hidden="true">🔎</span>
             </button>
             <div class="topbar-status">
               ${renderTopbarThemeModeToggle(state)}

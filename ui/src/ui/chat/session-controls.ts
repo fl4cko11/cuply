@@ -145,37 +145,21 @@ export function renderChatSessionSelect(
 export function renderChatModelSettings(state: AppViewState) {
   const { currentOverride, defaultLabel, options } = resolveChatModelSelectState(state);
   const thinkingState = resolveChatThinkingSelectState(state);
-  const selectedModelLabel =
-    currentOverride === ""
-      ? defaultLabel
-      : (options.find((entry) => entry.value === currentOverride)?.label ?? currentOverride);
-  const selectedThinkingLabel =
-    thinkingState.currentOverride === ""
-      ? thinkingState.defaultLabel
-      : (thinkingState.options.find((entry) => entry.value === thinkingState.currentOverride)?.label ??
-          thinkingState.currentOverride);
-
   return html`
     <div class="chat-model-panel">
       <details class="chat-model-panel__details">
         <summary class="chat-model-panel__summary" title="Model and reasoning">
-          <span class="chat-model-panel__icon">${icons.spark}</span>
+          <span class="chat-model-panel__icon" aria-hidden="true">✨</span>
           <span class="chat-model-panel__label">Model</span>
           <span class="chat-model-panel__chevron">${icons.chevronDown}</span>
         </summary>
         <div class="chat-model-panel__menu">
           <div class="chat-model-panel__section">
             <div class="chat-model-panel__section-label">Model</div>
-            <div class="chat-model-panel__section-value" title=${selectedModelLabel}>
-              ${selectedModelLabel}
-            </div>
             ${renderChatModelSelect(state)}
           </div>
           <div class="chat-model-panel__section">
             <div class="chat-model-panel__section-label">Reasoning</div>
-            <div class="chat-model-panel__section-value" title=${selectedThinkingLabel}>
-              ${selectedThinkingLabel}
-            </div>
             ${renderChatThinkingSelect(state)}
           </div>
         </div>
