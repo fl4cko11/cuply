@@ -75,6 +75,16 @@ export type AgentSkillsState = {
   error: string | null;
   agentId: string | null;
   filter: string;
+  clawhubQuery: string;
+  clawhubResults: import("../controllers/skills.ts").ClawHubSearchResult[] | null;
+  clawhubSearchLoading: boolean;
+  clawhubSearchError: string | null;
+  clawhubDetail: import("../controllers/skills.ts").ClawHubSkillDetail | null;
+  clawhubDetailSlug: string | null;
+  clawhubDetailLoading: boolean;
+  clawhubDetailError: string | null;
+  clawhubInstallSlug: string | null;
+  clawhubInstallMessage: { kind: "success" | "error"; text: string } | null;
 };
 
 export type ToolsCatalogState = {
@@ -132,6 +142,10 @@ export type AgentsProps = {
   onAgentSkillToggle: (agentId: string, skillName: string, enabled: boolean) => void;
   onAgentSkillsClear: (agentId: string) => void;
   onAgentSkillsDisableAll: (agentId: string) => void;
+  onClawHubQueryChange: (query: string) => void;
+  onClawHubDetailOpen: (slug: string) => void;
+  onClawHubDetailClose: () => void;
+  onClawHubInstall: (slug: string) => void;
   onSetDefault: (agentId: string) => void;
   onClearAgentSelection?: () => void;
   onCreateAgent?: () => void;
@@ -282,11 +296,25 @@ export function renderAgents(props: AgentsProps) {
                     filter: props.agentSkills.filter,
                     onFilterChange: props.onSkillsFilterChange,
                     onRefresh: props.onSkillsRefresh,
+                    clawhubQuery: props.agentSkills.clawhubQuery,
+                    clawhubResults: props.agentSkills.clawhubResults,
+                    clawhubSearchLoading: props.agentSkills.clawhubSearchLoading,
+                    clawhubSearchError: props.agentSkills.clawhubSearchError,
+                    clawhubDetail: props.agentSkills.clawhubDetail,
+                    clawhubDetailSlug: props.agentSkills.clawhubDetailSlug,
+                    clawhubDetailLoading: props.agentSkills.clawhubDetailLoading,
+                    clawhubDetailError: props.agentSkills.clawhubDetailError,
+                    clawhubInstallSlug: props.agentSkills.clawhubInstallSlug,
+                    clawhubInstallMessage: props.agentSkills.clawhubInstallMessage,
                     onToggle: props.onAgentSkillToggle,
                     onClear: props.onAgentSkillsClear,
                     onDisableAll: props.onAgentSkillsDisableAll,
                     onConfigReload: props.onConfigReload,
                     onConfigSave: props.onConfigSave,
+                    onClawHubQueryChange: props.onClawHubQueryChange,
+                    onClawHubDetailOpen: props.onClawHubDetailOpen,
+                    onClawHubDetailClose: props.onClawHubDetailClose,
+                    onClawHubInstall: props.onClawHubInstall,
                   })
                 : nothing}
               ${props.activePanel === "channels"
@@ -541,7 +569,6 @@ function renderAgentDetailHeader(
   const isDefault = defaultId === agent.id;
   const status = deriveAgentStatus(agent.id, identity, props.cron.jobs, defaultId);
   const modelLabel = resolveModelLabel(agent.model) || "—";
-  const workspace = agent.workspace ?? "/workspace/main";
   const desc = shortDescription(agent, identity, props.config.form);
   // Pull a short list of tools from the agent's config entry when present.
   type AgentConfigEntry = {
@@ -584,7 +611,6 @@ function renderAgentDetailHeader(
           <p class="agents-detail-header__desc">${desc}</p>
           <div class="agents-detail-header__chips">
             <span class="agent-card__chip mono">${modelLabel}</span>
-            <span class="agent-card__chip mono">${workspace}</span>
             ${tools.map(
               (toolName: string) =>
                 html`<span class="agent-card__chip agent-card__chip--accent mono"

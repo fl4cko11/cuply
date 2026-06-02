@@ -57,10 +57,16 @@ export function renderTelegramCard(params: {
 
   if (hasMultipleAccounts) {
     return html`
-      <div class="card">
-        <div class="card-title">Telegram</div>
-        <div class="card-sub">Bot status and channel configuration.</div>
-        ${accountCountLabel}
+      <div class="card channel-detail-card">
+        <div class="channel-detail-card__hero">
+          <div class="channel-detail-card__hero-copy">
+            <div class="card-title">Telegram</div>
+            <div class="card-sub">Bot status and channel configuration.</div>
+          </div>
+          ${accountCountLabel
+            ? html`<div class="channel-detail-card__hero-meta">${accountCountLabel}</div>`
+            : nothing}
+        </div>
 
         <div class="account-card-list">
           ${telegramAccounts.map((account) => renderAccountCard(account))}
@@ -77,8 +83,8 @@ export function renderTelegramCard(params: {
           : nothing}
         ${renderChannelConfigSection({ channelId: "telegram", props })}
 
-        <div class="row" style="margin-top: 12px;">
-          <button class="btn" @click=${() => props.onRefresh(true)}>${t("common.probe")}</button>
+        <div class="row channel-detail-card__actions">
+          <button class="btn" @click=${() => props.onRefresh(true)}>Check connection</button>
         </div>
       </div>
     `;
@@ -113,8 +119,8 @@ export function renderTelegramCard(params: {
         </div>`
       : nothing,
     configSection: renderChannelConfigSection({ channelId: "telegram", props }),
-    footer: html`<div class="row" style="margin-top: 12px;">
-      <button class="btn" @click=${() => props.onRefresh(true)}>${t("common.probe")}</button>
+    footer: html`<div class="row channel-detail-card__actions">
+      <button class="btn" @click=${() => props.onRefresh(true)}>Check connection</button>
     </div>`,
   });
 }

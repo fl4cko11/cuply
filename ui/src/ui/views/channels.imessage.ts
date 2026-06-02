@@ -46,8 +46,8 @@ export function renderIMessageCard(params: {
         </div>`
       : nothing,
     configSection: renderChannelConfigSection({ channelId: "imessage", props }),
-    footer: html`<div class="row" style="margin-top: 12px;">
-      <button class="btn" @click=${() => props.onRefresh(true)}>${t("common.probe")}</button>
+    footer: html`<div class="row channel-detail-card__actions">
+      <button class="btn" @click=${() => props.onRefresh(true)}>Check connection</button>
     </div>`,
   });
 }

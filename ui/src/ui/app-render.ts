@@ -11,8 +11,9 @@ import { refreshChatAvatar } from "./app-chat.ts";
 import { DEFAULT_CRON_FORM } from "./app-defaults.ts";
 import { renderUsageTab } from "./app-render-usage-tab.ts";
 import {
+  countHiddenCronSessions,
   renderChatControls,
-  renderChatMobileToggle,
+  renderChatModelSettings,
   renderChatSessionSelect,
   renderTab,
   resolveAssistantAttachmentAuthToken,
@@ -130,7 +131,7 @@ import {
   resolveModelPrimary,
   sortLocaleStrings,
 } from "./views/agents-utils.ts";
-import { renderChatSimple } from "./views/chat-simple.ts";
+import { renderChatSimple, renderChatSimpleTopbar } from "./views/chat-simple.ts";
 import { renderCommandPalette } from "./views/command-palette.ts";
 import { getPresetById, type ConfigPresetId } from "./views/config-presets.ts";
 import {
@@ -688,6 +689,10 @@ export function renderApp(state: AppViewState) {
   const navCollapsed = state.settings.navCollapsed && !navDrawerOpen;
   const showThinking = state.onboarding ? false : state.settings.chatShowThinking;
   const showToolCalls = state.onboarding ? true : state.settings.chatShowToolCalls;
+  const hideCronSessions = state.sessionsHideCron ?? true;
+  const hiddenCronSessionCount = hideCronSessions
+    ? countHiddenCronSessions(state.sessionKey, state.sessionsResult)
+    : 0;
   const assistantAvatarUrl = resolveAssistantAvatarUrl(state);
   const chatAvatarUrl = state.chatAvatarUrl ?? assistantAvatarUrl ?? null;
   const configValue =
@@ -1292,25 +1297,169 @@ export function renderApp(state: AppViewState) {
               .tab=${state.tab}
               .actions=${isChat
                 ? html`<div class="dashboard-header__chat-controls">
-                    ${renderChatSessionSelect(state)} ${renderChatControls(state)}
+                    ${renderChatSessionSelect(state)}
+                    ${renderChatModelSettings(state)}
+                    ${renderChatControls(state)}
+                    ${renderChatSimpleTopbar({
+                      sessionKey: state.sessionKey,
+                      onSessionKeyChange: (next) => {
+                        switchChatSession(state, next);
+                      },
+                      thinkingLevel: state.chatThinkingLevel,
+                      showThinking,
+                      showToolCalls,
+                      hideCronSessions,
+                      hiddenCronSessionCount,
+                      loading: state.chatLoading,
+                      sending: state.chatSending,
+                      compactionStatus: state.compactionStatus,
+                      fallbackStatus: state.fallbackStatus,
+                      assistantAvatarUrl: chatAvatarUrl,
+                      messages: state.chatMessages,
+                      sideResult: state.chatSideResult,
+                      toolMessages: state.chatToolMessages,
+                      thinkingStream: state.chatThinkingStream,
+                      reasoningEntries: state.chatReasoningEntries,
+                      streamSegments: state.chatStreamSegments,
+                      stream: state.chatStream,
+                      streamStartedAt: state.chatStreamStartedAt,
+                      draft: state.chatMessage,
+                      queue: state.chatQueue,
+                      connected: state.connected,
+                      canSend: state.connected && !isBillingLocked,
+                      disabledReason: chatDisabledReason,
+                      error: state.lastError,
+                      billingLoading: state.billingLoading,
+                      billingError: state.billingError,
+                      billingCreditsAvailable: creditsAvailable,
+                      billingCreditsUsedCurrentPeriod:
+                        state.billingBalance?.credits_used_current_period ?? null,
+                      billingLastRequestCredits: state.billingLastRequestCredits,
+                      sessions: state.sessionsResult,
+                      focusMode: chatFocus,
+                      autoExpandToolCalls: false,
+                      onRefresh: () => {
+                        state.chatSideResult = null;
+                        state.resetToolStream();
+                        return Promise.all([loadChatHistory(state), refreshChatAvatar(state)]);
+                      },
+                      onToggleFocusMode: () => {
+                        if (state.onboarding) {
+                          return;
+                        }
+                        state.applySettings({
+                          ...state.settings,
+                          chatFocusMode: !state.settings.chatFocusMode,
+                        });
+                      },
+                      onToggleShowThinking: () => {
+                        if (state.onboarding) {
+                          return;
+                        }
+                        state.applySettings({
+                          ...state.settings,
+                          chatShowThinking: !state.settings.chatShowThinking,
+                        });
+                      },
+                      onToggleShowToolCalls: () => {
+                        if (state.onboarding) {
+                          return;
+                        }
+                        state.applySettings({
+                          ...state.settings,
+                          chatShowToolCalls: !state.settings.chatShowToolCalls,
+                        });
+                      },
+                      onToggleHideCronSessions: () => {
+                        state.sessionsHideCron = !hideCronSessions;
+                      },
+                      onChatScroll: (event) => state.handleChatScroll(event),
+                      getDraft: () => state.chatMessage,
+                      onDraftChange: (next) => (state.chatMessage = next),
+                      onRequestUpdate: requestHostUpdate,
+                      attachments: state.chatAttachments,
+                      onAttachmentsChange: (next) => (state.chatAttachments = next),
+                      onSend: () => state.handleSendChat(),
+                      canAbort: Boolean(state.chatRunId),
+                      onAbort: () => void state.handleAbortChat(),
+                      onQueueRemove: (id) => state.removeQueuedMessage(id),
+                      onDismissSideResult: () => {
+                        state.chatSideResult = null;
+                      },
+                      onNewSession: () => state.handleSendChat("/new", { restoreDraft: true }),
+                      onClearHistory: async () => {
+                        if (!state.client || !state.connected) {
+                          return;
+                        }
+                        try {
+                          await state.client.request("sessions.reset", { key: state.sessionKey });
+                          state.chatMessage = "";
+                          await loadChatHistory(state);
+                          state.resetToolStream();
+                        } catch (error) {
+                          state.lastError =
+                            error instanceof Error ? error.message : "Failed to clear history";
+                        }
+                      },
+                      agentsList: state.agentsList,
+                      currentAgentId:
+                        parseAgentSessionKey(state.sessionKey)?.agentId ??
+                        state.agentsList?.defaultId ??
+                        "",
+                      onAgentChange: (agentId) => {
+                        const sessionKey = buildAgentMainSessionKey(agentId);
+                        switchChatSession(state, sessionKey);
+                      },
+                      onNavigateToAgent: () => {
+                        state.agentsSelectedId =
+                          parseAgentSessionKey(state.sessionKey)?.agentId ??
+                          state.agentsList?.defaultId ??
+                          null;
+                        state.setTab("agents");
+                      },
+                      onSessionSelect: (sessionKey) => {
+                        switchChatSession(state, sessionKey);
+                      },
+                      onOpenSidebar: (content) => {
+                        state.chatSidebarOpen = true;
+                        state.chatSidebarContent = content;
+                      },
+                      onCloseSidebar: () => {
+                        state.chatSidebarOpen = false;
+                        state.chatSidebarContent = null;
+                      },
+                      onSplitRatioChange: (ratio) => {
+                        state.chatSidebarSplitRatio = ratio;
+                      },
+                      sidebarOpen: state.chatSidebarOpen,
+                      sidebarContent: state.chatSidebarContent,
+                      sidebarError: state.chatSidebarError,
+                      splitRatio: state.chatSidebarSplitRatio,
+                      canvasHostUrl: state.canvasHostUrl,
+                      embedSandboxMode: state.settings.embedSandboxMode,
+                      allowExternalEmbedUrls: state.settings.allowExternalEmbedUrls,
+                      assistantName: state.chatAssistantName,
+                      assistantAvatar: state.chatAssistantAvatar,
+                      localMediaPreviewRoots: state.localMediaPreviewRoots,
+                      assistantAttachmentAuthToken: resolveAssistantAttachmentAuthToken(state),
+                      basePath,
+                    })}
                   </div>`
                 : nothing}
             ></dashboard-header>
           </div>
           <div class="topnav-shell__actions">
             <button
-              class="topbar-search"
+              class="topbar-search topbar-search--icon"
               @click=${() => {
                 state.paletteOpen = !state.paletteOpen;
               }}
               title="Search or jump to… (⌘K)"
               aria-label="Open command palette"
             >
-              <span class="topbar-search__label">${t("common.search")}</span>
-              <kbd class="topbar-search__kbd">⌘K</kbd>
+              <span class="topbar-search__icon" aria-hidden="true">${icons.search}</span>
             </button>
             <div class="topbar-status">
-              ${isChat ? renderChatMobileToggle(state) : nothing}
               ${renderTopbarThemeModeToggle(state)}
             </div>
           </div>
@@ -1517,10 +1666,9 @@ export function renderApp(state: AppViewState) {
               sessionsCount,
               cronEnabled: state.cronStatus?.enabled ?? null,
               cronNext,
-              lastChannelsRefresh: state.channelsLastSuccess,
               warnQueryToken,
               modelAuthStatus: state.modelAuthStatusResult,
-              usageResult: state.usageResult,
+              billingCreditsUsedToday: state.billingCreditsUsedToday,
               sessionsResult: state.sessionsResult,
               skillsReport: state.skillsReport,
               cronJobs: state.cronJobs,
@@ -1528,7 +1676,6 @@ export function renderApp(state: AppViewState) {
               attentionItems: state.attentionItems,
               eventLog: state.eventLog,
               overviewLogLines: state.overviewLogLines,
-              channelsSnapshot: state.channelsSnapshot,
               showGatewayToken: state.overviewShowGatewayToken,
               showGatewayPassword: state.overviewShowGatewayPassword,
               onSettingsChange: (next) => state.applySettings(next),
@@ -2010,6 +2157,16 @@ export function renderApp(state: AppViewState) {
                   error: state.agentSkillsError,
                   agentId: state.agentSkillsAgentId,
                   filter: state.skillsFilter,
+                  clawhubQuery: state.clawhubSearchQuery,
+                  clawhubResults: state.clawhubSearchResults,
+                  clawhubSearchLoading: state.clawhubSearchLoading,
+                  clawhubSearchError: state.clawhubSearchError,
+                  clawhubDetail: state.clawhubDetail,
+                  clawhubDetailSlug: state.clawhubDetailSlug,
+                  clawhubDetailLoading: state.clawhubDetailLoading,
+                  clawhubDetailError: state.clawhubDetailError,
+                  clawhubInstallSlug: state.clawhubInstallSlug,
+                  clawhubInstallMessage: state.clawhubInstallMessage,
                 },
                 toolsCatalog: {
                   loading: state.toolsCatalogLoading,
@@ -2229,6 +2386,16 @@ export function renderApp(state: AppViewState) {
                   }
                   updateConfigFormValue(state, ["agents", "list", index, "skills"], []);
                 },
+                onClawHubQueryChange: (query) => {
+                  setClawHubSearchQuery(state, query);
+                  if (clawhubSearchTimer) {
+                    clearTimeout(clawhubSearchTimer);
+                  }
+                  clawhubSearchTimer = setTimeout(() => searchClawHub(state, query), 300);
+                },
+                onClawHubDetailOpen: (slug) => loadClawHubDetail(state, slug),
+                onClawHubDetailClose: () => closeClawHubDetail(state),
+                onClawHubInstall: (slug) => installFromClawHub(state, slug),
                 onModelChange: (agentId, modelId) => {
                   const index = modelId ? ensureAgentIndex(agentId) : findAgentIndex(agentId);
                   if (index < 0) {
@@ -2524,6 +2691,8 @@ export function renderApp(state: AppViewState) {
               thinkingLevel: state.chatThinkingLevel,
               showThinking,
               showToolCalls,
+              hideCronSessions,
+              hiddenCronSessionCount,
               loading: state.chatLoading,
               sending: state.chatSending,
               compactionStatus: state.compactionStatus,
@@ -2565,6 +2734,27 @@ export function renderApp(state: AppViewState) {
                   ...state.settings,
                   chatFocusMode: !state.settings.chatFocusMode,
                 });
+              },
+              onToggleShowThinking: () => {
+                if (state.onboarding) {
+                  return;
+                }
+                state.applySettings({
+                  ...state.settings,
+                  chatShowThinking: !state.settings.chatShowThinking,
+                });
+              },
+              onToggleShowToolCalls: () => {
+                if (state.onboarding) {
+                  return;
+                }
+                state.applySettings({
+                  ...state.settings,
+                  chatShowToolCalls: !state.settings.chatShowToolCalls,
+                });
+              },
+              onToggleHideCronSessions: () => {
+                state.sessionsHideCron = !hideCronSessions;
               },
               onChatScroll: (event) => state.handleChatScroll(event),
               getDraft: () => state.chatMessage,

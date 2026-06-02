@@ -94,11 +94,26 @@ export function renderChannelConfigForm(props: ChannelConfigFormProps) {
   const analysis = analyzeConfigSchema(props.schema);
   const normalized = analysis.schema;
   if (!normalized) {
-    return html` <div class="callout danger">Schema unavailable. Use Raw.</div> `;
+    return html`
+      <div class="channel-config-empty">
+        <div class="channel-config-empty__title">Guided settings are not available here yet.</div>
+        <div class="channel-config-empty__sub">
+          You can still connect this channel using the actions above. Advanced fields will appear
+          here when the channel exposes a guided setup form.
+        </div>
+      </div>
+    `;
   }
   const node = resolveSchemaNode(normalized, ["channels", props.channelId]);
   if (!node) {
-    return html` <div class="callout danger">Channel config schema unavailable.</div> `;
+    return html`
+      <div class="channel-config-empty">
+        <div class="channel-config-empty__title">This channel does not need extra setup fields.</div>
+        <div class="channel-config-empty__sub">
+          If credentials or webhook details become available, they will appear here automatically.
+        </div>
+      </div>
+    `;
   }
   const configValue = props.configValue ?? {};
   const value = resolveChannelValue(configValue, props.channelId);
@@ -123,9 +138,15 @@ export function renderChannelConfigSection(params: { channelId: string; props: C
   const { channelId, props } = params;
   const disabled = props.configSaving || props.configSchemaLoading;
   return html`
-    <div style="margin-top: 16px;">
+    <section class="channel-config-section">
+      <div class="channel-config-section__head">
+        <div class="channel-config-section__title">Settings</div>
+        <div class="channel-config-section__sub">
+          Connection details and advanced options for this channel.
+        </div>
+      </div>
       ${props.configSchemaLoading
-        ? html` <div class="muted">Loading config schema…</div> `
+        ? html` <div class="muted">Loading settings…</div> `
         : renderChannelConfigForm({
             channelId,
             configValue: props.configForm,
@@ -134,7 +155,7 @@ export function renderChannelConfigSection(params: { channelId: string; props: C
             disabled,
             onPatch: props.onConfigPatch,
           })}
-      <div class="row" style="margin-top: 12px;">
+      <div class="row channel-config-section__actions">
         <button
           class="btn primary"
           ?disabled=${disabled || !props.configFormDirty}
@@ -146,6 +167,6 @@ export function renderChannelConfigSection(params: { channelId: string; props: C
           ${t("common.reload")}
         </button>
       </div>
-    </div>
+    </section>
   `;
 }

@@ -3046,6 +3046,37 @@ td.data-table-key-col {
   image-rendering: pixelated;
 }
 
+.channel-qr-panel {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at top, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+    color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+}
+
+.channel-qr-panel__copy {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+
+.channel-qr-panel__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.channel-qr-panel__sub {
+  max-width: 420px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 /* ===========================================
    Exec Approval Modal
    =========================================== */
@@ -4829,6 +4860,12 @@ details[open] > .ov-expandable-toggle::after {
   border-color: color-mix(in srgb, var(--danger) 24%, transparent);
 }
 
+.ov-status-pill--off {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+  border-color: color-mix(in srgb, var(--border-strong) 72%, transparent);
+}
+
 .ov-status-dot {
   width: 8px;
   height: 8px;
@@ -5982,6 +6019,25 @@ details[open] > .ov-expandable-toggle::after {
   gap: 6px;
 }
 
+.agent-channel-dialog__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.agent-channel-dialog__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.agent-channel-dialog__status {
+  white-space: nowrap;
+}
+
 .agent-channel-dialog__sub {
   font-size: 13px;
   line-height: 1.5;
@@ -5997,6 +6053,123 @@ details[open] > .ov-expandable-toggle::after {
   padding: 0;
   background: transparent;
   box-shadow: none;
+}
+
+.agent-channel-dialog__body .callout {
+  margin-top: 0;
+}
+
+.channel-detail-card {
+  display: grid;
+  gap: 18px;
+}
+
+.channel-detail-card__hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+
+.channel-detail-card__hero-copy {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.channel-detail-card__hero-meta {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+}
+
+.channel-detail-card__status-list {
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 92%, transparent), color-mix(in srgb, var(--card) 90%, transparent));
+}
+
+.channel-detail-card__status-list div {
+  align-items: center;
+  padding: 12px 0;
+}
+
+.channel-detail-card__status-value {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.channel-detail-card__callout,
+.channel-detail-card__extra,
+.channel-detail-card__config,
+.channel-detail-card__footer {
+  display: grid;
+  gap: 12px;
+}
+
+.channel-detail-card__actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.channel-config-section {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 90%, transparent), color-mix(in srgb, var(--card) 92%, transparent));
+}
+
+.channel-config-section__head {
+  display: grid;
+  gap: 6px;
+}
+
+.channel-config-section__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.channel-config-section__sub {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.channel-config-section__actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.channel-config-empty {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+}
+
+.channel-config-empty__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.channel-config-empty__sub {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
 }
 
 .agent-cron-row {

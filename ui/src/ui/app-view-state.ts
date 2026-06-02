@@ -97,6 +97,7 @@ export type AppViewState = {
   billingLoading: boolean;
   billingError: string | null;
   billingBalance: BillingCreditAccount | null;
+  billingCreditsUsedToday: number | null;
   billingLastRequestCredits: number | null;
   billingLastRequestAt: string | null;
   nodesLoading: boolean;

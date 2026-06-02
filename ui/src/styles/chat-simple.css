@@ -149,6 +149,19 @@
   margin-left: auto;
 }
 
+.chs-topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.chs-search-wrap--topbar {
+  width: 220px;
+  min-width: 220px;
+}
+
 .chs-credits-card {
   display: flex;
   align-items: center;
@@ -163,6 +176,13 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.chs-credits-card--compact {
+  min-width: 236px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  gap: 10px;
 }
 
 :root[data-theme-mode="light"] .chs-credits-card {
@@ -652,7 +672,148 @@ img.chs-av--bot { object-fit: cover; }
 .chs-input-btn-wrap {
   display: flex;
   align-items: flex-end;
+  gap: 8px;
   padding-bottom: 1px;
+}
+
+.chs-chat-settings {
+  position: relative;
+}
+
+.chs-settings-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--cbr) 72%, transparent);
+  background: transparent;
+  color: var(--cm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.chs-settings-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.chs-settings-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ca) 36%, transparent);
+  background: var(--ca-wash);
+  color: var(--ca-text);
+}
+
+.chs-settings-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.chs-settings-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: 240px;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--cbr) 78%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--cs) 92%, transparent);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.24);
+  z-index: 12;
+}
+
+.chs-settings-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ct);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.chs-settings-toggle:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: color-mix(in srgb, var(--cbr) 80%, transparent);
+}
+
+.chs-settings-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chs-settings-toggle.is-active {
+  background: var(--ca-wash);
+  border-color: color-mix(in srgb, var(--ca) 30%, transparent);
+}
+
+.chs-settings-toggle__icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cm2);
+  flex-shrink: 0;
+}
+
+.chs-settings-toggle__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.chs-settings-toggle.is-active .chs-settings-toggle__icon {
+  color: var(--ca-text);
+}
+
+.chs-settings-toggle__copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.chs-settings-toggle__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ct);
+}
+
+.chs-settings-toggle__meta {
+  font-size: 11px;
+  color: var(--cm2);
+}
+
+.chs-settings-toggle-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chs-settings-toggle-badge {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--ca);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
 }
 
 .chs-send-btn {

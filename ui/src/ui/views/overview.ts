@@ -10,13 +10,10 @@ import type { UiSettings } from "../storage.ts";
 import { normalizeLowercaseStringOrEmpty } from "../string-coerce.ts";
 import type {
   AttentionItem,
-  ChannelAccountSnapshot,
-  ChannelsStatusSnapshot,
   CronJob,
   CronStatus,
   ModelAuthStatusResult,
   SessionsListResult,
-  SessionsUsageResult,
   SkillStatusReport,
 } from "../types.ts";
 import { renderConnectCommand } from "./connect-command.ts";
@@ -37,10 +34,9 @@ export type OverviewProps = {
   sessionsCount: number | null;
   cronEnabled: boolean | null;
   cronNext: number | null;
-  lastChannelsRefresh: number | null;
   warnQueryToken: boolean;
   modelAuthStatus: ModelAuthStatusResult | null;
-  usageResult: SessionsUsageResult | null;
+  billingCreditsUsedToday: number | null;
   sessionsResult: SessionsListResult | null;
   skillsReport: SkillStatusReport | null;
   cronJobs: CronJob[];
@@ -48,7 +44,6 @@ export type OverviewProps = {
   attentionItems: AttentionItem[];
   eventLog: EventLogEntry[];
   overviewLogLines: string[];
-  channelsSnapshot: ChannelsStatusSnapshot | null;
   showGatewayToken: boolean;
   showGatewayPassword: boolean;
   onSettingsChange: (next: UiSettings) => void;
@@ -75,30 +70,6 @@ function eventSeverity(event: string, payload: unknown): Severity {
   return "ok";
 }
 
-function channelStatus(accounts: ChannelAccountSnapshot[] | undefined): Severity | "off" {
-  if (!accounts || accounts.length === 0) {
-    return "off";
-  }
-  if (accounts.some((a) => a.connected === true)) {
-    return "ok";
-  }
-  if (accounts.some((a) => a.running === true || a.linked === true)) {
-    return "warn";
-  }
-  if (accounts.some((a) => Boolean(a.lastError))) {
-    return "danger";
-  }
-  return "off";
-}
-
-function channelDisplayId(accounts: ChannelAccountSnapshot[] | undefined): string {
-  if (!accounts || accounts.length === 0) {
-    return "—";
-  }
-  const account = accounts.find((a) => a.accountId) ?? accounts[0];
-  return account?.accountId || account?.name || "—";
-}
-
 function formatTokensCompact(n: number): string {
   if (!Number.isFinite(n) || n <= 0) {
     return "0";
@@ -110,18 +81,6 @@ function formatTokensCompact(n: number): string {
     return `${Math.round(n / 1_000)}k`;
   }
   return String(Math.round(n));
-}
-
-function tokensToday(usage: SessionsUsageResult | null): number {
-  if (!usage) {
-    return 0;
-  }
-  const today = new Date().toISOString().slice(0, 10);
-  const todayEntry = usage.aggregates?.daily?.find((d) => d.date === today);
-  if (todayEntry && Number.isFinite(todayEntry.tokens)) {
-    return todayEntry.tokens;
-  }
-  return usage.totals?.totalTokens ?? 0;
 }
 
 function renderAccessCard(props: OverviewProps) {
@@ -530,70 +489,11 @@ function renderGatewayPanel(props: OverviewProps) {
   `;
 }
 
-function renderChannelsPanel(props: OverviewProps) {
-  const snap = props.channelsSnapshot;
-  const order = snap?.channelMeta?.length
-    ? snap.channelMeta.map((m) => m.id)
-    : (snap?.channelOrder ?? []);
-  const labels = snap?.channelLabels ?? {};
-  const accounts = snap?.channelAccounts ?? {};
-  const labelById = new Map<string, string>();
-  for (const meta of snap?.channelMeta ?? []) {
-    labelById.set(meta.id, meta.label);
-  }
-
-  const items = order.slice(0, 6).map((id) => {
-    const status = channelStatus(accounts[id]);
-    const label = labelById.get(id) ?? labels[id] ?? id;
-    const accountId = channelDisplayId(accounts[id]);
-    return { id, label, status, accountId };
-  });
-
-  return html`
-    <section class="ov-panel ov-panel--channels">
-      <header class="ov-panel__head">
-        <div class="ov-panel__heading">
-          <h3 class="ov-panel__title">${t("overview.channels.title")}</h3>
-        </div>
-        <button class="btn btn--subtle btn--sm" @click=${() => props.onNavigate("channels")}>
-          ${t("overview.channels.manage")}
-        </button>
-      </header>
-      ${items.length === 0
-        ? html`<div class="ov-panel__empty muted">${t("overview.channels.empty")}</div>`
-        : html`
-            <div class="ov-channel-list">
-              ${items.map(
-                (c) => html`
-                  <div
-                    class="ov-channel-row"
-                    role="button"
-                    tabindex="0"
-                    @click=${() => props.onNavigate("channels")}
-                    @keydown=${(e: KeyboardEvent) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        props.onNavigate("channels");
-                      }
-                    }}
-                  >
-                    <span class="ov-status-dot ov-status-dot--${c.status}"></span>
-                    <span class="ov-channel-row__name">${c.label}</span>
-                    <span class="ov-channel-row__id mono">${c.accountId}</span>
-                  </div>
-                `,
-              )}
-            </div>
-          `}
-    </section>
-  `;
-}
-
 function renderTopStats(props: OverviewProps) {
   const snapshot = props.hello?.snapshot as { uptimeMs?: number } | undefined;
   const uptime = snapshot?.uptimeMs ? formatDurationHuman(snapshot.uptimeMs) : t("common.na");
   const sessions = props.sessionsCount ?? props.presenceCount ?? 0;
-  const tokens = formatTokensCompact(tokensToday(props.usageResult));
+  const creditsUsedToday = formatTokensCompact(props.billingCreditsUsedToday ?? 0);
   const cron = props.cronJobs?.length ?? 0;
 
   return html`
@@ -608,7 +508,7 @@ function renderTopStats(props: OverviewProps) {
       </div>
       <div class="ov-stat">
         <div class="ov-stat__label">${t("overview.stats.tokensToday")}</div>
-        <div class="ov-stat__value">${tokens}</div>
+        <div class="ov-stat__value">${creditsUsedToday}</div>
       </div>
       <div class="ov-stat">
         <div class="ov-stat__label">${t("overview.stats.cronJobs")}</div>
@@ -626,9 +526,7 @@ export function renderOverview(props: OverviewProps) {
       ? html`
           <div class="ov-dash-grid">
             ${renderEventLogPanel(props)}
-            <aside class="ov-dash-grid__side">
-              ${renderGatewayPanel(props)} ${renderChannelsPanel(props)}
-            </aside>
+            <aside class="ov-dash-grid__side">${renderGatewayPanel(props)}</aside>
           </div>
         `
       : nothing}

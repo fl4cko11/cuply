@@ -105,27 +105,39 @@ export function renderSingleAccountChannelCard(params: {
   footer?: unknown;
 }) {
   return html`
-    <div class="card">
-      <div class="card-title">${params.title}</div>
-      <div class="card-sub">${params.subtitle}</div>
-      ${params.accountCountLabel}
+    <div class="card channel-detail-card">
+      <div class="channel-detail-card__hero">
+        <div class="channel-detail-card__hero-copy">
+          <div class="card-title">${params.title}</div>
+          <div class="card-sub">${params.subtitle}</div>
+        </div>
+        ${params.accountCountLabel
+          ? html`<div class="channel-detail-card__hero-meta">${params.accountCountLabel}</div>`
+          : nothing}
+      </div>
 
-      <div class="status-list" style="margin-top: 16px;">
+      <div class="status-list channel-detail-card__status-list">
         ${params.statusRows.map(
           (row) => html`
             <div>
               <span class="label">${row.label}</span>
-              <span>${row.value}</span>
+              <span class="channel-detail-card__status-value">${row.value}</span>
             </div>
           `,
         )}
       </div>
 
       ${params.lastError
-        ? html`<div class="callout danger" style="margin-top: 12px;">${params.lastError}</div>`
+        ? html`<div class="callout danger channel-detail-card__callout">${params.lastError}</div>`
         : nothing}
-      ${params.secondaryCallout ?? nothing} ${params.extraContent ?? nothing}
-      ${params.configSection} ${params.footer ?? nothing}
+      ${params.secondaryCallout
+        ? html`<div class="channel-detail-card__callout">${params.secondaryCallout}</div>`
+        : nothing}
+      ${params.extraContent
+        ? html`<div class="channel-detail-card__extra">${params.extraContent}</div>`
+        : nothing}
+      ${params.footer ? html`<div class="channel-detail-card__footer">${params.footer}</div>` : nothing}
+      <div class="channel-detail-card__config">${params.configSection}</div>
     </div>
   `;
 }
@@ -143,7 +155,7 @@ export function renderChannelAccountCount(
 ) {
   const count = getChannelAccountCount(key, channelAccounts);
   if (count < 2) {
-    return nothing;
+    return null;
   }
   return html`<div class="account-count">Accounts (${count})</div>`;
 }

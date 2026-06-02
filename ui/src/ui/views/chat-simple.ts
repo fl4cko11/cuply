@@ -25,6 +25,7 @@ marked.use({ async: false, breaks: true, gfm: true });
 
 let _logPanelOpen = false;
 let _searchQuery = "";
+let _chatSettingsOpen = false;
 const _collapsedActivityEntryIds = new Set<string>();
 
 // Ephemeral slash-menu state — mirrors the original chat view.
@@ -342,7 +343,7 @@ function formatCredits(value: number | null | undefined): string {
   return value.toLocaleString();
 }
 
-function renderCreditsCard(props: ChatProps): TemplateResult {
+function renderCreditsCard(props: ChatProps, compact = false): TemplateResult {
   const hasBalance = typeof props.billingCreditsAvailable === "number";
   const hasLastRequest = typeof props.billingLastRequestCredits === "number";
   const isLoading = Boolean(props.billingLoading) && !hasBalance && !hasLastRequest;
@@ -359,7 +360,7 @@ function renderCreditsCard(props: ChatProps): TemplateResult {
       : formatCredits(props.billingLastRequestCredits);
 
   return html`
-    <div class="chs-credits-card" aria-live="polite">
+    <div class="chs-credits-card ${compact ? "chs-credits-card--compact" : ""}" aria-live="polite">
       <div class="chs-credits-metric">
         <span class="chs-credits-label">Credits</span>
         <strong class="chs-credits-value">${creditsLabel}</strong>
@@ -369,6 +370,62 @@ function renderCreditsCard(props: ChatProps): TemplateResult {
         <span class="chs-credits-label">Last request</span>
         <span class="chs-credits-subvalue">${lastRequestLabel}</span>
       </div>
+    </div>
+  `;
+}
+
+function renderCronToggleIcon(hiddenCount: number): TemplateResult {
+  return html`
+    <span class="chs-settings-toggle-icon">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+      ${hiddenCount > 0
+        ? html`<span class="chs-settings-toggle-badge">${hiddenCount}</span>`
+        : nothing}
+    </span>
+  `;
+}
+
+function renderSearchField(requestUpdate: () => void): TemplateResult {
+  return html`
+    <div class="chs-search-wrap chs-search-wrap--topbar">
+      <svg
+        class="chs-search-icon"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        class="chs-search"
+        placeholder="Search…"
+        type="search"
+        autocomplete="off"
+        .value=${_searchQuery}
+        @input=${(e: Event) => {
+          _searchQuery = (e.target as HTMLInputElement).value.toLowerCase();
+          requestUpdate();
+        }}
+      />
     </div>
   `;
 }
@@ -512,6 +569,42 @@ function sendCmd(props: ChatProps, cmd: string) {
 
 // ── Main render ───────────────────────────────────────────────────────────
 
+export function renderChatSimpleTopbar(props: ChatProps): TemplateResult {
+  const requestUpdate = props.onRequestUpdate ?? (() => {});
+  const activityEntries = buildActivityEntries(props);
+  syncCollapsedActivityEntries(activityEntries);
+  const hasActivity = activityEntries.length > 0;
+
+  return html`
+    <div class="chs-topbar-tools">
+      ${renderSearchField(requestUpdate)}
+      ${renderCreditsCard(props, true)}
+      <button
+        class="chs-icon-btn ${_logPanelOpen ? "chs-icon-btn--active" : ""}"
+        title="Activity panel"
+        @click=${() => {
+          _logPanelOpen = !_logPanelOpen;
+          requestUpdate();
+        }}
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+        ${hasActivity ? html`<span class="chs-badge">${activityEntries.length}</span>` : nothing}
+      </button>
+    </div>
+  `;
+}
+
 export function renderChatSimple(props: ChatProps): TemplateResult {
   const allGroups = groupMessages(props.messages);
   const groups = _searchQuery
@@ -523,53 +616,14 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
   const noMatches = _searchQuery && groups.length === 0 && allGroups.length > 0;
   const activityEntries = buildActivityEntries(props);
   syncCollapsedActivityEntries(activityEntries);
-  const hasActivity = activityEntries.length > 0;
   const hasStreamText = Boolean(props.stream && props.stream.trim().length > 0);
   const requestUpdate = props.onRequestUpdate ?? (() => {});
+  const hideCronSessions = props.hideCronSessions ?? true;
+  const hiddenCronSessionCount = props.hiddenCronSessionCount ?? 0;
+  const settingsDisabled = !props.canSend && !props.canAbort;
 
   return html`
-    <div class="chs-root" id="chs-root">
-
-      <!-- ── Header ── -->
-      <header class="chs-header">
-        <div class="chs-search-wrap">
-          <svg class="chs-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-          <input
-            class="chs-search"
-            placeholder="Search…"
-            type="search"
-            autocomplete="off"
-            .value=${_searchQuery}
-            @input=${(e: Event) => {
-              _searchQuery = (e.target as HTMLInputElement).value.toLowerCase();
-              requestUpdate();
-            }}
-          />
-        </div>
-
-        <div class="chs-header-actions">
-          ${renderCreditsCard(props)}
-          <button
-            class="chs-icon-btn ${_logPanelOpen ? "chs-icon-btn--active" : ""}"
-            title="Activity panel"
-            @click=${(e: MouseEvent) => {
-              _logPanelOpen = !_logPanelOpen;
-              const root = (e.currentTarget as Element).closest("#chs-root") as HTMLElement | null;
-              root?.classList.toggle("chs-root--panel", _logPanelOpen);
-              (e.currentTarget as HTMLElement).classList.toggle("chs-icon-btn--active", _logPanelOpen);
-            }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-            </svg>
-            ${hasActivity ? html`<span class="chs-badge">${activityEntries.length}</span>` : nothing}
-          </button>
-        </div>
-      </header>
+    <div class="chs-root ${_logPanelOpen ? "chs-root--panel" : ""}" id="chs-root">
 
       <!-- ── Body ── -->
       <div class="chs-body">
@@ -818,6 +872,78 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                 }}
               ></textarea>
               <div class="chs-input-btn-wrap">
+                <div class="chs-chat-settings">
+                  <button
+                    class="chs-settings-btn"
+                    ?disabled=${settingsDisabled}
+                    title="Chat settings"
+                    aria-label="Chat settings"
+                    aria-expanded=${String(_chatSettingsOpen)}
+                    @click=${() => {
+                      _chatSettingsOpen = !_chatSettingsOpen;
+                      requestUpdate();
+                    }}
+                  >
+                    ${icons.settings}
+                  </button>
+                  ${_chatSettingsOpen
+                    ? html`<div class="chs-settings-menu">
+                        <button
+                          class="chs-settings-toggle ${props.showThinking ? "is-active" : ""}"
+                          ?disabled=${props.loading}
+                          @click=${() => {
+                            props.onToggleShowThinking?.();
+                            requestUpdate();
+                          }}
+                        >
+                          <span class="chs-settings-toggle__icon">${icons.brain}</span>
+                          <span class="chs-settings-toggle__copy">
+                            <span class="chs-settings-toggle__label">Reasoning</span>
+                            <span class="chs-settings-toggle__meta">
+                              ${props.showThinking ? "Visible" : "Hidden"}
+                            </span>
+                          </span>
+                        </button>
+                        <button
+                          class="chs-settings-toggle ${props.showToolCalls ? "is-active" : ""}"
+                          ?disabled=${props.loading}
+                          @click=${() => {
+                            props.onToggleShowToolCalls?.();
+                            requestUpdate();
+                          }}
+                        >
+                          <span class="chs-settings-toggle__icon">${icons.wrench}</span>
+                          <span class="chs-settings-toggle__copy">
+                            <span class="chs-settings-toggle__label">Tool activity</span>
+                            <span class="chs-settings-toggle__meta">
+                              ${props.showToolCalls ? "Visible" : "Hidden"}
+                            </span>
+                          </span>
+                        </button>
+                        <button
+                          class="chs-settings-toggle ${hideCronSessions ? "is-active" : ""}"
+                          @click=${() => {
+                            props.onToggleHideCronSessions?.();
+                            requestUpdate();
+                          }}
+                        >
+                          <span class="chs-settings-toggle__icon">
+                            ${renderCronToggleIcon(hiddenCronSessionCount)}
+                          </span>
+                          <span class="chs-settings-toggle__copy">
+                            <span class="chs-settings-toggle__label">Automation sessions</span>
+                            <span class="chs-settings-toggle__meta">
+                              ${hideCronSessions
+                                ? hiddenCronSessionCount > 0
+                                  ? `Hidden ${hiddenCronSessionCount}`
+                                  : "Hidden"
+                                : "Shown"}
+                            </span>
+                          </span>
+                        </button>
+                      </div>`
+                    : nothing}
+                </div>
                 ${props.canAbort
                   ? html`<button class="chs-send-btn chs-send-btn--stop"
                       @click=${() => props.onAbort?.()}>
@@ -853,9 +979,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
             <span>Activity</span>
             <button class="chs-icon-btn" title="Close panel" @click=${(e: MouseEvent) => {
               _logPanelOpen = false;
-              const root = (e.currentTarget as Element).closest("#chs-root") as HTMLElement | null;
-              root?.classList.remove("chs-root--panel");
-              root?.querySelector(".chs-icon-btn--active")?.classList.remove("chs-icon-btn--active");
+              requestUpdate();
             }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

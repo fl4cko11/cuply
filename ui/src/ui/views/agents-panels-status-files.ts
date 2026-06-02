@@ -128,9 +128,27 @@ export function renderAgentChannels(params: {
             <div class="md-preview-dialog__panel agent-channel-dialog__panel">
               <div class="md-preview-dialog__header">
                 <div class="agent-channel-dialog__title-wrap">
-                  <div class="md-preview-dialog__title">${row.label}</div>
+                  <div class="agent-channel-dialog__eyebrow">Channel setup</div>
+                  <div class="agent-channel-dialog__title-row">
+                    <div class="md-preview-dialog__title">${row.label}</div>
+                    <span class="ov-status-pill agent-channel-dialog__status ov-status-pill--${row.status === "ok"
+                      ? "ok"
+                      : row.status === "warn"
+                        ? "warn"
+                        : row.status === "danger"
+                          ? "danger"
+                          : "off"}">
+                      ${row.status === "ok"
+                        ? "Connected"
+                        : row.status === "warn"
+                          ? "Needs attention"
+                          : row.status === "danger"
+                            ? "Connection issue"
+                            : "Not connected"}
+                    </span>
+                  </div>
                   <div class="agent-channel-dialog__sub">
-                    Status, connection controls, and settings for this channel.
+                    Connect this channel, check its status, and adjust its settings in one place.
                   </div>
                 </div>
                 <div class="md-preview-dialog__actions">

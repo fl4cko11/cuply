@@ -228,7 +228,7 @@ export const en: TranslationMap = {
       cron: "Cron",
       cronNext: "Next wake {time}",
       uptime: "Uptime",
-      tokensToday: "Tokens today",
+      tokensToday: "Credits today",
       cronJobs: "Cron jobs",
     },
     notes: {

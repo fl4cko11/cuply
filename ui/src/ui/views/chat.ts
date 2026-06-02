@@ -54,6 +54,8 @@ export type ChatProps = {
   thinkingLevel: string | null;
   showThinking: boolean;
   showToolCalls: boolean;
+  hideCronSessions?: boolean;
+  hiddenCronSessionCount?: number;
   loading: boolean;
   sending: boolean;
   canAbort?: boolean;
@@ -99,6 +101,9 @@ export type ChatProps = {
   onScrollToBottom?: () => void;
   onRefresh: () => void;
   onToggleFocusMode: () => void;
+  onToggleShowThinking?: () => void;
+  onToggleShowToolCalls?: () => void;
+  onToggleHideCronSessions?: () => void;
   getDraft?: () => string;
   onDraftChange: (next: string) => void;
   onRequestUpdate?: () => void;

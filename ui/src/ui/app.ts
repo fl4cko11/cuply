@@ -195,6 +195,7 @@ export class OpenClawApp extends LitElement {
   @state() billingLoading = false;
   @state() billingError: string | null = null;
   @state() billingBalance = null;
+  @state() billingCreditsUsedToday: number | null = null;
   @state() billingLastRequestCredits: number | null = null;
   @state() billingLastRequestAt: string | null = null;
   @state() navDrawerOpen = false;

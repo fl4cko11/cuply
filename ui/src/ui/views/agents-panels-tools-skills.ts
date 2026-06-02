@@ -1,6 +1,13 @@
 import { html, nothing } from "lit";
+import { ref } from "lit/directives/ref.js";
+import type {
+  ClawHubSearchResult,
+  ClawHubSkillDetail,
+} from "../controllers/skills.ts";
 import { normalizeToolName } from "../../../../src/agents/tool-policy-shared.js";
 import { t } from "../../i18n/index.ts";
+import { clampText } from "../format.ts";
+import { resolveSafeExternalUrl } from "../open-external-url.ts";
 import { normalizeLowercaseStringOrEmpty } from "../string-coerce.ts";
 import type {
   SkillStatusEntry,
@@ -340,6 +347,16 @@ export function renderAgentSkills(params: {
   configSaving: boolean;
   configDirty: boolean;
   filter: string;
+  clawhubQuery: string;
+  clawhubResults: ClawHubSearchResult[] | null;
+  clawhubSearchLoading: boolean;
+  clawhubSearchError: string | null;
+  clawhubDetail: ClawHubSkillDetail | null;
+  clawhubDetailSlug: string | null;
+  clawhubDetailLoading: boolean;
+  clawhubDetailError: string | null;
+  clawhubInstallSlug: string | null;
+  clawhubInstallMessage: { kind: "success" | "error"; text: string } | null;
   onFilterChange: (next: string) => void;
   onRefresh: () => void;
   onToggle: (agentId: string, skillName: string, enabled: boolean) => void;
@@ -347,6 +364,10 @@ export function renderAgentSkills(params: {
   onDisableAll: (agentId: string) => void;
   onConfigReload: () => void;
   onConfigSave: () => void;
+  onClawHubQueryChange: (query: string) => void;
+  onClawHubDetailOpen: (slug: string) => void;
+  onClawHubDetailClose: () => void;
+  onClawHubInstall: (slug: string) => void;
 }) {
   const editable = Boolean(params.configForm) && !params.configLoading && !params.configSaving;
   const config = resolveAgentConfig(params.configForm, params.agentId);
@@ -449,6 +470,41 @@ export function renderAgentSkills(params: {
       ${params.error
         ? html`<div class="callout danger" style="margin: 0;">${params.error}</div>`
         : nothing}
+      <section class="card" style="margin-top: 14px;">
+        <div class="row" style="justify-content: space-between; gap: 12px; align-items: center;">
+          <div>
+            <div class="card-title">ClawHub</div>
+            <div class="card-sub">Browse and install new helpers for this assistant.</div>
+          </div>
+          ${params.clawhubSearchLoading ? html`<span class="muted">Searching…</span>` : nothing}
+        </div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px;">
+          <label class="field" style="flex: 1; min-width: 220px;">
+            <input
+              .value=${params.clawhubQuery}
+              @input=${(e: Event) =>
+                params.onClawHubQueryChange((e.target as HTMLInputElement).value)}
+              placeholder="Search ClawHub helpers…"
+              autocomplete="off"
+              name="agent-clawhub-search"
+            />
+          </label>
+        </div>
+        ${params.clawhubSearchError
+          ? html`<div class="callout danger" style="margin-top: 8px;">
+              ${params.clawhubSearchError}
+            </div>`
+          : nothing}
+        ${params.clawhubInstallMessage
+          ? html`<div
+              class="callout ${params.clawhubInstallMessage.kind === "error" ? "danger" : "success"}"
+              style="margin-top: 8px;"
+            >
+              ${params.clawhubInstallMessage.text}
+            </div>`
+          : nothing}
+        ${renderAgentClawHubResults(params)}
+      </section>
 
       ${reportReady
         ? filtered.length === 0
@@ -468,6 +524,174 @@ export function renderAgentSkills(params: {
             `
         : nothing}
     </section>
+    ${params.clawhubDetailSlug ? renderAgentClawHubDetailDialog(params) : nothing}
+  `;
+}
+
+function safeExternalHref(raw?: string): string | null {
+  if (!raw) {
+    return null;
+  }
+  return resolveSafeExternalUrl(raw, window.location.href);
+}
+
+function renderAgentClawHubResults(params: {
+  clawhubResults: ClawHubSearchResult[] | null;
+  clawhubInstallSlug: string | null;
+  onClawHubDetailOpen: (slug: string) => void;
+  onClawHubInstall: (slug: string) => void;
+}) {
+  const results = params.clawhubResults;
+  if (!results) {
+    return nothing;
+  }
+  if (results.length === 0) {
+    return html`<div class="muted" style="margin-top: 8px;">No skills found on ClawHub.</div>`;
+  }
+  return html`
+    <div class="list" style="margin-top: 8px;">
+      ${results.map(
+        (skill) => html`
+          <div
+            class="list-item list-item-clickable"
+            @click=${() => params.onClawHubDetailOpen(skill.slug)}
+          >
+            <div class="list-main">
+              <div class="list-title">${skill.displayName}</div>
+              <div class="list-sub">${skill.summary ? clampText(skill.summary, 120) : skill.slug}</div>
+            </div>
+            <div class="list-meta" style="display: flex; align-items: center; gap: 8px;">
+              ${skill.version
+                ? html`<span class="muted" style="font-size: 12px;">v${skill.version}</span>`
+                : nothing}
+              <button
+                class="btn btn--sm"
+                ?disabled=${params.clawhubInstallSlug !== null}
+                @click=${(e: Event) => {
+                  e.stopPropagation();
+                  params.onClawHubInstall(skill.slug);
+                }}
+              >
+                ${params.clawhubInstallSlug === skill.slug ? "Installing…" : "Install"}
+              </button>
+            </div>
+          </div>
+        `,
+      )}
+    </div>
+  `;
+}
+
+function renderAgentClawHubDetailDialog(params: {
+  clawhubDetail: ClawHubSkillDetail | null;
+  clawhubDetailSlug: string | null;
+  clawhubDetailLoading: boolean;
+  clawhubDetailError: string | null;
+  clawhubInstallSlug: string | null;
+  onClawHubDetailClose: () => void;
+  onClawHubInstall: (slug: string) => void;
+}) {
+  const detail = params.clawhubDetail;
+  const ensureModalOpen = (el?: Element) => {
+    if (!(el instanceof HTMLDialogElement) || el.open) {
+      return;
+    }
+    el.showModal();
+  };
+
+  return html`
+    <dialog
+      class="md-preview-dialog"
+      ${ref(ensureModalOpen)}
+      @click=${(e: Event) => {
+        const dialog = e.currentTarget as HTMLDialogElement;
+        if (e.target === dialog) {
+          dialog.close();
+        }
+      }}
+      @close=${params.onClawHubDetailClose}
+    >
+      <div class="md-preview-dialog__panel">
+        <div class="md-preview-dialog__header">
+          <div class="md-preview-dialog__title">
+            ${detail?.skill?.displayName ?? params.clawhubDetailSlug}
+          </div>
+          <button
+            class="btn btn--sm"
+            @click=${(e: Event) => {
+              (e.currentTarget as HTMLElement).closest("dialog")?.close();
+            }}
+          >
+            Close
+          </button>
+        </div>
+        <div class="md-preview-dialog__body" style="display: grid; gap: 16px;">
+          ${params.clawhubDetailLoading
+            ? html`<div class="muted">${t("common.loading")}</div>`
+            : params.clawhubDetailError
+              ? html`<div class="callout danger">${params.clawhubDetailError}</div>`
+              : detail?.skill
+                ? html`
+                    <div style="font-size: 14px; line-height: 1.5;">
+                      ${detail.skill.summary ?? ""}
+                    </div>
+                    ${detail.owner?.displayName
+                      ? html`<div class="muted" style="font-size: 13px;">
+                          By
+                          ${detail.owner.displayName}${detail.owner.handle
+                            ? html` (@${detail.owner.handle})`
+                            : nothing}
+                        </div>`
+                      : nothing}
+                    ${detail.latestVersion
+                      ? html`<div class="muted" style="font-size: 13px;">
+                          Latest: v${detail.latestVersion.version}
+                        </div>`
+                      : nothing}
+                    ${detail.latestVersion?.changelog
+                      ? html`<div
+                          style="font-size: 13px; border-top: 1px solid var(--border); padding-top: 12px; white-space: pre-wrap;"
+                        >
+                          ${detail.latestVersion.changelog}
+                        </div>`
+                      : nothing}
+                    ${(detail.metadata?.os?.length ?? 0) > 0
+                      ? html`<div class="muted" style="font-size: 12px;">
+                          Platforms: ${detail.metadata?.os?.join(", ")}
+                        </div>`
+                      : nothing}
+                    ${safeExternalHref(`https://clawhub.ai/skills/${detail.skill.slug}`)
+                      ? html`
+                          <div class="row" style="gap: 8px; flex-wrap: wrap;">
+                            <button
+                              class="btn btn--sm primary"
+                              ?disabled=${params.clawhubInstallSlug !== null}
+                              @click=${() => {
+                                if (params.clawhubDetailSlug) {
+                                  params.onClawHubInstall(params.clawhubDetailSlug);
+                                }
+                              }}
+                            >
+                              ${params.clawhubInstallSlug === params.clawhubDetailSlug
+                                ? "Installing…"
+                                : "Install"}
+                            </button>
+                            <a
+                              class="btn btn--sm"
+                              href=${safeExternalHref(`https://clawhub.ai/skills/${detail.skill.slug}`) ?? ""}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Open on ClawHub
+                            </a>
+                          </div>
+                        `
+                      : nothing}
+                  `
+                : html`<div class="muted">No details available.</div>`}
+        </div>
+      </div>
+    </dialog>
   `;
 }
 

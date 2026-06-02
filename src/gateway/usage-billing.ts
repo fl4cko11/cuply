@@ -85,6 +85,7 @@ export type UsageBillingSnapshot = {
   credits_available: number | null;
   credits_used_current_period: number | null;
   credits_granted_current_period: number | null;
+  credits_used_today: number | null;
   hard_limit_exceeded: boolean;
   last_request_credits: number | null;
   last_request_at: string | null;
@@ -308,7 +309,7 @@ export async function loadUsageBillingSnapshot(): Promise<UsageBillingSnapshot |
   const userId = encodeURIComponent(config.userId);
   const [balanceResult, historyResult] = await Promise.allSettled([
     requestInternalUsageJson(`/internal/usage/user/${userId}/balance`, config),
-    requestInternalUsageJson(`/internal/usage/user/${userId}/history?limit=1`, config),
+    requestInternalUsageJson(`/internal/usage/user/${userId}/history?limit=200`, config),
   ]);
 
   if (balanceResult.status === "rejected" && historyResult.status === "rejected") {
@@ -328,11 +329,23 @@ export async function loadUsageBillingSnapshot(): Promise<UsageBillingSnapshot |
       : null;
   const historyItems = Array.isArray(history?.items) ? history.items : [];
   const lastEntry = historyItems[0] ?? null;
+  const todayDate = new Date().toISOString().slice(0, 10);
+  const creditsUsedToday = historyItems.reduce((sum, item) => {
+    if (
+      typeof item?.created_at === "string" &&
+      item.created_at.slice(0, 10) === todayDate &&
+      normalizeFiniteNumber(item.credits_charged) !== null
+    ) {
+      return sum + (normalizeFiniteNumber(item.credits_charged) ?? 0);
+    }
+    return sum;
+  }, 0);
 
   return {
     credits_available: normalizeFiniteNumber(balance?.credits_available),
     credits_used_current_period: normalizeFiniteNumber(balance?.credits_used_current_period),
     credits_granted_current_period: normalizeFiniteNumber(balance?.credits_granted_current_period),
+    credits_used_today: creditsUsedToday,
     hard_limit_exceeded: balance?.hard_limit_exceeded === true,
     last_request_credits: normalizeFiniteNumber(lastEntry?.credits_charged),
     last_request_at: typeof lastEntry?.created_at === "string" ? lastEntry.created_at : null,

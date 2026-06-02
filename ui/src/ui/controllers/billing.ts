@@ -14,6 +14,7 @@ type BillingState = {
   billingLoading: boolean;
   billingError: string | null;
   billingBalance: BillingCreditAccount | null;
+  billingCreditsUsedToday: number | null;
   billingLastRequestCredits: number | null;
   billingLastRequestAt: string | null;
 };
@@ -22,6 +23,7 @@ type GatewayBillingSnapshot = {
   credits_available?: unknown;
   credits_used_current_period?: unknown;
   credits_granted_current_period?: unknown;
+  credits_used_today?: unknown;
   hard_limit_exceeded?: unknown;
   last_request_credits?: unknown;
   last_request_at?: unknown;
@@ -44,6 +46,7 @@ function applyBillingSnapshot(state: BillingState, snapshot: GatewayBillingSnaps
   const creditsAvailable = normalizeFiniteNumber(snapshot.credits_available);
   const creditsUsedCurrentPeriod = normalizeFiniteNumber(snapshot.credits_used_current_period);
   const creditsGrantedCurrentPeriod = normalizeFiniteNumber(snapshot.credits_granted_current_period);
+  state.billingCreditsUsedToday = normalizeFiniteNumber(snapshot.credits_used_today);
   state.billingBalance =
     creditsAvailable === null &&
     creditsUsedCurrentPeriod === null &&
@@ -70,6 +73,7 @@ function hasGatewayBillingData(snapshot: GatewayBillingSnapshot | null): boolean
     normalizeFiniteNumber(snapshot.credits_available) !== null ||
     normalizeFiniteNumber(snapshot.credits_used_current_period) !== null ||
     normalizeFiniteNumber(snapshot.credits_granted_current_period) !== null ||
+    normalizeFiniteNumber(snapshot.credits_used_today) !== null ||
     normalizeFiniteNumber(snapshot.last_request_credits) !== null ||
     typeof snapshot.last_request_at === "string" ||
     snapshot.hard_limit_exceeded === true
@@ -96,6 +100,7 @@ export async function loadBillingStatus(
     const gatewaySnapshot = await requestGatewayBilling(state);
     if (!hasGatewayBillingData(gatewaySnapshot)) {
       state.billingBalance = null;
+      state.billingCreditsUsedToday = null;
       state.billingLastRequestCredits = null;
       state.billingLastRequestAt = null;
       state.billingError = "Gateway did not return billing data";
@@ -104,6 +109,7 @@ export async function loadBillingStatus(
     applyBillingSnapshot(state, gatewaySnapshot);
   } catch (err) {
     state.billingBalance = null;
+    state.billingCreditsUsedToday = null;
     state.billingLastRequestCredits = null;
     state.billingLastRequestAt = null;
     state.billingError = err instanceof Error ? err.message : String(err);

@@ -410,6 +410,7 @@ export const usageHandlers: GatewayRequestHandlers = {
         credits_available: null,
         credits_used_current_period: null,
         credits_granted_current_period: null,
+        credits_used_today: null,
         hard_limit_exceeded: false,
         last_request_credits: null,
         last_request_at: null,

@@ -192,10 +192,16 @@ export function renderNostrCard(params: {
   };
 
   return html`
-    <div class="card">
-      <div class="card-title">Nostr</div>
-      <div class="card-sub">Decentralized DMs via Nostr relays (NIP-04).</div>
-      ${accountCountLabel}
+    <div class="card channel-detail-card">
+      <div class="channel-detail-card__hero">
+        <div class="channel-detail-card__hero-copy">
+          <div class="card-title">Nostr</div>
+          <div class="card-sub">Decentralized DMs via Nostr relays (NIP-04).</div>
+        </div>
+        ${accountCountLabel
+          ? html`<div class="channel-detail-card__hero-meta">${accountCountLabel}</div>`
+          : nothing}
+      </div>
       ${hasMultipleAccounts
         ? html`
             <div class="account-card-list">
@@ -233,7 +239,7 @@ export function renderNostrCard(params: {
         : nothing}
       ${renderProfileSection()} ${renderChannelConfigSection({ channelId: "nostr", props })}
 
-      <div class="row" style="margin-top: 12px;">
+      <div class="row channel-detail-card__actions">
         <button class="btn" @click=${() => props.onRefresh(false)}>${t("common.refresh")}</button>
       </div>
     </div>

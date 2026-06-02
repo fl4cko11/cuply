@@ -17,10 +17,21 @@ export function renderWhatsAppCard(params: {
 }) {
   const { props, whatsapp, accountCountLabel } = params;
   const configured = resolveChannelConfigured("whatsapp", props);
+  const isConnected = whatsapp?.connected === true;
+  const isLinked = whatsapp?.linked === true;
+  const connectLabel = props.whatsappBusy
+    ? t("common.working")
+    : isConnected || isLinked
+      ? t("common.showQr")
+      : "Connect WhatsApp";
+  const friendlyError =
+    whatsapp?.lastError === "GatewayRequestError: web login provider is not available"
+      ? "Direct browser login is not available in this workspace right now. Use the QR code to link WhatsApp from your phone."
+      : whatsapp?.lastError;
 
   return renderSingleAccountChannelCard({
     title: "WhatsApp",
-    subtitle: "Link WhatsApp Web and monitor connection health.",
+    subtitle: "Link your phone once, then keep an eye on connection health here.",
     accountCountLabel,
     statusRows: [
       { label: t("common.configured"), value: formatNullableBoolean(configured) },
@@ -48,25 +59,43 @@ export function renderWhatsAppCard(params: {
           whatsapp?.authAgeMs != null ? formatDurationHuman(whatsapp.authAgeMs) : t("common.na"),
       },
     ],
-    lastError: whatsapp?.lastError,
+    lastError: friendlyError,
+    secondaryCallout:
+      props.whatsappQrDataUrl || props.whatsappMessage
+        ? nothing
+        : html`<div class="callout info">
+            ${isConnected
+              ? "This channel is already connected. Use the actions below if you want to relink it."
+              : "Tap Connect WhatsApp to generate a QR code, then scan it from the WhatsApp app on your phone."}
+          </div>`,
     extraContent: html`
       ${props.whatsappMessage
-        ? html`<div class="callout" style="margin-top: 12px;">${props.whatsappMessage}</div>`
+        ? html`<div class="callout info">${props.whatsappMessage}</div>`
         : nothing}
       ${props.whatsappQrDataUrl
-        ? html`<div class="qr-wrap">
-            <img src=${props.whatsappQrDataUrl} alt="WhatsApp QR" />
-          </div>`
+        ? html`
+            <div class="channel-qr-panel">
+              <div class="channel-qr-panel__copy">
+                <div class="channel-qr-panel__title">Scan to connect</div>
+                <div class="channel-qr-panel__sub">
+                  Open WhatsApp on your phone, go to Linked Devices, and scan this code.
+                </div>
+              </div>
+              <div class="qr-wrap">
+                <img src=${props.whatsappQrDataUrl} alt="WhatsApp QR" />
+              </div>
+            </div>
+          `
         : nothing}
     `,
     configSection: renderChannelConfigSection({ channelId: "whatsapp", props }),
-    footer: html`<div class="row" style="margin-top: 14px; flex-wrap: wrap;">
+    footer: html`<div class="row channel-detail-card__actions">
       <button
         class="btn primary"
         ?disabled=${props.whatsappBusy}
         @click=${() => props.onWhatsAppStart(false)}
       >
-        ${props.whatsappBusy ? t("common.working") : t("common.showQr")}
+        ${connectLabel}
       </button>
       <button
         class="btn"
@@ -80,7 +109,7 @@ export function renderWhatsAppCard(params: {
       </button>
       <button
         class="btn danger"
-        ?disabled=${props.whatsappBusy}
+        ?disabled=${props.whatsappBusy || (!isConnected && !isLinked)}
         @click=${() => props.onWhatsAppLogout()}
       >
         ${t("common.logout")}

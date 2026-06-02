@@ -293,10 +293,16 @@ function renderGenericChannelCard(
   const accountCountLabel = renderChannelAccountCount(key, channelAccounts);
 
   return html`
-    <div class="card">
-      <div class="card-title">${label}</div>
-      <div class="card-sub">${t("channels.generic.subtitle")}</div>
-      ${accountCountLabel}
+    <div class="card channel-detail-card">
+      <div class="channel-detail-card__hero">
+        <div class="channel-detail-card__hero-copy">
+          <div class="card-title">${label}</div>
+          <div class="card-sub">${t("channels.generic.subtitle")}</div>
+        </div>
+        ${accountCountLabel
+          ? html`<div class="channel-detail-card__hero-meta">${accountCountLabel}</div>`
+          : nothing}
+      </div>
       ${accounts.length > 0
         ? html`
             <div class="account-card-list">
