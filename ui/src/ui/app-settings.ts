@@ -83,7 +83,7 @@ type SettingsHost = {
   basePath: string;
   agentsList?: AgentsListResult | null;
   agentsSelectedId?: string | null;
-  agentsPanel?: "overview" | "files" | "automations" | "tools" | "skills" | "channels" | "cron";
+  agentsPanel?: "files" | "automations" | "tools" | "skills" | "channels" | "cron";
   pendingGatewayUrl?: string | null;
   systemThemeCleanup?: (() => void) | null;
   pendingGatewayToken?: string | null;
@@ -254,6 +254,10 @@ function applyLegacyAgentPanelRoute(host: SettingsHost, pathname: string) {
   }
   if (normalized === "/cron") {
     host.agentsPanel = "cron";
+    return;
+  }
+  if (normalized === "/skills") {
+    host.agentsPanel = "skills";
   }
 }
 
@@ -322,7 +326,7 @@ async function refreshAgentsTab(host: SettingsHost, app: SettingsAppHost) {
       void loadAgentSkills(app, agentId);
       return;
     case "channels":
-      void loadChannels(app, false);
+      void Promise.all([loadChannels(app, false), loadConfigSchema(app), loadConfig(app)]);
       return;
     case "cron":
       void loadCron(host);
@@ -538,6 +542,9 @@ function applyTabSelection(
     next = "agents";
   } else if (next === "cron") {
     host.agentsPanel = "cron";
+    next = "agents";
+  } else if (next === "skills") {
+    host.agentsPanel = "skills";
     next = "agents";
   }
   const prev = host.tab;

@@ -1,5 +1,4 @@
 export type AgentsPanel =
-  | "overview"
   | "files"
   | "automations"
   | "tools"

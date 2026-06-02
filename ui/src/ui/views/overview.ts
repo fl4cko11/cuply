@@ -20,14 +20,11 @@ import type {
   SkillStatusReport,
 } from "../types.ts";
 import { renderConnectCommand } from "./connect-command.ts";
-import { renderOverviewAttention } from "./overview-attention.ts";
-import { renderOverviewCards } from "./overview-cards.ts";
 import {
   resolveAuthHintKind,
   shouldShowInsecureContextHint,
   shouldShowPairingHint,
 } from "./overview-hints.ts";
-import { renderOverviewLogTail } from "./overview-log-tail.ts";
 
 export type OverviewProps = {
   connected: boolean;
@@ -397,6 +394,54 @@ function renderAccessCard(props: OverviewProps) {
 
 function renderEventLogPanel(props: OverviewProps) {
   const visible = props.eventLog.slice(0, 8);
+  const describeEntry = (entry: EventLogEntry) => {
+    const event = entry.event.trim().toLowerCase();
+    const payload =
+      entry.payload && typeof entry.payload === "object"
+        ? (entry.payload as Record<string, unknown>)
+        : null;
+    if (event === "tick") {
+      return {
+        title: "Background check completed",
+        detail: "Routine sync finished successfully.",
+      };
+    }
+    if (event === "health") {
+      const ok = payload && "ok" in payload ? payload.ok === true : true;
+      const durationMs =
+        payload && typeof payload.durationMs === "number" ? payload.durationMs : null;
+      return {
+        title: ok ? "System health looks good" : "System health needs attention",
+        detail:
+          durationMs != null
+            ? `Latest check finished in ${Math.round(durationMs)} ms.`
+            : "Gateway health was checked successfully.",
+      };
+    }
+    if (event === "connected") {
+      return {
+        title: "Connection restored",
+        detail: "The workspace is connected again.",
+      };
+    }
+    if (event === "disconnected") {
+      return {
+        title: "Connection paused",
+        detail: "The workspace temporarily lost connection.",
+      };
+    }
+    const payloadText =
+      typeof entry.payload === "string" ? entry.payload.trim() : formatEventPayload(entry.payload);
+    const looksStructuredPayload = /^\s*[\[{]/.test(payloadText);
+    return {
+      title: entry.event.replace(/[-_]+/g, " ").replace(/\b\w/g, (char) => char.toUpperCase()),
+      detail: payloadText
+        ? looksStructuredPayload
+          ? "Background activity was updated."
+          : payloadText.slice(0, 96)
+        : null,
+    };
+  };
   return html`
     <section class="ov-panel ov-panel--event-log">
       <header class="ov-panel__head">
@@ -414,16 +459,14 @@ function renderEventLogPanel(props: OverviewProps) {
             <div class="ov-event-rows">
               ${visible.map((entry) => {
                 const sev = eventSeverity(entry.event, entry.payload);
-                const payloadText = entry.payload
-                  ? formatEventPayload(entry.payload).slice(0, 120)
-                  : "";
+                const described = describeEntry(entry);
                 return html`
                   <div class="ov-event-row">
                     <span class="ov-status-dot ov-status-dot--${sev}"></span>
                     <span class="ov-event-row__text">
-                      <span class="ov-event-row__name">${entry.event}</span>
-                      ${payloadText
-                        ? html`<span class="ov-event-row__payload muted">${payloadText}</span>`
+                      <span class="ov-event-row__name">${described.title}</span>
+                      ${described.detail
+                        ? html`<span class="ov-event-row__payload muted">${described.detail}</span>`
                         : nothing}
                     </span>
                     <span class="ov-event-row__time">${formatRelativeTimestamp(entry.ts)}</span>
@@ -587,31 +630,6 @@ export function renderOverview(props: OverviewProps) {
               ${renderGatewayPanel(props)} ${renderChannelsPanel(props)}
             </aside>
           </div>
-          ${props.attentionItems.length > 0
-            ? html`<div class="ov-section-divider"></div>
-                ${renderOverviewAttention({ items: props.attentionItems })}`
-            : nothing}
-          <details class="ov-secondary">
-            <summary class="ov-secondary__toggle">
-              ${t("overview.secondary.toggle")}
-            </summary>
-            <div class="ov-secondary__body">
-              ${renderOverviewCards({
-                usageResult: props.usageResult,
-                sessionsResult: props.sessionsResult,
-                skillsReport: props.skillsReport,
-                cronJobs: props.cronJobs,
-                cronStatus: props.cronStatus,
-                modelAuthStatus: props.modelAuthStatus,
-                presenceCount: props.presenceCount,
-                onNavigate: props.onNavigate,
-              })}
-              ${renderOverviewLogTail({
-                lines: props.overviewLogLines,
-                onRefreshLogs: props.onRefreshLogs,
-              })}
-            </div>
-          </details>
         `
       : nothing}
   `;

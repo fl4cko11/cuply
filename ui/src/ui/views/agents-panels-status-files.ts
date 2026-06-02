@@ -14,7 +14,11 @@ import type {
   AgentsFilesListResult,
   CronRunLogEntry,
 } from "../types.ts";
-import { renderChannels } from "./channels.ts";
+import {
+  renderChannelDetail,
+  resolveChannelLabel,
+  resolveChannelOrder,
+} from "./channels.ts";
 import type { ChannelsProps } from "./channels.types.ts";
 import { renderCron, type CronProps } from "./cron.ts";
 import { formatBytes } from "./agents-utils.ts";
@@ -23,7 +27,138 @@ import type { AgentsPanel } from "./agents.types.ts";
 export function renderAgentChannels(params: {
   channelsProps: ChannelsProps;
 }) {
-  return html`<div class="agent-panels">${renderChannels(params.channelsProps)}</div>`;
+  const { channelsProps } = params;
+  const channelOrder = resolveChannelOrder(channelsProps.snapshot);
+  const accounts = channelsProps.snapshot?.channelAccounts ?? {};
+  const rows = channelOrder.map((id) => {
+    const label = resolveChannelLabel(channelsProps.snapshot, id);
+    const channelAccounts = accounts[id] ?? [];
+    const connected = channelAccounts.some((account) => account.connected === true);
+    const active = channelAccounts.some(
+      (account) => account.running === true || account.linked === true,
+    );
+    const broken = channelAccounts.some((account) => Boolean(account.lastError));
+    const status: "ok" | "warn" | "danger" | "off" = connected
+      ? "ok"
+      : active
+        ? "warn"
+        : broken
+          ? "danger"
+          : "off";
+    const accountLabel =
+      channelAccounts.find((account) => account.accountId)?.accountId ??
+      channelAccounts[0]?.name ??
+      "Not connected yet";
+    return {
+      id,
+      label,
+      status,
+      count: channelAccounts.length,
+      accountLabel,
+    };
+  });
+
+  return html`
+    <div class="agent-panels agent-channels-browser">
+      <section class="ov-panel">
+        <div class="ov-panel__head">
+          <div class="ov-panel__heading">
+            <h3 class="ov-panel__title">Channels</h3>
+            <div class="ov-panel__sub">
+              Open a channel to view its status, connection tools, and settings.
+            </div>
+          </div>
+          <button
+            class="btn btn--sm"
+            ?disabled=${channelsProps.loading}
+            @click=${() => channelsProps.onRefresh(false)}
+          >
+            ${channelsProps.loading ? "Loading…" : "Refresh"}
+          </button>
+        </div>
+
+        ${channelsProps.lastError
+          ? html`<div class="callout danger" style="margin: 0 0 16px 0;">
+              ${channelsProps.lastError}
+            </div>`
+          : nothing}
+
+        <div class="agent-channels-launcher">
+          ${rows.map(
+            (row) => html`
+              <button
+                type="button"
+                class="agent-channel-launcher"
+                @click=${(event: Event) => {
+                  const root = (event.currentTarget as HTMLElement).closest(".agent-channels-browser");
+                  const dialog = root?.querySelector<HTMLDialogElement>(
+                    `[data-channel-dialog="${row.id}"]`,
+                  );
+                  dialog?.showModal();
+                }}
+              >
+                <span class="ov-status-dot ov-status-dot--${row.status}"></span>
+                <span class="agent-channel-launcher__body">
+                  <span class="agent-channel-launcher__name">${row.label}</span>
+                  <span class="agent-channel-launcher__sub">
+                    ${row.count > 1 ? `${row.count} accounts` : row.accountLabel}
+                  </span>
+                </span>
+                <span class="agent-channel-launcher__meta">
+                  ${row.count > 0 ? `${row.count}` : "—"}
+                </span>
+              </button>
+            `,
+          )}
+        </div>
+      </section>
+
+      ${rows.map(
+        (row) => html`
+          <dialog
+            class="md-preview-dialog agent-channel-dialog"
+            data-channel-dialog=${row.id}
+            @click=${(e: Event) => {
+              const dialog = e.currentTarget as HTMLDialogElement;
+              if (e.target === dialog) {
+                dialog.close();
+              }
+            }}
+          >
+            <div class="md-preview-dialog__panel agent-channel-dialog__panel">
+              <div class="md-preview-dialog__header">
+                <div class="agent-channel-dialog__title-wrap">
+                  <div class="md-preview-dialog__title">${row.label}</div>
+                  <div class="agent-channel-dialog__sub">
+                    Status, connection controls, and settings for this channel.
+                  </div>
+                </div>
+                <div class="md-preview-dialog__actions">
+                  <button
+                    class="btn btn--sm"
+                    @click=${() => channelsProps.onRefresh(false)}
+                  >
+                    Refresh
+                  </button>
+                  <button
+                    class="btn btn--sm"
+                    @click=${(e: Event) => {
+                      (e.currentTarget as HTMLElement).closest("dialog")?.close();
+                    }}
+                  >
+                    ${icons.x} Close
+                  </button>
+                </div>
+              </div>
+              <div class="md-preview-dialog__body agent-channel-dialog__body">
+                ${renderChannelDetail(row.id, channelsProps)}
+              </div>
+            </div>
+          </dialog>
+        `,
+      )}
+    </div>
+  `;
 }
 
 export function renderAgentCron(params: {
@@ -67,6 +202,69 @@ export function renderAgentCron(params: {
 
 function fileIcon() {
   return icons.fileText;
+}
+
+type WorkspaceFileGuide = {
+  summary: string;
+  detail: string;
+};
+
+const WORKSPACE_FILE_GUIDES: Record<string, WorkspaceFileGuide> = {
+  "AGENTS.md": {
+    summary: "Core rules, priorities, and standing instructions for this assistant.",
+    detail:
+      "This is the assistant's operating manual. It shapes how it should work, what to prioritize, and how to behave in every session.",
+  },
+  "SOUL.md": {
+    summary: "Voice, personality, tone, and conversational style.",
+    detail:
+      "This file gives the assistant its personality. Use it to define how it should sound, how direct it should be, and what kind of presence it should have.",
+  },
+  "TOOLS.md": {
+    summary: "Notes on how the assistant should use your tools and local setup.",
+    detail:
+      "This is guidance, not a permissions list. It helps the assistant understand your preferred tool workflows, conventions, and local habits.",
+  },
+  "IDENTITY.md": {
+    summary: "Name, vibe, emoji, and the assistant's public identity.",
+    detail:
+      "Use this file to define who the assistant is at a glance: its name, style, and the identity details that appear across the workspace.",
+  },
+  "USER.md": {
+    summary: "Who you are, how to address you, and what matters to you.",
+    detail:
+      "This is the assistant's cheat sheet about you. Put your preferred name, communication style, and any stable personal context here.",
+  },
+  "HEARTBEAT.md": {
+    summary: "Small recurring checklist for background heartbeat runs.",
+    detail:
+      "This file guides lightweight background check-ins. Keep it short and focused on recurring follow-ups or scheduled checks.",
+  },
+  "AUTOMATIONS.md": {
+    summary: "Recurring automations and whether each one is enabled.",
+    detail:
+      "This is where scheduled assistant programs live. Each automation can be described here, then turned on or off from the Automations panel.",
+  },
+  "BOOTSTRAP.md": {
+    summary: "One-time first-run setup ritual for a brand-new assistant.",
+    detail:
+      "This file exists only for first-time setup. Once the assistant has completed its startup ritual, this file is usually no longer needed.",
+  },
+  "MEMORY.md": {
+    summary: "Long-term memory: durable facts, preferences, and decisions.",
+    detail:
+      "This is the assistant's lasting memory. Use it for things that should still matter later, not just for today's temporary context.",
+  },
+};
+
+function describeWorkspaceFile(name: string): WorkspaceFileGuide {
+  return (
+    WORKSPACE_FILE_GUIDES[name] ?? {
+      summary: "Workspace file used by this assistant.",
+      detail:
+        "This file is part of the assistant workspace and can shape its behavior, context, or saved knowledge.",
+    }
+  );
 }
 
 function renderAutomationControls(params: {
@@ -350,7 +548,12 @@ export function renderAgentFiles(params: {
                           title=${file.path}
                         >
                           <span class="agent-files-row__icon">${fileIcon()}</span>
-                          <span class="agent-files-row__name">${file.name}</span>
+                          <span class="agent-files-row__body">
+                            <span class="agent-files-row__name">${file.name}</span>
+                            <span class="agent-files-row__desc"
+                              >${describeWorkspaceFile(file.name).summary}</span
+                            >
+                          </span>
                           <span class="agent-files-row__meta">${sizeLabel}</span>
                         </button>
                       `;
@@ -362,7 +565,12 @@ export function renderAgentFiles(params: {
                     ? html`<div class="ov-panel__empty muted">Select a file to edit.</div>`
                     : html`
                         <div class="agent-files-main__head">
-                          <div class="agent-files-main__title">${activeEntry.name}</div>
+                          <div class="agent-files-main__title-wrap">
+                            <div class="agent-files-main__title">${activeEntry.name}</div>
+                            <div class="agent-files-main__sub">
+                              ${describeWorkspaceFile(activeEntry.name).detail}
+                            </div>
+                          </div>
                           <div class="agent-files-main__actions">
                             <button
                               class="btn btn--sm"

@@ -61,16 +61,8 @@ import type { ChannelKey, ChannelsChannelData, ChannelsProps } from "./channels.
 import { renderWhatsAppCard } from "./channels.whatsapp.ts";
 
 export function renderChannels(props: ChannelsProps) {
-  const channels = props.snapshot?.channels as Record<string, unknown> | null;
-  const whatsapp = (channels?.whatsapp ?? undefined) as WhatsAppStatus | undefined;
-  const telegram = (channels?.telegram ?? undefined) as TelegramStatus | undefined;
-  const discord = (channels?.discord ?? null) as DiscordStatus | null;
-  const googlechat = (channels?.googlechat ?? null) as GoogleChatStatus | null;
-  const slack = (channels?.slack ?? null) as SlackStatus | null;
-  const signal = (channels?.signal ?? null) as SignalStatus | null;
-  const imessage = (channels?.imessage ?? null) as IMessageStatus | null;
-  const nostr = (channels?.nostr ?? null) as NostrStatus | null;
   const channelOrder = resolveChannelOrder(props.snapshot);
+  const channelData = buildChannelsChannelData(props);
   const orderedChannels = channelOrder
     .map((key, index) => ({
       key,
@@ -95,19 +87,7 @@ export function renderChannels(props: ChannelsProps) {
         </div>
       </header>
       <div class="grid grid-cols-2">
-        ${orderedChannels.map((channel) =>
-          renderChannel(channel.key, props, {
-            whatsapp,
-            telegram,
-            discord,
-            googlechat,
-            slack,
-            signal,
-            imessage,
-            nostr,
-            channelAccounts: props.snapshot?.channelAccounts ?? null,
-          }),
-        )}
+        ${orderedChannels.map((channel) => renderChannel(channel.key, props, channelData))}
       </div>
     </section>
 
@@ -134,6 +114,21 @@ ${props.snapshot ? JSON.stringify(props.snapshot, null, 2) : t("channels.health.
       </div>
     </details>
   `;
+}
+
+function buildChannelsChannelData(props: ChannelsProps): ChannelsChannelData {
+  const channels = props.snapshot?.channels as Record<string, unknown> | null;
+  return {
+    whatsapp: (channels?.whatsapp ?? undefined) as WhatsAppStatus | undefined,
+    telegram: (channels?.telegram ?? undefined) as TelegramStatus | undefined,
+    discord: (channels?.discord ?? null) as DiscordStatus | null,
+    googlechat: (channels?.googlechat ?? null) as GoogleChatStatus | null,
+    slack: (channels?.slack ?? null) as SlackStatus | null,
+    signal: (channels?.signal ?? null) as SignalStatus | null,
+    imessage: (channels?.imessage ?? null) as IMessageStatus | null,
+    nostr: (channels?.nostr ?? null) as NostrStatus | null,
+    channelAccounts: props.snapshot?.channelAccounts ?? null,
+  };
 }
 
 function renderChannelsSummary(props: ChannelsProps, channelOrder: ChannelKey[]) {
@@ -189,7 +184,7 @@ function renderChannelsSummary(props: ChannelsProps, channelOrder: ChannelKey[])
   `;
 }
 
-function resolveChannelOrder(snapshot: ChannelsStatusSnapshot | null): ChannelKey[] {
+export function resolveChannelOrder(snapshot: ChannelsStatusSnapshot | null): ChannelKey[] {
   if (snapshot?.channelMeta?.length) {
     return snapshot.channelMeta.map((entry) => entry.id);
   }
@@ -200,6 +195,14 @@ function resolveChannelOrder(snapshot: ChannelsStatusSnapshot | null): ChannelKe
 }
 
 function renderChannel(key: ChannelKey, props: ChannelsProps, data: ChannelsChannelData) {
+  return renderChannelDetail(key, props, data);
+}
+
+export function renderChannelDetail(
+  key: ChannelKey,
+  props: ChannelsProps,
+  data = buildChannelsChannelData(props),
+) {
   const accountCountLabel = renderChannelAccountCount(key, data.channelAccounts);
   switch (key) {
     case "whatsapp":
@@ -333,7 +336,7 @@ function resolveChannelMetaMap(
   return Object.fromEntries(snapshot.channelMeta.map((entry) => [entry.id, entry]));
 }
 
-function resolveChannelLabel(snapshot: ChannelsStatusSnapshot | null, key: string): string {
+export function resolveChannelLabel(snapshot: ChannelsStatusSnapshot | null, key: string): string {
   const meta = resolveChannelMetaMap(snapshot)[key];
   return meta?.label ?? snapshot?.channelLabels?.[key] ?? key;
 }

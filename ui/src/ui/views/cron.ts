@@ -355,8 +355,11 @@ function renderFieldLabel(text: string, required = false) {
 
 export function renderCron(props: CronProps) {
   const isEditing = Boolean(props.editingJobId);
+  const embeddedMode = Boolean(props.forcedAgentId);
   const isAgentTurn = props.form.payloadKind === "agentTurn";
   const isCronSchedule = props.form.scheduleKind === "cron";
+  const jobsOverlayToggleId = "cron-jobs-overlay-toggle";
+  const formOverlayToggleId = "cron-form-overlay-toggle";
   const channelOptions = buildChannelOptions(props);
   const selectedJob =
     props.runsJobId == null ? undefined : props.jobs.find((job) => job.id === props.runsJobId);
@@ -397,6 +400,15 @@ export function renderCron(props: CronProps) {
         : t("cron.form.fixFieldsPlural", { count: String(blockingFields.length) })
       : "";
   return html`
+    <div class=${`cron-shell ${embeddedMode ? "cron-shell--embedded" : ""}`}>
+    ${embeddedMode
+      ? html`
+          <input id=${jobsOverlayToggleId} class="cron-overlay-toggle" type="checkbox" hidden />
+          <input id=${formOverlayToggleId} class="cron-overlay-toggle" type="checkbox" hidden />
+          <label for=${jobsOverlayToggleId} class="cron-overlay-backdrop cron-overlay-backdrop--jobs"></label>
+          <label for=${formOverlayToggleId} class="cron-overlay-backdrop cron-overlay-backdrop--form"></label>
+        `
+      : nothing}
     <section class="card cron-summary-strip">
       <div class="cron-summary-strip__left">
         <div class="cron-summary-item">
@@ -421,8 +433,37 @@ export function renderCron(props: CronProps) {
         </div>
       </div>
       <div class="cron-summary-strip__actions">
-        ${props.onQuickCreate
-          ? html` <button class="btn btn--primary" @click=${props.onQuickCreate}>+ New</button> `
+        ${embeddedMode
+          ? html`
+              <button
+                class="btn"
+                @click=${() => {
+                  const input = document.getElementById(jobsOverlayToggleId) as HTMLInputElement | null;
+                  if (input) {
+                    input.checked = true;
+                  }
+                }}
+              >
+                Cron Jobs
+              </button>
+              <button
+                class="btn btn--primary"
+                @click=${() => {
+                  props.onCancelEdit();
+                  const input = document.getElementById(formOverlayToggleId) as HTMLInputElement | null;
+                  if (input) {
+                    input.checked = true;
+                  }
+                }}
+              >
+                + New
+              </button>
+            `
+          : props.onQuickCreate
+            ? html` <button class="btn btn--primary" @click=${props.onQuickCreate}>+ New</button> `
+            : nothing}
+        ${!embeddedMode && props.onQuickCreate == null
+          ? nothing
           : nothing}
         <button
           class=${props.loading ? "btn cron-refresh-btn--loading" : "btn"}
@@ -437,7 +478,7 @@ export function renderCron(props: CronProps) {
 
     <section class="cron-workspace">
       <div class="cron-workspace-main">
-        <section class="card">
+        <section class="card cron-jobs-panel">
           <div
             class="row"
             style="justify-content: space-between; align-items: flex-start; gap: 12px;"
@@ -446,11 +487,28 @@ export function renderCron(props: CronProps) {
               <div class="card-title">${t("cron.jobs.title")}</div>
               <div class="card-sub">${t("cron.jobs.subtitle")}</div>
             </div>
-            <div class="muted">
-              ${t("cron.jobs.shownOf", {
-                shown: String(props.jobs.length),
-                total: String(props.jobsTotal),
-              })}
+            <div class="row" style="gap: 12px; align-items: center;">
+              <div class="muted">
+                ${t("cron.jobs.shownOf", {
+                  shown: String(props.jobs.length),
+                  total: String(props.jobsTotal),
+                })}
+              </div>
+              ${embeddedMode
+                ? html`
+                    <button
+                      class="btn btn--sm"
+                      @click=${() => {
+                        const input = document.getElementById(jobsOverlayToggleId) as HTMLInputElement | null;
+                        if (input) {
+                          input.checked = false;
+                        }
+                      }}
+                    >
+                      Close
+                    </button>
+                  `
+                : nothing}
             </div>
           </div>
           <div class="filters" style="margin-top: 12px;">
@@ -575,7 +633,7 @@ export function renderCron(props: CronProps) {
             : nothing}
         </section>
 
-        <section class="card">
+        <section class="card cron-runs-panel">
           <div
             class="row"
             style="justify-content: space-between; align-items: flex-start; gap: 12px;"
@@ -706,9 +764,29 @@ export function renderCron(props: CronProps) {
       </div>
 
       <section class="card cron-workspace-form">
-        <div class="card-title">${isEditing ? t("cron.form.editJob") : t("cron.form.newJob")}</div>
-        <div class="card-sub">
-          ${isEditing ? t("cron.form.updateSubtitle") : t("cron.form.createSubtitle")}
+        <div class="row" style="justify-content: space-between; align-items: flex-start; gap: 12px;">
+          <div>
+            <div class="card-title">${isEditing ? t("cron.form.editJob") : t("cron.form.newJob")}</div>
+            <div class="card-sub">
+              ${isEditing ? t("cron.form.updateSubtitle") : t("cron.form.createSubtitle")}
+            </div>
+          </div>
+          ${embeddedMode
+            ? html`
+                <button
+                  class="btn btn--sm"
+                  @click=${() => {
+                    props.onCancelEdit();
+                    const input = document.getElementById(formOverlayToggleId) as HTMLInputElement | null;
+                    if (input) {
+                      input.checked = false;
+                    }
+                  }}
+                >
+                  Close
+                </button>
+              `
+            : nothing}
         </div>
         <div class="cron-form">
           <div class="cron-required-legend">
@@ -1367,7 +1445,17 @@ export function renderCron(props: CronProps) {
             : nothing}
           ${isEditing
             ? html`
-                <button class="btn" ?disabled=${props.busy} @click=${props.onCancelEdit}>
+                <button
+                  class="btn"
+                  ?disabled=${props.busy}
+                  @click=${() => {
+                    props.onCancelEdit();
+                    const input = document.getElementById(formOverlayToggleId) as HTMLInputElement | null;
+                    if (input) {
+                      input.checked = false;
+                    }
+                  }}
+                >
                   ${t("cron.form.cancel")}
                 </button>
               `
@@ -1382,6 +1470,7 @@ export function renderCron(props: CronProps) {
     ${renderSuggestionList("cron-tz-suggestions", props.timezoneSuggestions)}
     ${renderSuggestionList("cron-delivery-to-suggestions", props.deliveryToSuggestions)}
     ${renderSuggestionList("cron-delivery-account-suggestions", props.accountSuggestions)}
+    </div>
   `;
 }
 
@@ -1493,7 +1582,19 @@ function renderJob(job: CronJob, props: CronProps) {
     action();
   };
   return html`
-    <div class=${itemClass} @click=${() => props.onLoadRuns(job.id)}>
+    <div
+      class=${itemClass}
+      @click=${(event: Event) => {
+        props.onLoadRuns(job.id);
+        if (props.forcedAgentId) {
+          const root = (event.currentTarget as HTMLElement).closest(".cron-shell");
+          const input = root?.querySelector<HTMLInputElement>("#cron-jobs-overlay-toggle");
+          if (input) {
+            input.checked = false;
+          }
+        }
+      }}
+    >
       <div class="list-main">
         <div class="list-title">${job.name}</div>
         <div class="list-sub">${formatCronSchedule(job)}</div>
@@ -1520,6 +1621,15 @@ function renderJob(job: CronJob, props: CronProps) {
             @click=${(event: Event) => {
               event.stopPropagation();
               selectAnd(() => props.onEdit(job));
+              const root = (event.currentTarget as HTMLElement).closest(".cron-shell");
+              const jobsInput = root?.querySelector<HTMLInputElement>("#cron-jobs-overlay-toggle");
+              if (jobsInput) {
+                jobsInput.checked = false;
+              }
+              const input = root?.querySelector<HTMLInputElement>("#cron-form-overlay-toggle");
+              if (input) {
+                input.checked = true;
+              }
             }}
           >
             ${t("cron.jobList.edit")}
@@ -1530,6 +1640,15 @@ function renderJob(job: CronJob, props: CronProps) {
             @click=${(event: Event) => {
               event.stopPropagation();
               selectAnd(() => props.onClone(job));
+              const root = (event.currentTarget as HTMLElement).closest(".cron-shell");
+              const jobsInput = root?.querySelector<HTMLInputElement>("#cron-jobs-overlay-toggle");
+              if (jobsInput) {
+                jobsInput.checked = false;
+              }
+              const input = root?.querySelector<HTMLInputElement>("#cron-form-overlay-toggle");
+              if (input) {
+                input.checked = true;
+              }
             }}
           >
             ${t("cron.jobList.clone")}
@@ -1570,6 +1689,11 @@ function renderJob(job: CronJob, props: CronProps) {
             @click=${(event: Event) => {
               event.stopPropagation();
               props.onLoadRuns(job.id);
+              const root = (event.currentTarget as HTMLElement).closest(".cron-shell");
+              const input = root?.querySelector<HTMLInputElement>("#cron-jobs-overlay-toggle");
+              if (input) {
+                input.checked = false;
+              }
             }}
           >
             ${t("cron.jobList.history")}

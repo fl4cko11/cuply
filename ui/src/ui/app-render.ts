@@ -1003,7 +1003,8 @@ export function renderApp(state: AppViewState) {
               requestHostUpdate?.();
             },
             onBrowseSkills: () => {
-              state.tab = "skills" as import("./navigation.ts").Tab;
+              state.agentsPanel = "skills";
+              state.setTab("agents" as import("./navigation.ts").Tab);
               requestHostUpdate?.();
             },
             onConfigureMcp: () => {
@@ -1177,7 +1178,7 @@ export function renderApp(state: AppViewState) {
   };
   const refreshAgentsPanelSupplementalData = (panel: AppViewState["agentsPanel"]) => {
     if (panel === "channels") {
-      void loadChannels(state, false);
+      void Promise.all([loadChannels(state, false), loadConfigSchema(state), loadConfig(state)]);
       return;
     }
     if (panel === "cron") {
@@ -1407,49 +1408,12 @@ export function renderApp(state: AppViewState) {
 
                   const chatGroup = TAB_GROUPS[0];
                   const mainGroup = TAB_GROUPS.find((g) => g.label === "main");
-                  const advancedSubGroups = TAB_GROUPS.filter(
-                    (g) => g.label === "advanced" || g.label === "settings",
-                  );
                   const primaryTabs = [...chatGroup.tabs, ...(mainGroup?.tabs ?? [])];
-                  const advancedTabs = advancedSubGroups.flatMap((group) => group.tabs);
-                  // Default collapsed — user opens Advanced only when needed.
-                  const isAdvancedCollapsed =
-                    state.settings.navGroupsCollapsed.advanced ?? true;
-                  const showAdvancedExpanded = !isAdvancedCollapsed;
-                  // Compact (icon-only) mode uses its own default: start closed so the
-                  // sidebar shows chat + a single "More" icon instead of every tab.
-                  const isMoreCompactCollapsed =
-                    state.settings.navGroupsCollapsed.moreCompact ?? true;
-                  const showMoreCompact = !isMoreCompactCollapsed;
 
                   if (navCollapsed) {
                     return html`
                       <div class="nav-section__items">
                         ${primaryTabs.map((tab) => renderTab(state, tab, { collapsed: true }))}
-                      </div>
-                      <div class="nav-section nav-section--more-compact">
-                        <button
-                          class="nav-item nav-item--more-toggle ${showMoreCompact
-                            ? "nav-item--active"
-                            : ""}"
-                          @click=${() => toggleGroup("moreCompact", isMoreCompactCollapsed)}
-                          aria-expanded=${showMoreCompact}
-                          aria-label=${showMoreCompact ? "Hide more tabs" : "Show more tabs"}
-                          title=${showMoreCompact ? "Hide more" : "More"}
-                        >
-                          <span class="nav-item__icon" aria-hidden="true"
-                            >${icons.moreHorizontal}</span
-                          >
-                        </button>
-                        ${showMoreCompact
-                          ? html`
-                              <div class="nav-section__items nav-section__items--more-compact">
-                                ${advancedTabs.map((tab) =>
-                                  renderTab(state, tab, { collapsed: true }),
-                                )}
-                              </div>
-                            `
-                          : nothing}
                       </div>
                     `;
                   }
@@ -1458,27 +1422,6 @@ export function renderApp(state: AppViewState) {
                     <section class="nav-section nav-section--flat">
                       <div class="nav-section__items">
                         ${primaryTabs.map((tab) => renderTab(state, tab, { collapsed: false }))}
-                      </div>
-                    </section>
-                    <section
-                      class="nav-section nav-section--more ${!showAdvancedExpanded
-                        ? "nav-section--collapsed"
-                        : ""}"
-                    >
-                      <button
-                        class="nav-section__label nav-section__label--more"
-                        @click=${() => toggleGroup("advanced", isAdvancedCollapsed)}
-                        aria-expanded=${showAdvancedExpanded}
-                      >
-                        <span class="nav-section__label-text">${t("nav.advanced")}</span>
-                        <span class="nav-section__chevron"
-                          >${icons.chevronDown}</span
-                        >
-                      </button>
-                      <div class="nav-section__items nav-section__items--nested">
-                        ${advancedTabs.map((tab) =>
-                          renderTab(state, tab, { collapsed: false }),
-                        )}
                       </div>
                     </section>
                   `;
@@ -1614,7 +1557,7 @@ export function renderApp(state: AppViewState) {
               onConnect: () => state.connect(),
               onRefresh: () => state.loadOverview({ refresh: true }),
               onNavigate: (tab) => {
-                if (tab === "channels" || tab === "cron") {
+                if (tab === "channels" || tab === "cron" || tab === "skills") {
                   state.agentsPanel = tab;
                   state.setTab("agents" as import("./navigation.ts").Tab);
                   return;
@@ -2439,7 +2382,7 @@ export function renderApp(state: AppViewState) {
                     trimmed,
                   );
                   state.agentsSelectedId = candidate;
-                  state.agentsPanel = "overview";
+                  state.agentsPanel = "files";
                   // Persist immediately so the gateway knows about the new
                   // agent — otherwise opening Files / switching to it in chat
                   // hits a "unknown agent id" error.

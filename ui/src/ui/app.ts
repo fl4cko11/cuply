@@ -315,7 +315,6 @@ export class OpenClawApp extends LitElement {
   @state() toolsEffectiveError: string | null = null;
   @state() toolsEffectiveResult: ToolsEffectiveResult | null = null;
   @state() agentsPanel:
-    | "overview"
     | "files"
     | "automations"
     | "tools"

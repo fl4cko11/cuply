@@ -35,6 +35,13 @@ function resolveSchemaNode(
         current = additional;
         continue;
       }
+      const patternEntries = Object.values(current.patternProperties ?? {}).filter(
+        (entry): entry is JsonSchema => Boolean(entry && typeof entry === "object"),
+      );
+      if (typeof key === "string" && patternEntries.length > 0) {
+        current = patternEntries[0] ?? null;
+        continue;
+      }
       return null;
     }
     if (type === "array") {
