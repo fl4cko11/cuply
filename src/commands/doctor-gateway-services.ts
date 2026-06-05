@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { writeConfigFile, type OpenClawConfig } from "../config/config.js";
+import type { OpenClawConfig } from "../config/config.js";
 import { resolveGatewayPort, resolveIsNixMode } from "../config/paths.js";
 import { resolveSecretInputRef } from "../config/types.secrets.js";
 import {
@@ -347,30 +347,12 @@ export async function maybeRepairGatewayServiceConfig(
     !configuredGatewayToken &&
     gatewayTokenForRepair
   ) {
-    const nextCfg: OpenClawConfig = {
-      ...cfg,
-      gateway: {
-        ...cfg.gateway,
-        auth: {
-          ...cfg.gateway?.auth,
-          mode: cfg.gateway?.auth?.mode ?? "token",
-          token: gatewayTokenForRepair,
-        },
-      },
-    };
-    try {
-      await writeConfigFile(nextCfg);
-      cfgForServiceInstall = nextCfg;
-      note(
-        expectedGatewayToken
-          ? "Persisted gateway.auth.token from environment before reinstalling service."
-          : "Persisted gateway.auth.token from existing service definition before reinstalling service.",
-        "Gateway",
-      );
-    } catch (err) {
-      runtime.error(`Failed to persist gateway.auth.token before service repair: ${String(err)}`);
-      return;
-    }
+    note(
+      expectedGatewayToken
+        ? "Gateway service repair will reuse the token from environment for this install without changing openclaw.json."
+        : "Gateway service repair will reuse the token from the existing service definition without changing openclaw.json.",
+      "Gateway",
+    );
   }
 
   const updatedPort = resolveGatewayPort(cfgForServiceInstall, process.env);
