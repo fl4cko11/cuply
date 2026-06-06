@@ -3,7 +3,7 @@ import {
   AUTOMATION_PRESETS,
   resolveAutomationPresetKeyFromCronJob,
   type AutomationPresetKey,
-} from "../../../src/shared/automation-presets.js";
+} from "../../../../src/shared/automation-presets.js";
 import { formatNextRun } from "../presenter.ts";
 import type { AgentsListResult, CronJob, CronRunLogEntry, CronStatus } from "../types.ts";
 import { renderCron, type CronProps } from "./cron.ts";
