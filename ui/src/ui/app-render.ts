@@ -15,6 +15,7 @@ import { t } from "../i18n/index.ts";
 import { refreshChatAvatar } from "./app-chat.ts";
 import { DEFAULT_CRON_FORM } from "./app-defaults.ts";
 import { renderUsageTab } from "./app-render-usage-tab.ts";
+import { VISIBLE_CHANNEL_IDS } from "./views/channels.visible.ts";
 import {
   countHiddenCronSessions,
   renderChatControls,
@@ -358,8 +359,6 @@ const KNOWN_CHANNEL_IDS = [
   { id: "discord", label: "Discord" },
   { id: "slack", label: "Slack" },
   { id: "whatsapp", label: "WhatsApp" },
-  { id: "signal", label: "Signal" },
-  { id: "imessage", label: "iMessage" },
 ] as const;
 
 const KNOWN_PROVIDER_KEYS = [
@@ -391,9 +390,10 @@ function extractQuickSettingsChannels(state: AppViewState): QuickSettingsChannel
       ? (config.channels as Record<string, unknown>)
       : {};
   const configuredIds = Object.keys(channelsConfig).filter((id) => id.trim().length > 0);
+  const allowed = new Set<string>(VISIBLE_CHANNEL_IDS);
   const channelIds =
     configuredIds.length > 0
-      ? configuredIds.toSorted((a, b) => a.localeCompare(b))
+      ? configuredIds.filter((id) => allowed.has(id)).toSorted((a, b) => a.localeCompare(b))
       : KNOWN_CHANNEL_IDS.map(({ id }) => id);
   const knownLabels = new Map<string, string>(
     KNOWN_CHANNEL_IDS.map(({ id, label }) => [id, label]),

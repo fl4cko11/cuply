@@ -43,7 +43,9 @@ export function renderDiscordCard(params: {
       : nothing,
     configSection: renderChannelConfigSection({ channelId: "discord", props }),
     footer: html`<div class="row channel-detail-card__actions">
-      <button class="btn" @click=${() => props.onRefresh(true)}>Check connection</button>
+      <button type="button" class="btn" @click=${() => props.onRefresh(true)}>
+        Check connection
+      </button>
     </div>`,
   });
 }

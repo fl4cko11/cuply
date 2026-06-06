@@ -58,6 +58,7 @@ import { renderSignalCard } from "./channels.signal.ts";
 import { renderSlackCard } from "./channels.slack.ts";
 import { renderTelegramCard } from "./channels.telegram.ts";
 import type { ChannelKey, ChannelsChannelData, ChannelsProps } from "./channels.types.ts";
+import { VISIBLE_CHANNEL_IDS } from "./channels.visible.ts";
 import { renderWhatsAppCard } from "./channels.whatsapp.ts";
 
 export function renderChannels(props: ChannelsProps) {
@@ -185,13 +186,14 @@ function renderChannelsSummary(props: ChannelsProps, channelOrder: ChannelKey[])
 }
 
 export function resolveChannelOrder(snapshot: ChannelsStatusSnapshot | null): ChannelKey[] {
+  const allowed = new Set<string>(VISIBLE_CHANNEL_IDS);
   if (snapshot?.channelMeta?.length) {
-    return snapshot.channelMeta.map((entry) => entry.id);
+    return snapshot.channelMeta.map((entry) => entry.id).filter((id) => allowed.has(id));
   }
   if (snapshot?.channelOrder?.length) {
-    return snapshot.channelOrder;
+    return snapshot.channelOrder.filter((id) => allowed.has(id));
   }
-  return ["whatsapp", "telegram", "discord", "googlechat", "slack", "signal", "imessage", "nostr"];
+  return [...VISIBLE_CHANNEL_IDS];
 }
 
 function renderChannel(key: ChannelKey, props: ChannelsProps, data: ChannelsChannelData) {

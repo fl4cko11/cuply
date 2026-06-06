@@ -56,7 +56,8 @@ export function renderAgentChannels(params: {
           <div class="ov-panel__heading">
             <h3 class="ov-panel__title">Channels</h3>
             <div class="ov-panel__sub">
-              Open a channel to view its status, connection tools, and settings.
+              Open a channel to follow a guided setup, check its status, and save connection
+              settings without leaving this screen.
             </div>
           </div>
           <button
@@ -139,17 +140,20 @@ export function renderAgentChannels(params: {
                     </span>
                   </div>
                   <div class="agent-channel-dialog__sub">
-                    Connect this channel, check its status, and adjust its settings in one place.
+                    Follow the setup checklist, paste the required values, save, and then verify
+                    the connection here.
                   </div>
                 </div>
                 <div class="md-preview-dialog__actions">
                   <button
+                    type="button"
                     class="btn btn--sm"
                     @click=${() => channelsProps.onRefresh(false)}
                   >
                     Refresh
                   </button>
                   <button
+                    type="button"
                     class="btn btn--sm"
                     @click=${(e: Event) => {
                       (e.currentTarget as HTMLElement).closest("dialog")?.close();
@@ -266,10 +270,11 @@ export function renderAgentFiles(params: {
             Instructions, notes, and memory files for this assistant.
           </div>
         </div>
-        <button
-          class="btn btn--sm"
-          ?disabled=${params.agentFilesLoading}
-          @click=${() => params.onLoadFiles(params.agentId)}
+                <button
+                  type="button"
+                  class="btn btn--sm"
+                  ?disabled=${params.agentFilesLoading}
+                  @click=${() => params.onLoadFiles(params.agentId)}
         >
           ${params.agentFilesLoading ? t("common.loading") : t("common.refresh")}
         </button>
@@ -333,6 +338,7 @@ export function renderAgentFiles(params: {
                           </div>
                           <div class="agent-files-main__actions">
                             <button
+                              type="button"
                               class="btn btn--sm"
                               ?disabled=${activeFileLocked}
                               title="Preview rendered markdown"
@@ -350,6 +356,7 @@ export function renderAgentFiles(params: {
                               ${icons.eye ?? ""} Preview
                             </button>
                             <button
+                              type="button"
                               class="btn btn--sm"
                               ?disabled=${activeFileLocked || !isDirty}
                               @click=${() => params.onFileReset(activeEntry.name)}
@@ -357,6 +364,7 @@ export function renderAgentFiles(params: {
                               Reset
                             </button>
                             <button
+                              type="button"
                               class="btn btn--sm primary"
                               ?disabled=${activeFileLocked || params.agentFileSaving || !isDirty}
                               @click=${() => params.onFileSave(activeEntry.name)}
@@ -410,6 +418,7 @@ export function renderAgentFiles(params: {
                               <div class="md-preview-dialog__title mono">${activeEntry.name}</div>
                               <div class="md-preview-dialog__actions">
                                 <button
+                                  type="button"
                                   class="btn btn--sm md-preview-expand-btn"
                                   title="Toggle fullscreen"
                                   @click=${(e: Event) => {
@@ -439,6 +448,7 @@ export function renderAgentFiles(params: {
                                   ${icons.edit} Editor
                                 </button>
                                 <button
+                                  type="button"
                                   class="btn btn--sm"
                                   @click=${(e: Event) => {
                                     (e.currentTarget as HTMLElement).closest("dialog")?.close();

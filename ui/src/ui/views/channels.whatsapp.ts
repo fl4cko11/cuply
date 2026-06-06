@@ -91,6 +91,7 @@ export function renderWhatsAppCard(params: {
     configSection: renderChannelConfigSection({ channelId: "whatsapp", props }),
     footer: html`<div class="row channel-detail-card__actions">
       <button
+        type="button"
         class="btn primary"
         ?disabled=${props.whatsappBusy}
         @click=${() => props.onWhatsAppStart(false)}
@@ -98,23 +99,32 @@ export function renderWhatsAppCard(params: {
         ${connectLabel}
       </button>
       <button
+        type="button"
         class="btn"
         ?disabled=${props.whatsappBusy}
         @click=${() => props.onWhatsAppStart(true)}
       >
         ${t("common.relink")}
       </button>
-      <button class="btn" ?disabled=${props.whatsappBusy} @click=${() => props.onWhatsAppWait()}>
+      <button
+        type="button"
+        class="btn"
+        ?disabled=${props.whatsappBusy}
+        @click=${() => props.onWhatsAppWait()}
+      >
         ${t("common.waitForScan")}
       </button>
       <button
+        type="button"
         class="btn danger"
         ?disabled=${props.whatsappBusy || (!isConnected && !isLinked)}
         @click=${() => props.onWhatsAppLogout()}
       >
         ${t("common.logout")}
       </button>
-      <button class="btn" @click=${() => props.onRefresh(true)}>${t("common.refresh")}</button>
+      <button type="button" class="btn" @click=${() => props.onRefresh(true)}>
+        ${t("common.refresh")}
+      </button>
     </div>`,
   });
 }
