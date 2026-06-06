@@ -105,6 +105,85 @@ export type CronProps = {
 export const CRON_JOBS_OVERLAY_TOGGLE_ID = "cron-jobs-overlay-toggle";
 export const CRON_FORM_OVERLAY_TOGGLE_ID = "cron-form-overlay-toggle";
 
+type AutomationSetupGuide = {
+  title: string;
+  summary: string;
+  note?: string;
+  steps: string[];
+  links?: Array<{ label: string; href: string }>;
+};
+
+const AUTOMATION_SETUP_GUIDES: Partial<Record<AutomationPresetKey, AutomationSetupGuide>> = {
+  "message-summary": {
+    title: "Connect Gmail for Message Summary",
+    summary:
+      "This preset does not connect Gmail by itself. First wire a real Gmail inbox into OpenClaw, then the summary can include incoming email alongside chats.",
+    note:
+      "Best fit for a server setup: use the official Gmail hook/watch flow. That matches the Google API setup path described in the Habr article and avoids relying on an unreviewed third-party mail skill for a core inbox feed.",
+    steps: [
+      "Create a Google Cloud project and enable the Gmail API and Pub/Sub API for the Gmail account you want to summarize.",
+      "Run the official setup flow: `openclaw webhooks gmail setup --account you@example.com`. This writes the `hooks.gmail` config and prepares the Gmail watch pipeline.",
+      "Keep hooks enabled and the gateway reachable so Gmail Pub/Sub can deliver inbox events to OpenClaw.",
+      "Receive at least one real email after setup. If no inbox events have reached the gateway yet, Message Summary has nothing real to report.",
+      "After Gmail is live, create this schedule. The preset will summarize only the inbox sources that are actually connected and readable.",
+    ],
+    links: [
+      { label: "Official Gmail setup", href: "https://docs.openclaw.ai/automation/cron-jobs" },
+      { label: "Habr article", href: "https://habr.com/ru/articles/1024332/" },
+    ],
+  },
+  "calendar-assistant": {
+    title: "Connect Google Calendar for Calendar Assistant",
+    summary:
+      "This preset also does not connect a calendar automatically. First install and authorize a Google Calendar skill, then the assistant can read upcoming events and deadlines.",
+    note:
+      "The cleanest currently documented path is a Google Calendar skill from ClawHub. Start a new OpenClaw session after install so the agent picks the skill up.",
+    steps: [
+      "Install the skill: `openclaw skills install google-calendar`.",
+      "Create a Google Cloud project, enable the Google Calendar API, and create OAuth credentials of type Desktop app.",
+      "Run the skill's OAuth helper to obtain a refresh token, then store `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, and optionally `GOOGLE_CALENDAR_ID` as secrets or environment variables.",
+      "Install the required Python packages for the skill if they are not already present on the gateway host.",
+      "Start a fresh OpenClaw session after the skill is installed and authorized. Without that refresh, Calendar Assistant may still behave as if no calendar source exists.",
+      "Only then create this schedule. The preset will summarize whatever the connected Google Calendar source actually exposes for the next 24 to 48 hours.",
+    ],
+    links: [
+      { label: "Google Calendar skill", href: "https://clawhub.ai/adrianmiller99/google-calendar" },
+      { label: "OpenClaw skills docs", href: "https://docs.openclaw.ai/skills" },
+      { label: "Habr article", href: "https://habr.com/ru/articles/1024332/" },
+    ],
+  },
+};
+
+function renderAutomationSetupGuide(presetKey?: AutomationPresetKey | null) {
+  const guide = presetKey ? AUTOMATION_SETUP_GUIDES[presetKey] : null;
+  if (!guide) {
+    return nothing;
+  }
+  return html`
+    <div class="cron-form-section__note">
+      <div style="font-weight: 700; color: var(--text-strong);">${guide.title}</div>
+      <div>${guide.summary}</div>
+      ${guide.note ? html`<div>${guide.note}</div>` : nothing}
+      <ol style="margin: 0; padding-left: 18px; display: grid; gap: 8px;">
+        ${guide.steps.map((step) => html`<li>${step}</li>`)}
+      </ol>
+      ${guide.links?.length
+        ? html`
+            <div class="row" style="gap: 8px; flex-wrap: wrap;">
+              ${guide.links.map(
+                (link) => html`
+                  <a class="btn btn--sm" href=${link.href} target="_blank" rel="noreferrer">
+                    ${link.label}
+                  </a>
+                `,
+              )}
+            </div>
+          `
+        : nothing}
+    </div>
+  `;
+}
+
 function getRunStatusOptions(): Array<{ value: CronRunsStatusValue; label: string }> {
   return [
     { value: "ok", label: t("cron.runs.runStatusOk") },
@@ -1040,6 +1119,7 @@ export function renderCron(props: CronProps) {
               By default this creates a working assistant run for you. Advanced routing, wake
               modes, model overrides, and timeout controls are available below if you need them.
             </div>
+            ${renderAutomationSetupGuide(props.automationPresetKey)}
             ${isDailyNewsPreset
               ? html`
                   <div class="form-grid cron-form-grid">

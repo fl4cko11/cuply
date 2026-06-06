@@ -6320,6 +6320,12 @@ details[open] > .ov-expandable-toggle::after {
   color: var(--muted);
 }
 
+.channel-guide__body {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
 .channel-guide__note {
   display: grid;
   gap: 8px;
@@ -6350,6 +6356,14 @@ details[open] > .ov-expandable-toggle::after {
   font-size: 13px;
   line-height: 1.6;
   color: var(--text);
+}
+
+.channel-guide__readiness-list li.is-done {
+  color: color-mix(in srgb, var(--text) 82%, var(--ok) 18%);
+}
+
+.channel-guide__readiness-list li.is-pending {
+  color: color-mix(in srgb, var(--text) 88%, var(--warning) 12%);
 }
 
 .channel-guide__form {

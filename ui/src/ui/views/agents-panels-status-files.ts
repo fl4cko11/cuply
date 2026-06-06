@@ -140,8 +140,8 @@ export function renderAgentChannels(params: {
                     </span>
                   </div>
                   <div class="agent-channel-dialog__sub">
-                    Follow the setup checklist, paste the required values, save, and then verify
-                    the connection here.
+                    Follow the checklist from connection to first real inbound message so Message
+                    Summary can read the exact chats you want.
                   </div>
                 </div>
                 <div class="md-preview-dialog__actions">

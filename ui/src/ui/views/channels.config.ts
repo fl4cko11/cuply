@@ -3,6 +3,7 @@ import { t } from "../../i18n/index.ts";
 import type { ConfigUiHints } from "../types.ts";
 import { formatChannelExtraValue, resolveChannelConfigValue } from "./channel-config-extras.ts";
 import type { ChannelsProps } from "./channels.types.ts";
+import { resolveDefaultChannelAccount } from "./channels.shared.ts";
 import { analyzeConfigSchema, renderNode, schemaType, type JsonSchema } from "./config-form.ts";
 
 type GuidedChannelField =
@@ -27,13 +28,17 @@ type GuidedChannelSetup = {
   title: string;
   docsUrl: string;
   summary: string;
+  messageSummaryOutcome: string;
   prerequisites?: string[];
-  steps: string[];
+  connectSteps: string[];
+  chatAccessSteps: string[];
+  verificationSteps: string[];
   fields: GuidedChannelField[];
 };
 
 type ChannelConfigFormProps = {
   channelId: string;
+  snapshot: ChannelsProps["snapshot"];
   configValue: Record<string, unknown> | null;
   schema: unknown;
   uiHints: ConfigUiHints;
@@ -152,13 +157,14 @@ export function renderChannelConfigSection(params: { channelId: string; props: C
       <div class="channel-config-section__head">
         <div class="channel-config-section__title">Settings</div>
         <div class="channel-config-section__sub">
-          Connection details and advanced options for this channel.
+          Connection details, access rules, and chat visibility settings for this channel.
         </div>
       </div>
       ${props.configSchemaLoading
         ? html` <div class="muted">Loading settings…</div> `
         : renderChannelConfigForm({
             channelId,
+            snapshot: props.snapshot,
             configValue: props.configForm,
             schema: props.configSchema,
             uiHints: props.configUiHints,
@@ -288,12 +294,25 @@ function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | null {
         title: "Discord quick setup",
         docsUrl: "https://docs.openclaw.ai/channels/discord",
         summary:
-          "Create a Discord bot, enable Message Content Intent, invite it to your server, then paste the bot token here.",
-        steps: [
+          "Connect a Discord bot first, then expose the exact DMs or server channels you want the agent to summarize.",
+        messageSummaryOutcome:
+          "Message Summary can only read Discord conversations that already reached this bot through an allowed DM or allowed server channel.",
+        connectSteps: [
           "Open the Discord Developer Portal and create a new application with a bot.",
-          "Enable Message Content Intent. Server Members Intent is recommended.",
-          "Generate an invite URL with bot + applications.commands and add the bot to your server.",
-          "Copy the bot token and paste it below. Then save, start the gateway, and DM the bot to pair.",
+          "Enable Message Content Intent. Server Members Intent is recommended if you plan to use server allowlists.",
+          "Generate an invite URL with bot + applications.commands, then grant at least View Channels, Send Messages, and Read Message History.",
+          "Copy the bot token, paste it below, save, and start or restart the gateway.",
+        ],
+        chatAccessSteps: [
+          "For DMs: keep DM access on pairing, allow Direct Messages in your server privacy settings, then DM the bot and approve the pairing code.",
+          "For server channels: add the bot to your private server, then allow the target server or channel in the Settings form below before expecting summaries from it.",
+          "If you want passive summaries from a private server, disable mention-only behavior for that server in advanced settings. Otherwise the bot mainly sees mention-triggered activity.",
+          "Send one real message in every DM or server channel you want included. No first inbound message means nothing to summarize yet.",
+        ],
+        verificationSteps: [
+          'Press "Check connection" and confirm the channel is running.',
+          "After you send a real message, refresh this modal and look for recent activity on the account.",
+          "Once the bot has received at least one real inbound message from the target chat, Message Summary can include that chat.",
         ],
         fields: [
           {
@@ -317,12 +336,25 @@ function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | null {
         title: "Telegram quick setup",
         docsUrl: "https://docs.openclaw.ai/channels/telegram",
         summary:
-          "Create a bot with @BotFather, paste the bot token here, save, then message the bot in Telegram.",
-        steps: [
+          "Create the bot, save the token, then explicitly expose the exact DMs or groups you want Message Summary to read.",
+        messageSummaryOutcome:
+          "Message Summary can only read Telegram chats that the bot is allowed to receive and that have already sent at least one inbound message.",
+        connectSteps: [
           "Open Telegram and chat with @BotFather.",
           "Run /newbot, follow the prompts, and copy the bot token.",
           "Paste the token below and save.",
-          "Start the gateway and send your bot a message to trigger pairing.",
+          "Start the gateway and send your bot a DM to trigger pairing.",
+        ],
+        chatAccessSteps: [
+          "For DMs: pairing mode is the safest first setup. DM the bot, approve the pairing code, then send a normal message from every person/chat you want summarized.",
+          "For groups: add the bot to the group, then allow that group in Settings below. If you want the bot to see all group messages, disable BotFather privacy mode or make the bot a group admin, then remove and re-add it to the group.",
+          "Telegram DM pairing does not automatically grant group access. Group authorization still comes from explicit group settings and allowlists.",
+          "Send one real message in each target DM or group after setup so the agent has actual inbound history to summarize.",
+        ],
+        verificationSteps: [
+          'Press "Check connection" and confirm the bot is running.',
+          "If group messages never appear, double-check privacy mode, bot membership, and the group allowlist.",
+          "Message Summary is ready for Telegram only after the bot has received a real inbound message from the target chat.",
         ],
         fields: [
           {
@@ -351,15 +383,28 @@ function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | null {
         title: "Slack quick setup",
         docsUrl: "https://docs.openclaw.ai/channels/slack",
         summary:
-          "Install the Slack plugin, create a Slack app, use Socket Mode by default, then paste the app token and bot token here.",
+          "Connect the Slack app in Socket Mode first, then make the exact DMs or channels visible to the agent.",
+        messageSummaryOutcome:
+          "Message Summary can only read Slack conversations that the app is installed into, permitted to read, and that have already delivered real messages to OpenClaw.",
         prerequisites: [
           "Install the plugin first: `openclaw plugins install @openclaw/slack`.",
         ],
-        steps: [
+        connectSteps: [
           "Create a new Slack app from a manifest at api.slack.com/apps.",
           "Use Socket Mode unless you specifically need public HTTP webhooks.",
           "Copy the App-Level Token and Bot User OAuth Token from the Slack app settings.",
           "Paste them below, save, then start or restart the gateway.",
+        ],
+        chatAccessSteps: [
+          "Install the app into the workspace where the messages live.",
+          "For DMs: open a DM with the app and send a real message. If your DM policy uses pairing, approve the pairing code first.",
+          "For channels: invite the app into every channel you want summarized, and keep the history/read scopes from the Slack manifest so it can read messages.",
+          "If you use Slack allowlists, add the target channel IDs or allowed users in the Settings form below before expecting Message Summary to include them.",
+        ],
+        verificationSteps: [
+          'Press "Check connection" and confirm the app is running.',
+          "After the app receives a real DM or channel message, refresh this modal and confirm the account shows recent activity.",
+          "No installed app, no channel invite, or no first inbound message means nothing from that Slack chat will appear in Message Summary.",
         ],
         fields: [
           {
@@ -406,11 +451,21 @@ function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | null {
         docsUrl: "https://docs.openclaw.ai/channels/googlechat",
         summary:
           "Create a Google Chat app backed by a service account, point it at your gateway `/googlechat` webhook, then paste the service account path here.",
-        steps: [
+        messageSummaryOutcome:
+          "This channel only becomes readable after the app is configured, reachable, and has already received real inbound chat events.",
+        connectSteps: [
           "Create a Google Cloud project and enable the Google Chat API.",
           "Create a service account, generate a JSON key, and store that file on the gateway host.",
           "Create a Google Chat app and set its HTTP endpoint to your public gateway URL plus /googlechat.",
           "Paste the service-account file path and audience settings below, save, then start the gateway.",
+        ],
+        chatAccessSteps: [
+          "Add the app to the spaces you want the agent to read.",
+          "Send a real inbound message in each target space after setup.",
+        ],
+        verificationSteps: [
+          'Press "Check connection" and confirm the app is running.',
+          "Refresh after the first inbound message reaches the gateway.",
         ],
         fields: [
           {
@@ -449,11 +504,20 @@ function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | null {
         docsUrl: "https://docs.openclaw.ai/channels/signal",
         summary:
           "Set up signal-cli first, link or register the Signal account, then paste the Signal number and CLI path here.",
-        steps: [
+        messageSummaryOutcome:
+          "This channel only contributes to Message Summary after signal-cli is linked and a real inbound conversation has reached the agent.",
+        connectSteps: [
           "Install signal-cli on the gateway host.",
           "Link with `signal-cli link -n \"OpenClaw\"` or register a dedicated number.",
           "Paste the Signal number and CLI path below, save, then restart the gateway.",
-          "Send the first DM and approve the pairing code.",
+        ],
+        chatAccessSteps: [
+          "Send the first DM from every Signal chat you want summarized.",
+          "Approve the pairing code if your DM policy requires it.",
+        ],
+        verificationSteps: [
+          'Press "Check connection" and confirm the bridge is running.',
+          "Refresh this modal after the first inbound message arrives.",
         ],
         fields: [
           {
@@ -500,12 +564,25 @@ function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | null {
         title: "WhatsApp quick setup",
         docsUrl: "https://docs.openclaw.ai/channels/whatsapp",
         summary:
-          "Save your access policy first, then use Connect WhatsApp above to generate and scan a QR code.",
-        steps: [
+          "Link the WhatsApp account, then make sure the exact DMs or groups you care about are allowed and have already sent a message.",
+        messageSummaryOutcome:
+          "Message Summary can only read WhatsApp chats that are linked to this account, allowed by policy, and already have real inbound traffic.",
+        connectSteps: [
           "Set your DM and group access rules below and save.",
           "Press Connect WhatsApp above to generate a QR code.",
           "Open WhatsApp on your phone, go to Linked Devices, and scan the QR code.",
-          "Wait for the channel to report connected, then send a first message to pair if needed.",
+          "Wait for the channel to report connected.",
+        ],
+        chatAccessSteps: [
+          "For DMs: keep DM access on pairing or allowlist, then send a first real message from each phone number you want summarized. Approve pairing if prompted.",
+          "For groups: add the linked WhatsApp account to the group, then set the group access rules below so the group and its senders are allowed.",
+          "If mention gating stays enabled in groups, mention the bot or reply to it when sending the first real message so the conversation becomes visible in context.",
+          "No first inbound message from a DM or group means Message Summary has no real WhatsApp conversation to digest yet.",
+        ],
+        verificationSteps: [
+          'Use "Connect WhatsApp" and then "Refresh" until the channel shows connected.',
+          "After a real incoming message arrives, refresh this modal and check the recent message timestamp.",
+          "When the linked account is connected and has recent inbound activity from the target chat, Message Summary can include it.",
         ],
         fields: [
           {
@@ -551,10 +628,19 @@ function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | null {
         docsUrl: "https://docs.openclaw.ai/channels/index",
         summary:
           "This legacy iMessage path needs a macOS bridge on the gateway host. For new setups, OpenClaw recommends BlueBubbles.",
-        steps: [
+        messageSummaryOutcome:
+          "This channel only contributes to Message Summary after the bridge is running and real inbound messages are flowing into OpenClaw.",
+        connectSteps: [
           "Run the gateway on a Mac that has access to Messages.",
           "Install and verify the iMessage bridge tool on that Mac.",
           "Paste the CLI path and database path below, save, then restart the gateway.",
+        ],
+        chatAccessSteps: [
+          "Send a real inbound iMessage from every chat you want summarized.",
+        ],
+        verificationSteps: [
+          'Press "Check connection" and confirm the bridge is healthy.',
+          "Refresh after inbound messages reach the agent.",
         ],
         fields: [
           {
@@ -600,6 +686,58 @@ function renderGuidedChannelSetup(props: ChannelConfigFormProps) {
     `;
   }
   const configValue = resolveChannelValue(props.configValue ?? {}, props.channelId);
+  const channels = (props.snapshot?.channels ?? null) as Record<string, unknown> | null;
+  const channelStatus = (channels?.[props.channelId] ?? null) as Record<string, unknown> | null;
+  const defaultAccount = resolveDefaultChannelAccount(props.channelId, {
+    snapshot: props.snapshot,
+  } as ChannelsProps);
+  const configured = Boolean(
+    typeof channelStatus?.configured === "boolean"
+      ? channelStatus.configured
+      : defaultAccount?.configured ?? Object.keys(configValue).length > 0,
+  );
+  const running = Boolean(
+    typeof channelStatus?.running === "boolean" ? channelStatus.running : defaultAccount?.running,
+  );
+  const connected = Boolean(
+    typeof channelStatus?.connected === "boolean"
+      ? channelStatus.connected
+      : defaultAccount?.connected,
+  );
+  const linked = Boolean(
+    typeof channelStatus?.linked === "boolean" ? channelStatus.linked : defaultAccount?.linked,
+  );
+  const hasInbound = Boolean(
+    typeof defaultAccount?.lastInboundAt === "number" ||
+      typeof channelStatus?.lastInboundAt === "number" ||
+      typeof channelStatus?.lastMessageAt === "number",
+  );
+  const connectionReady = connected || linked || running;
+  const messageSummaryReady = configured && connectionReady && hasInbound;
+  const readinessItems = [
+    {
+      done: configured,
+      label: "Settings saved",
+      detail: "Save the token, QR link, or access policy for this channel first.",
+    },
+    {
+      done: connectionReady,
+      label: "Channel online",
+      detail: "The channel must be running or connected before the agent can read messages.",
+    },
+    {
+      done: hasInbound,
+      label: "Real chat already reached the agent",
+      detail:
+        "Send one real inbound message from every DM, group, or channel you want Message Summary to include.",
+    },
+    {
+      done: messageSummaryReady,
+      label: "Ready for Message Summary",
+      detail:
+        "Once the first three items are true, this channel can contribute real message history to the summary.",
+    },
+  ];
   return html`
     <div class="channel-guide">
       <div class="channel-guide__header">
@@ -616,6 +754,10 @@ function renderGuidedChannelSetup(props: ChannelConfigFormProps) {
           Open official docs
         </a>
       </div>
+      <div class="channel-guide__note">
+        <div class="channel-guide__note-title">What Message Summary can read</div>
+        <div class="channel-guide__body">${setup.messageSummaryOutcome}</div>
+      </div>
       ${setup.prerequisites?.length
         ? html`
             <div class="channel-guide__note">
@@ -627,10 +769,34 @@ function renderGuidedChannelSetup(props: ChannelConfigFormProps) {
           `
         : null}
       <div class="channel-guide__note">
-        <div class="channel-guide__note-title">Quick setup</div>
+        <div class="channel-guide__note-title">1. Connect the channel</div>
         <ol class="channel-guide__list">
-          ${setup.steps.map((step) => html`<li>${step}</li>`)}
+          ${setup.connectSteps.map((step) => html`<li>${step}</li>`)}
         </ol>
+      </div>
+      <div class="channel-guide__note">
+        <div class="channel-guide__note-title">2. Make specific chats visible</div>
+        <ol class="channel-guide__list">
+          ${setup.chatAccessSteps.map((step) => html`<li>${step}</li>`)}
+        </ol>
+      </div>
+      <div class="channel-guide__note">
+        <div class="channel-guide__note-title">3. Verify Message Summary readiness</div>
+        <ol class="channel-guide__list">
+          ${setup.verificationSteps.map((step) => html`<li>${step}</li>`)}
+        </ol>
+      </div>
+      <div class="channel-guide__note">
+        <div class="channel-guide__note-title">Live readiness</div>
+        <ul class="channel-guide__list channel-guide__readiness-list">
+          ${readinessItems.map(
+            (item) => html`
+              <li class=${item.done ? "is-done" : "is-pending"}>
+                <strong>${item.done ? "Done" : "Next"}:</strong> ${item.label}. ${item.detail}
+              </li>
+            `,
+          )}
+        </ul>
       </div>
       <div class="channel-guide__form">
         ${setup.fields.map((field) => renderGuidedField(field, props, configValue))}
