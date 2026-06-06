@@ -1805,12 +1805,6 @@ function renderScheduleFields(props: CronProps) {
           ${t("cron.form.timezoneHelp")} Leave it empty to use the server default timezone.
         </div>
       </label>
-      <div class="cron-help cron-schedule-guide cron-span-2">
-        <strong>Quick examples</strong>
-        <span><code>0 8 * * *</code> = every day at 08:00</span>
-        <span><code>0 18 * * 1-5</code> = weekdays at 18:00</span>
-        <span><code>30 9 * * 1</code> = every Monday at 09:30</span>
-      </div>
       <div class="cron-help cron-span-2">${t("cron.form.jitterHelp")}</div>
     </div>
   `;

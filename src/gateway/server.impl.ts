@@ -251,6 +251,9 @@ export async function startGatewayServer(
     activateRuntimeSecrets,
   });
   cfgAtStart = authBootstrap.cfg;
+  const startupPersistConfig = authBootstrap.generatedToken
+    ? configSnapshot.config
+    : cfgAtStart;
   if (authBootstrap.generatedToken) {
     log.warn(
       "Gateway auth token was missing. Generated a runtime token for this startup without changing config; restart will generate a different token. Persist one with `openclaw config set gateway.auth.mode token` and `openclaw config set gateway.auth.token <token>`.",
@@ -274,6 +277,7 @@ export async function startGatewayServer(
     ? { config: cfgAtStart, persistedAllowedOriginsSeed: false }
     : await maybeSeedControlUiAllowedOriginsAtStartup({
         config: cfgAtStart,
+        persistConfig: startupPersistConfig,
         writeConfig: writeConfigFile,
         log,
       });

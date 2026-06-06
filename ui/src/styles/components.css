@@ -938,6 +938,58 @@
   overflow-y: auto;
 }
 
+.cron-workspace-form .cron-form {
+  gap: 16px;
+}
+
+.cron-workspace-form .cron-form-section {
+  padding: 18px;
+  gap: 14px;
+}
+
+.cron-workspace-form .cron-form-section__sub,
+.cron-workspace-form .cron-help,
+.cron-workspace-form .cron-form-section__note {
+  max-width: 72ch;
+}
+
+.cron-workspace-form .cron-form-grid {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.cron-workspace-form .cron-span-2 {
+  grid-column: auto;
+}
+
+.cron-workspace-form .field {
+  gap: 8px;
+}
+
+.cron-workspace-form .field input,
+.cron-workspace-form .field select,
+.cron-workspace-form .field textarea {
+  min-height: 58px;
+}
+
+.cron-workspace-form .field textarea {
+  min-height: 140px;
+}
+
+.cron-workspace-form .cron-checkbox {
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+}
+
+.cron-workspace-form .cron-checkbox-inline {
+  padding-top: 0;
+}
+
+.cron-workspace-form .cron-stagger-group {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
 .cron-overlay-toggle {
   position: absolute;
   pointer-events: none;
@@ -1067,26 +1119,6 @@
   font-size: 12px;
   line-height: 1.45;
   margin-top: 2px;
-}
-
-.cron-schedule-guide {
-  display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--bg-surface) 72%, var(--bg-elevated));
-}
-
-.cron-schedule-guide strong {
-  color: var(--text-strong);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.cron-schedule-guide code {
-  font-family: var(--mono);
-  color: var(--text-strong);
 }
 
 .cron-error {
@@ -6415,7 +6447,7 @@ details[open] > .ov-expandable-toggle::after {
 
 .automation-preset-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: 1fr;
   gap: 18px;
 }
 

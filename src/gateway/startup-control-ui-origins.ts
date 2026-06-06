@@ -7,6 +7,7 @@ import { isContainerEnvironment } from "./net.js";
 
 export async function maybeSeedControlUiAllowedOriginsAtStartup(params: {
   config: OpenClawConfig;
+  persistConfig?: OpenClawConfig;
   writeConfig: (config: OpenClawConfig) => Promise<void>;
   log: { info: (msg: string) => void; warn: (msg: string) => void };
 }): Promise<{ config: OpenClawConfig; persistedAllowedOriginsSeed: boolean }> {
@@ -17,7 +18,11 @@ export async function maybeSeedControlUiAllowedOriginsAtStartup(params: {
     return { config: params.config, persistedAllowedOriginsSeed: false };
   }
   try {
-    await params.writeConfig(seeded.config);
+    const persistBase = params.persistConfig ?? params.config;
+    const persistSeeded = ensureControlUiAllowedOriginsForNonLoopbackBind(persistBase, {
+      isContainerEnvironment,
+    });
+    await params.writeConfig(persistSeeded.config);
     params.log.info(buildSeededOriginsInfoLog(seeded.seededOrigins, seeded.bind));
     return { config: seeded.config, persistedAllowedOriginsSeed: true };
   } catch (err) {
