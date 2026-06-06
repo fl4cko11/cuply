@@ -36,6 +36,11 @@ function createProps(overrides: Partial<CronProps> = {}): CronProps {
     error: null,
     busy: false,
     form: { ...DEFAULT_CRON_FORM },
+    automationPresetKey: null,
+    dailyNewsSources: {
+      searchAcrossWeb: true,
+      siteUrlsText: "",
+    },
     fieldErrors: {},
     canSubmit: true,
     editingJobId: null,
@@ -59,6 +64,7 @@ function createProps(overrides: Partial<CronProps> = {}): CronProps {
     deliveryToSuggestions: [],
     accountSuggestions: [],
     onFormChange: () => undefined,
+    onDailyNewsSourcesChange: () => undefined,
     onRefresh: () => undefined,
     onAdd: () => undefined,
     onEdit: () => undefined,
@@ -275,6 +281,29 @@ describe("cron view", () => {
     expect(normalizedOptions).toContain("Webhook POST");
     expect(normalizedOptions).toContain("None (internal)");
     expect(container.querySelector('input[placeholder="https://example.com/cron"]')).toBeNull();
+  });
+
+  it("shows news sources and hides assistant task prompt for Daily News Summary", () => {
+    const container = document.createElement("div");
+    render(
+      renderCron(
+        createProps({
+          automationPresetKey: "daily-news-summary",
+          form: {
+            ...DEFAULT_CRON_FORM,
+            name: "Daily News Summary",
+            description: "OpenClaw automation preset: daily-news-summary",
+            payloadText: "hidden preset prompt",
+          },
+        }),
+      ),
+      container,
+    );
+
+    expect(container.textContent).toContain("News sources");
+    expect(container.textContent).toContain("Search across the web");
+    expect(container.textContent).not.toContain("Assistant task prompt");
+    expect(container.querySelector("#cron-payload-text")).toBeNull();
   });
 
   it("shows webhook delivery details for jobs", () => {

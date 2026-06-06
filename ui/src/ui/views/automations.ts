@@ -2,12 +2,10 @@ import { html, nothing } from "lit";
 import {
   AUTOMATION_PRESETS,
   resolveAutomationPresetKeyFromCronJob,
-  type DailyNewsSourcesConfig,
   type AutomationPresetKey,
 } from "../../../../src/shared/automation-presets.js";
 import { formatNextRun } from "../presenter.ts";
 import type { AgentsListResult, CronJob, CronRunLogEntry, CronStatus } from "../types.ts";
-import type { AutomationDailyNewsSourcesFormState } from "../ui-types.ts";
 import {
   CRON_JOBS_OVERLAY_TOGGLE_ID,
   CRON_FORM_OVERLAY_TOGGLE_ID,
@@ -26,12 +24,10 @@ export type AutomationsProps = {
   cronJobs: CronJob[];
   cronRuns: CronRunLogEntry[];
   cronProps: CronProps;
-  dailyNewsSources: AutomationDailyNewsSourcesFormState;
   onSelectAgent: (agentId: string) => void;
   onOpenCronWorkspace: () => void;
   onBackToIndex: () => void;
-  onDailyNewsSourcesChange: (patch: Partial<AutomationDailyNewsSourcesFormState>) => void;
-  onCreatePreset: (key: AutomationPresetKey, config?: DailyNewsSourcesConfig) => void;
+  onCreatePreset: (key: AutomationPresetKey) => void;
   onEditPreset: (job: CronJob) => void;
 };
 
@@ -49,18 +45,6 @@ function closeOverlay(toggleId: string) {
   if (input) {
     input.checked = false;
   }
-}
-
-function normalizeDailyNewsSourcesConfig(
-  form: AutomationDailyNewsSourcesFormState,
-): DailyNewsSourcesConfig {
-  return {
-    searchAcrossWeb: form.searchAcrossWeb,
-    siteUrls: form.siteUrlsText
-      .split(/\r?\n|,/)
-      .map((value) => value.trim())
-      .filter(Boolean),
-  };
 }
 
 export function renderAutomations(props: AutomationsProps) {
@@ -214,7 +198,6 @@ export function renderAutomations(props: AutomationsProps) {
                   const statusTone = job ? (enabled ? "ok" : "warn") : "off";
                   const statusText = job ? (enabled ? preset.badge : "Paused") : "Not set up";
                   const nextRun = job ? formatNextRun(job) : null;
-                  const isDailyNews = preset.key === "daily-news-summary";
                   return html`
                     <section class="automation-preset-card automation-preset-card--${statusTone}">
                       <div class="automation-preset-card__top">
@@ -230,43 +213,6 @@ export function renderAutomations(props: AutomationsProps) {
                           (tag) => html`<span class="automation-preset-card__tag">${tag}</span>`,
                         )}
                       </div>
-                      ${isDailyNews
-                        ? html`
-                            <div class="automation-preset-card__settings">
-                              <div class="automation-preset-card__settings-title">News sources</div>
-                              <label class="field checkbox cron-checkbox">
-                                <input
-                                  type="checkbox"
-                                  .checked=${props.dailyNewsSources.searchAcrossWeb}
-                                  @change=${(event: Event) =>
-                                    props.onDailyNewsSourcesChange({
-                                      searchAcrossWeb: (event.target as HTMLInputElement).checked,
-                                    })}
-                                />
-                                <span class="field-checkbox__label">Search across the web</span>
-                                <div class="cron-help">
-                                  Use all available web search providers and recent public sources.
-                                </div>
-                              </label>
-                              <label class="field">
-                                <span>Preferred websites</span>
-                                <textarea
-                                  .value=${props.dailyNewsSources.siteUrlsText}
-                                  @input=${(event: Event) =>
-                                    props.onDailyNewsSourcesChange({
-                                      siteUrlsText: (event.target as HTMLTextAreaElement).value,
-                                    })}
-                                  rows="4"
-                                  placeholder="https://www.nytimes.com&#10;https://techcrunch.com&#10;https://www.ft.com"
-                                ></textarea>
-                                <div class="cron-help">
-                                  Add one website per line if you want the briefing to prioritize
-                                  specific publications.
-                                </div>
-                              </label>
-                            </div>
-                          `
-                        : nothing}
                       <div class="automation-preset-card__footer">
                         <div class="automation-preset-card__next">
                           ${nextRun ? `Next run ${nextRun}` : "No schedule yet"}
@@ -278,12 +224,7 @@ export function renderAutomations(props: AutomationsProps) {
                             if (job) {
                               props.onEditPreset(job);
                             } else {
-                              props.onCreatePreset(
-                                preset.key,
-                                isDailyNews
-                                  ? normalizeDailyNewsSourcesConfig(props.dailyNewsSources)
-                                  : undefined,
-                              );
+                              props.onCreatePreset(preset.key);
                             }
                             closeOverlay(PRESETS_OVERLAY_TOGGLE_ID);
                             openOverlay(CRON_FORM_OVERLAY_TOGGLE_ID);

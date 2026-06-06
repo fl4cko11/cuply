@@ -36,6 +36,10 @@ function createState(overrides: Partial<CronState> = {}): CronState {
     cronJobsSortDir: "asc",
     cronStatus: null,
     cronError: null,
+    automationDailyNewsSources: {
+      searchAcrossWeb: true,
+      siteUrlsText: "",
+    },
     cronForm: { ...DEFAULT_CRON_FORM },
     cronFieldErrors: {},
     cronEditingJobId: null,
@@ -200,6 +204,55 @@ describe("cron controller", () => {
     });
   });
 
+  it("rebuilds Daily News Summary payload from news source settings", async () => {
+    const request = vi.fn(async (method: string, _payload?: unknown) => {
+      if (method === "cron.add") {
+        return { id: "job-daily-news" };
+      }
+      if (method === "cron.list") {
+        return { jobs: [] };
+      }
+      if (method === "cron.status") {
+        return { enabled: true, jobs: 0, nextWakeAtMs: null };
+      }
+      return {};
+    });
+
+    const state = createState({
+      client: { request } as unknown as CronState["client"],
+      automationDailyNewsSources: {
+        searchAcrossWeb: false,
+        siteUrlsText: "https://www.ft.com\nhttps://techcrunch.com",
+      },
+      cronForm: {
+        ...DEFAULT_CRON_FORM,
+        name: "Daily News Summary",
+        description: "OpenClaw automation preset: daily-news-summary",
+        scheduleKind: "cron",
+        cronExpr: "0 8 * * *",
+        sessionTarget: "isolated",
+        payloadKind: "agentTurn",
+        payloadText: "stale prompt text",
+      },
+    });
+
+    await addCronJob(state);
+
+    const addCall = request.mock.calls.find(([method]) => method === "cron.add");
+    expect(addCall).toBeDefined();
+    expect(addCall?.[1]).toMatchObject({
+      payload: {
+        kind: "agentTurn",
+        message: expect.stringContaining("Begin the briefing immediately without asking follow-up questions first."),
+      },
+    });
+    expect(addCall?.[1]).toMatchObject({
+      payload: {
+        message: expect.stringContaining("Approved websites: https://www.ft.com, https://techcrunch.com."),
+      },
+    });
+  });
+
   it('sends delivery: { mode: "none" } explicitly in cron.add payload', async () => {
     const request = vi.fn(async (method: string, _payload?: unknown) => {
       if (method === "cron.add") {
@@ -239,6 +292,32 @@ describe("cron controller", () => {
     expect((addCall?.[1] as { delivery?: unknown } | undefined)?.delivery).toEqual({
       mode: "none",
     });
+  });
+
+  it("hydrates Daily News Summary source settings when editing an existing job", () => {
+    const state = createState();
+    startCronEdit(state, {
+      id: "job-news",
+      name: "Daily News Summary",
+      description: "OpenClaw automation preset: daily-news-summary",
+      enabled: true,
+      createdAtMs: 0,
+      updatedAtMs: 0,
+      schedule: { kind: "cron", expr: "0 8 * * *" },
+      sessionTarget: "isolated",
+      wakeMode: "now",
+      payload: {
+        kind: "agentTurn",
+        message:
+          "Run the Daily News Summary automation. Search broadly across the web when gathering the briefing, while still preferring trustworthy sources. Approved websites: https://www.nytimes.com, https://www.ft.com. If a story is not available on those approved websites, mention the gap instead of silently switching to unrelated sources.",
+      },
+      delivery: { mode: "announce", channel: "last", bestEffort: false },
+    });
+
+    expect(state.automationDailyNewsSources.searchAcrossWeb).toBe(true);
+    expect(state.automationDailyNewsSources.siteUrlsText).toBe(
+      "https://www.nytimes.com\nhttps://www.ft.com",
+    );
   });
 
   it('sends delivery: { mode: "none" } explicitly in cron.update patch', async () => {

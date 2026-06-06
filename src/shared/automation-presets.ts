@@ -23,6 +23,9 @@ export type DailyNewsSourcesConfig = {
   siteUrls: string[];
 };
 
+const DAILY_NEWS_SOURCE_FALLBACK_SENTENCE =
+  "Do not search broadly across the web. If no approved websites are configured yet, clearly say that the source list still needs to be set up.";
+
 export const AUTOMATION_PRESETS: AutomationPreset[] = [
   {
     key: "daily-news-summary",
@@ -37,7 +40,8 @@ export const AUTOMATION_PRESETS: AutomationPreset[] = [
     prompt: [
       "Run the Daily News Summary automation.",
       "Produce a concise daily briefing that still works when some search tooling is unavailable.",
-      "On first activation, ask whether the user wants a general briefing or a topic-focused briefing, then save that preference for future runs.",
+      "Begin the briefing immediately without asking follow-up questions first.",
+      "Default to a general briefing unless the schedule itself already specifies a narrower scope.",
       "Prefer reliable recent sources, remove duplicates by topic, keep only the most relevant stories, and summarize each chosen story in one or two lines.",
       'Organize the result as "Top stories", "Key insights", "Opportunities", "Risks", and "Watch next".',
       "Keep it concise, use bullets instead of tables, avoid filler, and cite source names and links when practical.",
@@ -131,33 +135,9 @@ export function buildAutomationCronJobCreate(
     dailyNewsSources?: DailyNewsSourcesConfig;
   },
 ): CronJobCreate {
-  let prompt = preset.prompt;
-  if (preset.key === "daily-news-summary" && params.dailyNewsSources) {
-    const sourceUrls = params.dailyNewsSources.siteUrls
-      .map((value) => value.trim())
-      .filter(Boolean);
-    const sourceInstructions: string[] = [];
-    if (params.dailyNewsSources.searchAcrossWeb) {
-      sourceInstructions.push(
-        "Search broadly across the web when gathering the briefing, while still preferring trustworthy sources.",
-      );
-    } else if (sourceUrls.length > 0) {
-      sourceInstructions.push(
-        "Do not search broadly across the web by default. Prioritize the approved websites listed below.",
-      );
-    } else {
-      sourceInstructions.push(
-        "Do not search broadly across the web. If no approved websites are configured yet, clearly say that the source list still needs to be set up.",
-      );
-    }
-    if (sourceUrls.length > 0) {
-      sourceInstructions.push(`Approved websites: ${sourceUrls.join(", ")}.`);
-      sourceInstructions.push(
-        "If a story is not available on those approved websites, mention the gap instead of silently switching to unrelated sources.",
-      );
-    }
-    prompt = `${prompt} ${sourceInstructions.join(" ")}`.trim();
-  }
+  const prompt = buildAutomationPresetPrompt(preset, {
+    dailyNewsSources: params.dailyNewsSources,
+  });
   return {
     name: preset.title,
     description: preset.jobDescription,
@@ -182,4 +162,71 @@ export function buildAutomationCronJobCreate(
       bestEffort: false,
     },
   };
+}
+
+export function buildAutomationPresetPrompt(
+  preset: AutomationPreset,
+  options?: { dailyNewsSources?: DailyNewsSourcesConfig },
+): string {
+  if (preset.key !== "daily-news-summary") {
+    return preset.prompt;
+  }
+  return buildDailyNewsSummaryPrompt(preset.prompt, options?.dailyNewsSources);
+}
+
+export function buildDailyNewsSummaryPrompt(
+  basePrompt: string,
+  dailyNewsSources?: DailyNewsSourcesConfig,
+): string {
+  if (!dailyNewsSources) {
+    return basePrompt;
+  }
+  const sourceUrls = dailyNewsSources.siteUrls.map((value) => value.trim()).filter(Boolean);
+  const sourceInstructions: string[] = [];
+  if (dailyNewsSources.searchAcrossWeb) {
+    sourceInstructions.push(
+      "Search broadly across the web when gathering the briefing, while still preferring trustworthy sources.",
+    );
+  } else if (sourceUrls.length > 0) {
+    sourceInstructions.push(
+      "Do not search broadly across the web by default. Prioritize the approved websites listed below.",
+    );
+  } else {
+    sourceInstructions.push(DAILY_NEWS_SOURCE_FALLBACK_SENTENCE);
+  }
+  if (sourceUrls.length > 0) {
+    sourceInstructions.push(`Approved websites: ${sourceUrls.join(", ")}.`);
+    sourceInstructions.push(
+      "If a story is not available on those approved websites, mention the gap instead of silently switching to unrelated sources.",
+    );
+  }
+  return `${basePrompt} ${sourceInstructions.join(" ")}`.trim();
+}
+
+export function parseDailyNewsSourcesConfigFromPrompt(prompt: string): DailyNewsSourcesConfig | null {
+  const normalizedPrompt = prompt.trim();
+  if (!normalizedPrompt) {
+    return null;
+  }
+  const approvedWebsitesMatch = normalizedPrompt.match(
+    /Approved websites:\s*(.+)\.\s+If a story is not available on those approved websites/i,
+  );
+  const siteUrls =
+    approvedWebsitesMatch?.[1]
+      ?.split(",")
+      .map((value) => value.trim())
+      .filter(Boolean) ?? [];
+  if (/Search broadly across the web when gathering the briefing/i.test(normalizedPrompt)) {
+    return { searchAcrossWeb: true, siteUrls };
+  }
+  if (
+    /Do not search broadly across the web by default/i.test(normalizedPrompt) ||
+    normalizedPrompt.includes(DAILY_NEWS_SOURCE_FALLBACK_SENTENCE)
+  ) {
+    return { searchAcrossWeb: false, siteUrls };
+  }
+  if (siteUrls.length > 0) {
+    return { searchAcrossWeb: false, siteUrls };
+  }
+  return null;
 }

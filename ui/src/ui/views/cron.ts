@@ -1,5 +1,6 @@
 import { html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import type { AutomationPresetKey } from "../../../../src/shared/automation-presets.js";
 import { t } from "../../i18n/index.ts";
 import type {
   CronFieldErrors,
@@ -20,7 +21,7 @@ import type {
   CronRunsStatusFilter,
   CronSortDir,
 } from "../types.ts";
-import type { CronFormState } from "../ui-types.ts";
+import type { AutomationDailyNewsSourcesFormState, CronFormState } from "../ui-types.ts";
 
 export type CronProps = {
   basePath: string;
@@ -40,6 +41,8 @@ export type CronProps = {
   error: string | null;
   busy: boolean;
   form: CronFormState;
+  automationPresetKey?: AutomationPresetKey | null;
+  dailyNewsSources?: AutomationDailyNewsSourcesFormState;
   fieldErrors: CronFieldErrors;
   canSubmit: boolean;
   editingJobId: string | null;
@@ -64,6 +67,7 @@ export type CronProps = {
   deliveryToSuggestions: string[];
   accountSuggestions: string[];
   onFormChange: (patch: Partial<CronFormState>) => void;
+  onDailyNewsSourcesChange?: (patch: Partial<AutomationDailyNewsSourcesFormState>) => void;
   onRefresh: () => void;
   onAdd: () => void;
   onEdit: (job: CronJob) => void;
@@ -438,6 +442,7 @@ export function renderCron(props: CronProps) {
   const isEditing = Boolean(props.editingJobId);
   const embeddedMode = Boolean(props.forcedAgentId);
   const isAgentTurn = props.form.payloadKind === "agentTurn";
+  const isDailyNewsPreset = props.automationPresetKey === "daily-news-summary";
   const isCronSchedule = props.form.scheduleKind === "cron";
   const jobsOverlayToggleId = CRON_JOBS_OVERLAY_TOGGLE_ID;
   const formOverlayToggleId = CRON_FORM_OVERLAY_TOGGLE_ID;
@@ -1035,33 +1040,70 @@ export function renderCron(props: CronProps) {
               By default this creates a working assistant run for you. Advanced routing, wake
               modes, model overrides, and timeout controls are available below if you need them.
             </div>
-            <label class="field cron-span-2">
-              ${renderFieldLabel(
-                props.form.payloadKind === "systemEvent"
-                  ? t("cron.form.mainTimelineMessage")
-                  : t("cron.form.assistantTaskPrompt"),
-                true,
-              )}
-              <textarea
-                id="cron-payload-text"
-                .value=${props.form.payloadText}
-                aria-invalid=${props.fieldErrors.payloadText ? "true" : "false"}
-                aria-describedby=${ifDefined(
-                  props.fieldErrors.payloadText ? errorIdForField("payloadText") : undefined,
-                )}
-                @input=${(e: Event) =>
-                  props.onFormChange({
-                    payloadText: (e.target as HTMLTextAreaElement).value,
-                  })}
-                rows="4"
-              ></textarea>
-              <div class="cron-help">
-                ${props.form.payloadKind === "systemEvent"
-                  ? "Write the message that should be posted when this schedule runs."
-                  : "Write the task your assistant should complete each time this schedule runs."}
-              </div>
-              ${renderFieldError(props.fieldErrors.payloadText, errorIdForField("payloadText"))}
-            </label>
+            ${isDailyNewsPreset
+              ? html`
+                  <div class="form-grid cron-form-grid">
+                    <label class="field checkbox cron-checkbox cron-span-2">
+                      <input
+                        type="checkbox"
+                        .checked=${props.dailyNewsSources?.searchAcrossWeb ?? true}
+                        @change=${(event: Event) =>
+                          props.onDailyNewsSourcesChange?.({
+                            searchAcrossWeb: (event.target as HTMLInputElement).checked,
+                          })}
+                      />
+                      <span class="field-checkbox__label">Search across the web</span>
+                      <div class="cron-help">
+                        Use all available web search providers and recent public sources.
+                      </div>
+                    </label>
+                    <label class="field cron-span-2">
+                      ${renderFieldLabel("News sources")}
+                      <textarea
+                        .value=${props.dailyNewsSources?.siteUrlsText ?? ""}
+                        @input=${(event: Event) =>
+                          props.onDailyNewsSourcesChange?.({
+                            siteUrlsText: (event.target as HTMLTextAreaElement).value,
+                          })}
+                        rows="4"
+                        placeholder="https://www.nytimes.com&#10;https://techcrunch.com&#10;https://www.ft.com"
+                      ></textarea>
+                      <div class="cron-help">
+                        Add one website per line if you want the briefing to prioritize specific
+                        publications.
+                      </div>
+                    </label>
+                  </div>
+                `
+              : html`
+                  <label class="field cron-span-2">
+                    ${renderFieldLabel(
+                      props.form.payloadKind === "systemEvent"
+                        ? t("cron.form.mainTimelineMessage")
+                        : t("cron.form.assistantTaskPrompt"),
+                      true,
+                    )}
+                    <textarea
+                      id="cron-payload-text"
+                      .value=${props.form.payloadText}
+                      aria-invalid=${props.fieldErrors.payloadText ? "true" : "false"}
+                      aria-describedby=${ifDefined(
+                        props.fieldErrors.payloadText ? errorIdForField("payloadText") : undefined,
+                      )}
+                      @input=${(e: Event) =>
+                        props.onFormChange({
+                          payloadText: (e.target as HTMLTextAreaElement).value,
+                        })}
+                      rows="4"
+                    ></textarea>
+                    <div class="cron-help">
+                      ${props.form.payloadKind === "systemEvent"
+                        ? "Write the message that should be posted when this schedule runs."
+                        : "Write the task your assistant should complete each time this schedule runs."}
+                    </div>
+                    ${renderFieldError(props.fieldErrors.payloadText, errorIdForField("payloadText"))}
+                  </label>
+                `}
           </section>
 
           <section class="cron-form-section">

@@ -1,4 +1,10 @@
 import { t } from "../../i18n/index.ts";
+import {
+  buildAutomationPresetPrompt,
+  getAutomationPreset,
+  parseDailyNewsSourcesConfigFromPrompt,
+  resolveAutomationPresetKeyFromCronJob,
+} from "../../../../src/shared/automation-presets.js";
 import { DEFAULT_CRON_FORM } from "../app-defaults.ts";
 import { toNumber } from "../format.ts";
 import type { GatewayBrowserClient } from "../gateway.ts";
@@ -18,7 +24,7 @@ import type {
   CronStatus,
 } from "../types.ts";
 import { CRON_CHANNEL_LAST } from "../ui-types.ts";
-import type { CronFormState } from "../ui-types.ts";
+import type { AutomationDailyNewsSourcesFormState, CronFormState } from "../ui-types.ts";
 import {
   formatMissingOperatorReadScopeMessage,
   isMissingOperatorReadScopeError,
@@ -64,6 +70,7 @@ export type CronState = {
   cronJobsSortDir: CronSortDir;
   cronStatus: CronStatus | null;
   cronError: string | null;
+  automationDailyNewsSources: AutomationDailyNewsSourcesFormState;
   cronForm: CronFormState;
   cronFieldErrors: CronFieldErrors;
   cronEditingJobId: string | null;
@@ -388,6 +395,10 @@ function clearCronRunsPage(state: CronState) {
 
 function resetCronFormToDefaults(state: CronState) {
   state.cronForm = { ...DEFAULT_CRON_FORM };
+  state.automationDailyNewsSources = {
+    searchAcrossWeb: true,
+    siteUrlsText: "",
+  };
   state.cronFieldErrors = validateCronForm(state.cronForm);
 }
 
@@ -642,6 +653,21 @@ export async function addCronJob(state: CronState) {
 
     const schedule = buildCronSchedule(form);
     const payload = buildCronPayload(form);
+    const presetKey = resolveAutomationPresetKeyFromCronJob({
+      name: form.name.trim(),
+      description: form.description.trim(),
+    });
+    if (payload.kind === "agentTurn" && presetKey === "daily-news-summary") {
+      payload.message = buildAutomationPresetPrompt(getAutomationPreset(presetKey), {
+        dailyNewsSources: {
+          searchAcrossWeb: state.automationDailyNewsSources.searchAcrossWeb,
+          siteUrls: state.automationDailyNewsSources.siteUrlsText
+            .split(/\r?\n|,/)
+            .map((value) => value.trim())
+            .filter(Boolean),
+        },
+      });
+    }
     const editingJob = state.cronEditingJobId
       ? state.cronJobs.find((job) => job.id === state.cronEditingJobId)
       : undefined;
@@ -846,6 +872,14 @@ export function startCronEdit(state: CronState, job: CronJob) {
   state.cronEditingJobId = job.id;
   state.cronRunsJobId = job.id;
   state.cronForm = jobToForm(job, state.cronForm);
+  const presetKey = resolveAutomationPresetKeyFromCronJob(job);
+  if (presetKey === "daily-news-summary" && job.payload.kind === "agentTurn") {
+    const parsedSources = parseDailyNewsSourcesConfigFromPrompt(job.payload.message);
+    state.automationDailyNewsSources = {
+      searchAcrossWeb: parsedSources?.searchAcrossWeb ?? true,
+      siteUrlsText: parsedSources?.siteUrls.join("\n") ?? "",
+    };
+  }
   state.cronFieldErrors = validateCronForm(state.cronForm);
 }
 
@@ -875,6 +909,14 @@ export function startCronClone(state: CronState, job: CronJob) {
   const cloned = jobToForm(job, state.cronForm);
   cloned.name = buildCloneName(job.name, existingNames);
   state.cronForm = cloned;
+  const presetKey = resolveAutomationPresetKeyFromCronJob(job);
+  if (presetKey === "daily-news-summary" && job.payload.kind === "agentTurn") {
+    const parsedSources = parseDailyNewsSourcesConfigFromPrompt(job.payload.message);
+    state.automationDailyNewsSources = {
+      searchAcrossWeb: parsedSources?.searchAcrossWeb ?? true,
+      siteUrlsText: parsedSources?.siteUrls.join("\n") ?? "",
+    };
+  }
   state.cronFieldErrors = validateCronForm(state.cronForm);
 }
 
