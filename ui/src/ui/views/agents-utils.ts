@@ -95,7 +95,6 @@ export const FALLBACK_TOOL_SECTIONS: AgentToolSection[] = [
     id: "automation",
     label: "Automation",
     tools: [
-      { id: "cron", label: "cron", description: "Schedule tasks" },
       { id: "gateway", label: "gateway", description: "Gateway control" },
     ],
   },

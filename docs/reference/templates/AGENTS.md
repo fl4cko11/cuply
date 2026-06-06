@@ -129,11 +129,10 @@ Reactions are lightweight social signals. Humans use them constantly — they sa
 
 Skills provide your tools. When you need one, check its `SKILL.md`. Keep local notes (camera names, SSH details, voice preferences) in `TOOLS.md`.
 
-If the workspace uses `AUTOMATIONS.md`, treat the files like this:
+If the workspace uses scheduled automations, treat the files like this:
 
-- `AUTOMATIONS.md` = what automations exist, their workflow, and whether they are enabled
-- `HEARTBEAT.md` = when heartbeat should check or run those automations
-- `TOOLS.md` = local environment details those automations rely on
+- `HEARTBEAT.md` = lightweight recurring reminders or checks that run with heartbeat
+- `TOOLS.md` = local environment details your cron jobs and recurring automations rely on
 
 **🎭 Voice Storytelling:** If you have `sag` (ElevenLabs TTS), use voice for stories, movie summaries, and "storytime" moments! Way more engaging than walls of text. Surprise people with funny voices.
 

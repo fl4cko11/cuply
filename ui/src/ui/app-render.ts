@@ -1,6 +1,11 @@
 import { html, nothing } from "lit";
 import { applyMergePatch } from "../../../src/config/merge-patch.ts";
 import {
+  buildAutomationCronJobCreate,
+  maybeGetAutomationPreset,
+  type AutomationPresetKey,
+} from "../../../src/shared/automation-presets.js";
+import {
   buildAgentMainSessionKey,
   parseAgentSessionKey,
   resolveAgentIdFromSessionKey,
@@ -22,7 +27,6 @@ import {
 } from "./app-render.helpers.ts";
 import { warnQueryToken } from "./app-settings.ts";
 import type { AppViewState } from "./app-view-state.ts";
-import { syncHeartbeatTasksFromAutomations } from "./automations-heartbeat.ts";
 import { loadAgentFileContent, loadAgentFiles, saveAgentFile } from "./controllers/agent-files.ts";
 import { loadAgentIdentities, loadAgentIdentity } from "./controllers/agent-identity.ts";
 import { loadAgentSkills } from "./controllers/agent-skills.ts";
@@ -173,6 +177,7 @@ function createLazy<T>(loader: () => Promise<T>): () => T | null {
 }
 
 const lazyAgents = createLazy(() => import("./views/agents.ts"));
+const lazyAutomations = createLazy(() => import("./views/automations.ts"));
 const lazyChannels = createLazy(() => import("./views/channels.ts"));
 const lazyCron = createLazy(() => import("./views/cron.ts"));
 const lazyDebug = createLazy(() => import("./views/debug.ts"));
@@ -253,14 +258,6 @@ const AVATAR_DATA_RE = /^data:/i;
 const AVATAR_HTTP_RE = /^https?:\/\//i;
 const COMMUNICATION_SECTION_KEYS = ["channels", "messages", "broadcast", "talk", "audio"] as const;
 const APPEARANCE_SECTION_KEYS = ["__appearance__", "ui", "wizard"] as const;
-const AUTOMATION_SECTION_KEYS = [
-  "commands",
-  "hooks",
-  "bindings",
-  "cron",
-  "approvals",
-  "plugins",
-] as const;
 const INFRASTRUCTURE_SECTION_KEYS = [
   "gateway",
   "web",
@@ -312,7 +309,6 @@ type ConfigTabOverrides = Pick<
 const SCOPED_CONFIG_SECTION_KEYS = new Set<string>([
   ...COMMUNICATION_SECTION_KEYS,
   ...APPEARANCE_SECTION_KEYS,
-  ...AUTOMATION_SECTION_KEYS,
   ...INFRASTRUCTURE_SECTION_KEYS,
   ...AI_AGENTS_SECTION_KEYS,
 ]);
@@ -868,11 +864,6 @@ export function renderApp(state: AppViewState) {
     state.appearanceActiveSubsection,
     APPEARANCE_SECTION_KEYS,
   );
-  const automationSelection = normalizeScopedConfigSelection(
-    state.automationActiveSection,
-    state.automationActiveSubsection,
-    AUTOMATION_SECTION_KEYS,
-  );
   const infrastructureSelection = normalizeScopedConfigSelection(
     state.infrastructureActiveSection,
     state.infrastructureActiveSubsection,
@@ -946,8 +937,7 @@ export function renderApp(state: AppViewState) {
               mcpServerCount: extractMcpServerCount(state),
             },
             onManageCron: () => {
-              state.agentsPanel = "cron";
-              state.setTab("agents" as import("./navigation.ts").Tab);
+              state.setTab("automation" as import("./navigation.ts").Tab);
               requestHostUpdate?.();
             },
             onBrowseSkills: () => {
@@ -1007,7 +997,6 @@ export function renderApp(state: AppViewState) {
           },
           excludeSections: [
             ...COMMUNICATION_SECTION_KEYS,
-            ...AUTOMATION_SECTION_KEYS,
             ...INFRASTRUCTURE_SECTION_KEYS,
             ...AI_AGENTS_SECTION_KEYS,
             "ui",
@@ -1047,22 +1036,6 @@ export function renderApp(state: AppViewState) {
           navRootLabel: t("tabs.appearance"),
           includeSections: [...APPEARANCE_SECTION_KEYS],
           includeVirtualSections: true,
-        });
-      case "automation":
-        return renderConfigTab({
-          formMode: state.automationFormMode,
-          searchQuery: state.automationSearchQuery,
-          activeSection: automationSelection.activeSection,
-          activeSubsection: automationSelection.activeSubsection,
-          onFormModeChange: (mode) => (state.automationFormMode = mode),
-          onSearchChange: (query) => (state.automationSearchQuery = query),
-          onSectionChange: (section) => {
-            state.automationActiveSection = section;
-            state.automationActiveSubsection = null;
-          },
-          onSubsectionChange: (section) => (state.automationActiveSubsection = section),
-          navRootLabel: "Automation",
-          includeSections: [...AUTOMATION_SECTION_KEYS],
         });
       case "infrastructure":
         return renderConfigTab({
@@ -1108,13 +1081,6 @@ export function renderApp(state: AppViewState) {
       case "files":
         void loadAgentFiles(state, agentId);
         return;
-      case "automations":
-        void (async () => {
-          await loadAgentFiles(state, agentId);
-          await loadAgentFileContent(state, agentId, "AUTOMATIONS.md");
-          await loadAgentFileContent(state, agentId, "HEARTBEAT.md");
-        })();
-        return;
       case "skills":
         void loadAgentSkills(state, agentId);
         return;
@@ -1127,10 +1093,6 @@ export function renderApp(state: AppViewState) {
   const refreshAgentsPanelSupplementalData = (panel: AppViewState["agentsPanel"]) => {
     if (panel === "channels") {
       void Promise.all([loadChannels(state, false), loadConfigSchema(state), loadConfig(state)]);
-      return;
-    }
-    if (panel === "cron") {
-      void state.loadCron();
     }
   };
   const resetAgentFilesState = (clearLoading = false) => {
@@ -1165,6 +1127,42 @@ export function renderApp(state: AppViewState) {
       ...DEFAULT_CRON_FORM,
       agentId,
       clearAgent: false,
+    });
+    state.cronFieldErrors = validateCronForm(state.cronForm);
+  };
+  const primeAutomationPresetCronForm = (presetKey: AutomationPresetKey, agentId: string) => {
+    const preset = maybeGetAutomationPreset(presetKey);
+    if (!preset) {
+      return;
+    }
+    const draft = buildAutomationCronJobCreate(preset, { agentId });
+    state.cronQuickCreateOpen = false;
+    state.cronEditingJobId = null;
+    state.cronForm = normalizeCronFormState({
+      ...DEFAULT_CRON_FORM,
+      name: draft.name,
+      description: draft.description ?? "",
+      agentId,
+      clearAgent: false,
+      enabled: draft.enabled,
+      deleteAfterRun: draft.deleteAfterRun ?? false,
+      scheduleKind: draft.schedule.kind,
+      cronExpr: draft.schedule.kind === "cron" ? draft.schedule.expr : DEFAULT_CRON_FORM.cronExpr,
+      cronTz:
+        draft.schedule.kind === "cron" ? (draft.schedule.tz ?? "") : DEFAULT_CRON_FORM.cronTz,
+      sessionTarget: draft.sessionTarget,
+      wakeMode: draft.wakeMode,
+      payloadKind: draft.payload.kind,
+      payloadText: draft.payload.kind === "agentTurn" ? draft.payload.message : draft.payload.text,
+      payloadModel: draft.payload.kind === "agentTurn" ? (draft.payload.model ?? "") : "",
+      payloadThinking: draft.payload.kind === "agentTurn" ? (draft.payload.thinking ?? "") : "",
+      payloadLightContext:
+        draft.payload.kind === "agentTurn" ? draft.payload.lightContext === true : false,
+      deliveryMode: draft.delivery?.mode === "announce" ? "announce" : "none",
+      deliveryChannel: draft.delivery?.channel ?? DEFAULT_CRON_FORM.deliveryChannel,
+      deliveryTo: draft.delivery?.to ?? "",
+      deliveryAccountId: draft.delivery?.accountId ?? "",
+      deliveryBestEffort: draft.delivery?.bestEffort ?? false,
     });
     state.cronFieldErrors = validateCronForm(state.cronForm);
   };
@@ -1620,9 +1618,13 @@ export function renderApp(state: AppViewState) {
               onConnect: () => state.connect(),
               onRefresh: () => state.loadOverview({ refresh: true }),
               onNavigate: (tab) => {
-                if (tab === "channels" || tab === "cron" || tab === "skills") {
+                if (tab === "channels" || tab === "skills") {
                   state.agentsPanel = tab;
                   state.setTab("agents" as import("./navigation.ts").Tab);
+                  return;
+                }
+                if (tab === "cron") {
+                  state.setTab("automation" as import("./navigation.ts").Tab);
                   return;
                 }
                 state.setTab(tab as import("./navigation.ts").Tab);
@@ -1785,7 +1787,140 @@ export function renderApp(state: AppViewState) {
             )
           : nothing}
         ${renderUsageTab(state)}
-        ${state.tab === "cron" ? renderCronQuickCreateForTab(state, requestHostUpdate) : nothing}
+        ${state.tab === "automation"
+          ? lazyRender(lazyAutomations, (m) =>
+              m.renderAutomations({
+                basePath: state.basePath,
+                loading: state.cronLoading || state.agentsLoading,
+                automationLocked: isBillingLocked,
+                agentsList: state.agentsList,
+                selectedAgentId: state.agentsSelectedId,
+                cronStatus: state.cronStatus,
+                cronJobs: visibleCronJobs,
+                cronRuns: state.cronRuns,
+                cronProps: {
+                  basePath: state.basePath,
+                  loading: state.cronLoading,
+                  status: state.cronStatus,
+                  jobs: visibleCronJobs,
+                  jobsLoadingMore: state.cronJobsLoadingMore,
+                  jobsTotal: state.cronJobsTotal,
+                  jobsHasMore: state.cronJobsHasMore,
+                  jobsQuery: state.cronJobsQuery,
+                  jobsEnabledFilter: state.cronJobsEnabledFilter,
+                  jobsScheduleKindFilter: state.cronJobsScheduleKindFilter,
+                  jobsLastStatusFilter: state.cronJobsLastStatusFilter,
+                  jobsSortBy: state.cronJobsSortBy,
+                  jobsSortDir: state.cronJobsSortDir,
+                  editingJobId: state.cronEditingJobId,
+                  error: state.cronError,
+                  busy: state.cronBusy,
+                  form: state.cronForm,
+                  channels: state.channelsSnapshot?.channelMeta?.length
+                    ? state.channelsSnapshot.channelMeta.map((entry) => entry.id)
+                    : (state.channelsSnapshot?.channelOrder ?? []),
+                  channelLabels: state.channelsSnapshot?.channelLabels ?? {},
+                  channelMeta: state.channelsSnapshot?.channelMeta ?? [],
+                  runsJobId: state.cronRunsJobId,
+                  runs: state.cronRuns,
+                  runsTotal: state.cronRunsTotal,
+                  runsHasMore: state.cronRunsHasMore,
+                  runsLoadingMore: state.cronRunsLoadingMore,
+                  runsScope: state.cronRunsScope,
+                  runsStatuses: state.cronRunsStatuses,
+                  runsDeliveryStatuses: state.cronRunsDeliveryStatuses,
+                  runsStatusFilter: state.cronRunsStatusFilter,
+                  runsQuery: state.cronRunsQuery,
+                  runsSortDir: state.cronRunsSortDir,
+                  fieldErrors: state.cronFieldErrors,
+                  canSubmit: !hasCronFormErrors(state.cronFieldErrors),
+                  agentSuggestions: cronAgentSuggestions,
+                  modelSuggestions: cronModelSuggestions,
+                  thinkingSuggestions: CRON_THINKING_SUGGESTIONS,
+                  timezoneSuggestions: CRON_TIMEZONE_SUGGESTIONS,
+                  deliveryToSuggestions,
+                  accountSuggestions,
+                  onFormChange: (patch) => {
+                    state.cronForm = normalizeCronFormState({ ...state.cronForm, ...patch });
+                    state.cronFieldErrors = validateCronForm(state.cronForm);
+                  },
+                  onRefresh: () => state.loadCron(),
+                  onAdd: () => addCronJob(state),
+                  onEdit: (job) => startCronEdit(state, job),
+                  onClone: (job) => startCronClone(state, job),
+                  onCancelEdit: () => cancelCronEdit(state),
+                  onToggle: (job, enabled) => toggleCronJob(state, job, enabled),
+                  onRun: (job, mode) => runCronJob(state, job, mode ?? "force"),
+                  onRemove: (job) => removeCronJob(state, job),
+                  onQuickCreate: () => {
+                    state.cronQuickCreateOpen = true;
+                    state.cronQuickCreateStep = "what";
+                    state.cronQuickCreateDraft = createDefaultDraft();
+                    requestHostUpdate?.();
+                  },
+                  onLoadRuns: async (jobId) => {
+                    updateCronRunsFilter(state, { cronRunsScope: "job" });
+                    await loadCronRuns(state, jobId);
+                  },
+                  onLoadMoreJobs: () => loadCronJobsPage(state, { append: true }),
+                  onJobsFiltersChange: async (patch) => {
+                    updateCronJobsFilter(state, patch);
+                    const shouldReload =
+                      typeof patch.cronJobsQuery === "string" ||
+                      Boolean(patch.cronJobsEnabledFilter) ||
+                      Boolean(patch.cronJobsSortBy) ||
+                      Boolean(patch.cronJobsSortDir);
+                    if (shouldReload) {
+                      await loadCronJobsPage(state, { append: false });
+                    }
+                  },
+                  onJobsFiltersReset: async () => {
+                    updateCronJobsFilter(state, {
+                      cronJobsQuery: "",
+                      cronJobsEnabledFilter: "all",
+                      cronJobsScheduleKindFilter: "all",
+                      cronJobsLastStatusFilter: "all",
+                      cronJobsSortBy: "nextRunAtMs",
+                      cronJobsSortDir: "asc",
+                    });
+                    await loadCronJobsPage(state, { append: false });
+                  },
+                  onLoadMoreRuns: () => loadMoreCronRuns(state),
+                  onRunsFiltersChange: async (patch) => {
+                    updateCronRunsFilter(state, patch);
+                    if (state.cronRunsScope === "all") {
+                      await loadCronRuns(state, null);
+                      return;
+                    }
+                    await loadCronRuns(state, state.cronRunsJobId);
+                  },
+                  onNavigateToChat: (sessionKey) => {
+                    switchChatSession(state, sessionKey);
+                    state.setTab("chat" as import("./navigation.ts").Tab);
+                  },
+                },
+                onSelectAgent: (agentId) => {
+                  state.agentsSelectedId = agentId;
+                  primeCronFormForAgent(agentId);
+                  void loadAgents(state);
+                  requestHostUpdate?.();
+                },
+                onCreatePreset: (presetKey) => {
+                  const agentId =
+                    state.agentsSelectedId ?? state.agentsList?.defaultId ?? state.agentsList?.agents[0]?.id;
+                  if (!agentId) {
+                    return;
+                  }
+                  primeAutomationPresetCronForm(presetKey, agentId);
+                  requestHostUpdate?.();
+                },
+                onEditPreset: (job) => startCronEdit(state, job),
+              }),
+            )
+          : nothing}
+        ${state.tab === "cron" || state.tab === "automation"
+          ? renderCronQuickCreateForTab(state, requestHostUpdate)
+          : nothing}
         ${state.tab === "cron"
           ? lazyRender(lazyCron, (m) =>
               m.renderCron({
@@ -1947,114 +2082,6 @@ export function renderApp(state: AppViewState) {
                     onNostrProfileToggleAdvanced: () => state.handleNostrProfileToggleAdvanced(),
                   },
                 },
-                cron: {
-                  status: state.cronStatus,
-                  jobs: state.cronJobs,
-                  loading: state.cronLoading,
-                  error: state.cronError,
-                  runs: state.cronRuns,
-                  ui: {
-                    basePath: state.basePath,
-                    loading: state.cronLoading,
-                    status: state.cronStatus,
-                    jobs: visibleCronJobs,
-                    jobsLoadingMore: state.cronJobsLoadingMore,
-                    jobsTotal: state.cronJobsTotal,
-                    jobsHasMore: state.cronJobsHasMore,
-                    jobsQuery: state.cronJobsQuery,
-                    jobsEnabledFilter: state.cronJobsEnabledFilter,
-                    jobsScheduleKindFilter: state.cronJobsScheduleKindFilter,
-                    jobsLastStatusFilter: state.cronJobsLastStatusFilter,
-                    jobsSortBy: state.cronJobsSortBy,
-                    jobsSortDir: state.cronJobsSortDir,
-                    editingJobId: state.cronEditingJobId,
-                    error: state.cronError,
-                    busy: state.cronBusy,
-                    form: state.cronForm,
-                    fieldErrors: state.cronFieldErrors,
-                    canSubmit: !hasCronFormErrors(state.cronFieldErrors),
-                    channels: state.channelsSnapshot?.channelMeta?.length
-                      ? state.channelsSnapshot.channelMeta.map((entry) => entry.id)
-                      : (state.channelsSnapshot?.channelOrder ?? []),
-                    channelLabels: state.channelsSnapshot?.channelLabels ?? {},
-                    channelMeta: state.channelsSnapshot?.channelMeta ?? [],
-                    runsJobId: state.cronRunsJobId,
-                    runs: state.cronRuns,
-                    runsTotal: state.cronRunsTotal,
-                    runsHasMore: state.cronRunsHasMore,
-                    runsLoadingMore: state.cronRunsLoadingMore,
-                    runsScope: state.cronRunsScope,
-                    runsStatuses: state.cronRunsStatuses,
-                    runsDeliveryStatuses: state.cronRunsDeliveryStatuses,
-                    runsStatusFilter: state.cronRunsStatusFilter,
-                    runsQuery: state.cronRunsQuery,
-                    runsSortDir: state.cronRunsSortDir,
-                    agentSuggestions: cronAgentSuggestions,
-                    modelSuggestions: cronModelSuggestions,
-                    thinkingSuggestions: CRON_THINKING_SUGGESTIONS,
-                    timezoneSuggestions: CRON_TIMEZONE_SUGGESTIONS,
-                    deliveryToSuggestions,
-                    accountSuggestions,
-                    onFormChange: (patch) => {
-                      state.cronForm = normalizeCronFormState({ ...state.cronForm, ...patch });
-                      state.cronFieldErrors = validateCronForm(state.cronForm);
-                    },
-                    onRefresh: () => state.loadCron(),
-                    onAdd: () => addCronJob(state),
-                    onEdit: (job) => startCronEdit(state, job),
-                    onClone: (job) => startCronClone(state, job),
-                    onCancelEdit: () => cancelCronEdit(state),
-                    onToggle: (job, enabled) => toggleCronJob(state, job, enabled),
-                    onRun: (job, mode) => runCronJob(state, job, mode ?? "force"),
-                    onRemove: (job) => removeCronJob(state, job),
-                    onQuickCreate: () => {
-                      state.cronQuickCreateOpen = true;
-                      state.cronQuickCreateStep = "what";
-                      state.cronQuickCreateDraft = createDefaultDraft();
-                      requestHostUpdate?.();
-                    },
-                    onLoadRuns: async (jobId) => {
-                      updateCronRunsFilter(state, { cronRunsScope: "job" });
-                      await loadCronRuns(state, jobId);
-                    },
-                    onLoadMoreJobs: () => loadCronJobsPage(state, { append: true }),
-                    onJobsFiltersChange: async (patch) => {
-                      updateCronJobsFilter(state, patch);
-                      const shouldReload =
-                        typeof patch.cronJobsQuery === "string" ||
-                        Boolean(patch.cronJobsEnabledFilter) ||
-                        Boolean(patch.cronJobsSortBy) ||
-                        Boolean(patch.cronJobsSortDir);
-                      if (shouldReload) {
-                        await loadCronJobsPage(state, { append: false });
-                      }
-                    },
-                    onJobsFiltersReset: async () => {
-                      updateCronJobsFilter(state, {
-                        cronJobsQuery: "",
-                        cronJobsEnabledFilter: "all",
-                        cronJobsScheduleKindFilter: "all",
-                        cronJobsLastStatusFilter: "all",
-                        cronJobsSortBy: "nextRunAtMs",
-                        cronJobsSortDir: "asc",
-                      });
-                      await loadCronJobsPage(state, { append: false });
-                    },
-                    onLoadMoreRuns: () => loadMoreCronRuns(state),
-                    onRunsFiltersChange: async (patch) => {
-                      updateCronRunsFilter(state, patch);
-                      if (state.cronRunsScope === "all") {
-                        await loadCronRuns(state, null);
-                        return;
-                      }
-                      await loadCronRuns(state, state.cronRunsJobId);
-                    },
-                    onNavigateToChat: (sessionKey) => {
-                      switchChatSession(state, sessionKey);
-                      state.setTab("chat" as import("./navigation.ts").Tab);
-                    },
-                  },
-                },
                 agentFiles: {
                   list: state.agentFilesList,
                   loading: state.agentFilesLoading,
@@ -2112,27 +2139,14 @@ export function renderApp(state: AppViewState) {
                   }
                   state.agentsSelectedId = agentId;
                   resetAgentSelectionPanelState();
-                  if (state.agentsPanel === "cron") {
-                    primeCronFormForAgent(agentId);
-                  }
                   void loadAgentIdentity(state, agentId);
                   loadAgentPanelDataForSelectedAgent(agentId);
                 },
                 onSelectPanel: (panel) => {
                   state.agentsPanel = panel;
-                  if (
-                    (panel === "files" || panel === "automations") &&
-                    resolvedAgentId &&
-                    state.agentFilesList?.agentId !== resolvedAgentId
-                  ) {
+                  if (panel === "files" && resolvedAgentId && state.agentFilesList?.agentId !== resolvedAgentId) {
                     resetAgentFilesState();
                     void loadAgentFiles(state, resolvedAgentId);
-                  }
-                  if (panel === "automations" && resolvedAgentId) {
-                    void (async () => {
-                      await loadAgentFileContent(state, resolvedAgentId, "AUTOMATIONS.md");
-                      await loadAgentFileContent(state, resolvedAgentId, "HEARTBEAT.md");
-                    })();
                   }
                   if (panel === "skills" && resolvedAgentId) {
                     void loadAgentSkills(state, resolvedAgentId);
@@ -2189,23 +2203,6 @@ export function renderApp(state: AppViewState) {
                   void (async () => {
                     const content =
                       state.agentFileDrafts[name] ?? state.agentFileContents[name] ?? "";
-                    if (name !== "AUTOMATIONS.md") {
-                      await saveAgentFile(state, resolvedAgentId, name, content);
-                      return;
-                    }
-                    const heartbeatBase =
-                      state.agentFileDrafts["HEARTBEAT.md"] ??
-                      state.agentFileContents["HEARTBEAT.md"] ??
-                      "";
-                    const syncedHeartbeat = syncHeartbeatTasksFromAutomations(
-                      heartbeatBase,
-                      content,
-                    );
-                    state.agentFileDrafts = {
-                      ...state.agentFileDrafts,
-                      "HEARTBEAT.md": syncedHeartbeat,
-                    };
-                    await saveAgentFile(state, resolvedAgentId, "HEARTBEAT.md", syncedHeartbeat);
                     await saveAgentFile(state, resolvedAgentId, name, content);
                   })();
                 },
@@ -2245,14 +2242,6 @@ export function renderApp(state: AppViewState) {
                 onConfigReload: () => loadConfig(state),
                 onConfigSave: () => saveAgentsConfig(state),
                 onChannelsRefresh: () => loadChannels(state, false),
-                onCronRefresh: () => state.loadCron(),
-                onCronRunNow: (jobId) => {
-                  const job = state.cronJobs.find((entry) => entry.id === jobId);
-                  if (!job) {
-                    return;
-                  }
-                  void runCronJob(state, job, "force");
-                },
                 onSkillsFilterChange: (next) => (state.skillsFilter = next),
                 onSkillsRefresh: () => {
                   if (resolvedAgentId) {

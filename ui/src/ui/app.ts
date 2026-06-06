@@ -274,10 +274,6 @@ export class OpenClawApp extends LitElement {
   @state() appearanceSearchQuery = "";
   @state() appearanceActiveSection: string | null = null;
   @state() appearanceActiveSubsection: string | null = null;
-  @state() automationFormMode: "form" | "raw" = "form";
-  @state() automationSearchQuery = "";
-  @state() automationActiveSection: string | null = null;
-  @state() automationActiveSubsection: string | null = null;
   @state() infrastructureFormMode: "form" | "raw" = "form";
   @state() infrastructureSearchQuery = "";
   @state() infrastructureActiveSection: string | null = null;
@@ -317,11 +313,9 @@ export class OpenClawApp extends LitElement {
   @state() toolsEffectiveResult: ToolsEffectiveResult | null = null;
   @state() agentsPanel:
     | "files"
-    | "automations"
     | "tools"
     | "skills"
-    | "channels"
-    | "cron" = "files";
+    | "channels" = "files";
   @state() agentFilesLoading = false;
   @state() agentFilesError: string | null = null;
   @state() agentFilesList: AgentsFilesListResult | null = null;

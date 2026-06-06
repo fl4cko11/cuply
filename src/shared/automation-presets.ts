@@ -1,0 +1,152 @@
+import type { CronJob, CronJobCreate } from "../cron/types.js";
+
+export type AutomationPresetKey =
+  | "daily-news-summary"
+  | "message-summary"
+  | "calendar-assistant";
+
+export type AutomationPreset = {
+  key: AutomationPresetKey;
+  title: string;
+  category: string;
+  badge: string;
+  description: string;
+  tags: string[];
+  defaultCronExpr: string;
+  defaultTimezone?: string;
+  jobDescription: string;
+  prompt: string;
+};
+
+export const AUTOMATION_PRESETS: AutomationPreset[] = [
+  {
+    key: "daily-news-summary",
+    title: "Daily News Summary",
+    category: "Research",
+    badge: "Runs daily",
+    description:
+      "A personalized daily briefing from selected sources, topics, and industries summarized by your agent.",
+    tags: ["research", "monitoring", "briefing", "sources"],
+    defaultCronExpr: "0 8 * * *",
+    jobDescription: "OpenClaw automation preset: daily-news-summary",
+    prompt: [
+      "Run the Daily News Summary automation.",
+      "Produce a concise daily briefing that still works when some search tooling is unavailable.",
+      "On first activation, ask whether the user wants a general briefing or a topic-focused briefing, then save that preference for future runs.",
+      "Prefer reliable recent sources, remove duplicates by topic, keep only the most relevant stories, and summarize each chosen story in one or two lines.",
+      'Organize the result as "Top stories", "Key insights", "Opportunities", "Risks", and "Watch next".',
+      "Keep it concise, use bullets instead of tables, avoid filler, and cite source names and links when practical.",
+    ].join(" "),
+  },
+  {
+    key: "message-summary",
+    title: "Message Summary",
+    category: "Communication",
+    badge: "Connected",
+    description:
+      "Summarize what matters from Gmail, Telegram, and other channels without reading every thread.",
+    tags: ["Gmail", "Telegram", "inbox", "chat"],
+    defaultCronExpr: "0 18 * * *",
+    jobDescription: "OpenClaw automation preset: message-summary",
+    prompt: [
+      "Run the Message Summary automation.",
+      "Produce a compact digest of recent inbound communications without sending replies automatically.",
+      "If no inbox or readable message source is available, say so clearly instead of fabricating a digest.",
+      "Group related messages into threads, remove low-signal duplicates, and classify them into urgent, important, waiting on others, and low-priority.",
+      "For urgent or important threads, extract who it is from, what changed, what action is needed, and any deadline or commitment.",
+      'Organize the result as "Urgent messages", "Important follow-ups", "Waiting on others", and "Low-priority updates".',
+      "Keep it concise, preserve names and dates accurately, prefer action-oriented summaries, and include an obvious next step when one exists.",
+    ].join(" "),
+  },
+  {
+    key: "calendar-assistant",
+    title: "Calendar Assistant",
+    category: "Planning",
+    badge: "Ready",
+    description:
+      "Prep notes for every meeting, draft replies, and keep your calendar tidy automatically.",
+    tags: ["calendar", "meetings", "agenda", "prep"],
+    defaultCronExpr: "0 7 * * *",
+    jobDescription: "OpenClaw automation preset: calendar-assistant",
+    prompt: [
+      "Run the Calendar Assistant automation.",
+      "Review upcoming events and deadlines, detect conflicts, and prepare concise recommendations without making external changes.",
+      "If no calendar or reminder source is accessible, state that clearly instead of inventing a report.",
+      "Review the next 24 hours by default, extend to 48 hours when the day is crowded, and flag overlaps, back-to-back meetings, missing prep buffers, overloaded periods, and deadlines with no visible work block before them.",
+      'Organize the result as "Upcoming priorities", "Potential conflicts", "Suggested actions", and "Reminder recommendations".',
+      "Keep it concise, use bullets, include exact times when available, distinguish confirmed events from inferred risks, and never modify calendars without explicit approval.",
+    ].join(" "),
+  },
+];
+
+const PRESET_BY_KEY = new Map(AUTOMATION_PRESETS.map((preset) => [preset.key, preset] as const));
+const PRESET_BY_NAME = new Map(
+  AUTOMATION_PRESETS.map((preset) => [preset.title.trim().toLowerCase(), preset] as const),
+);
+
+export function getAutomationPreset(key: AutomationPresetKey): AutomationPreset {
+  const preset = PRESET_BY_KEY.get(key);
+  if (!preset) {
+    throw new Error(`Unknown automation preset: ${key}`);
+  }
+  return preset;
+}
+
+export function maybeGetAutomationPreset(key: string | null | undefined): AutomationPreset | null {
+  if (!key) {
+    return null;
+  }
+  return PRESET_BY_KEY.get(key as AutomationPresetKey) ?? null;
+}
+
+export function resolveAutomationPresetKeyFromCronJob(
+  job: Pick<CronJob, "name" | "description">,
+): AutomationPresetKey | null {
+  const normalizedName = job.name.trim().toLowerCase();
+  const matchByName = PRESET_BY_NAME.get(normalizedName);
+  if (matchByName) {
+    return matchByName.key;
+  }
+  const normalizedDescription = job.description?.trim().toLowerCase() ?? "";
+  for (const preset of AUTOMATION_PRESETS) {
+    if (normalizedDescription === preset.jobDescription.toLowerCase()) {
+      return preset.key;
+    }
+  }
+  return null;
+}
+
+export function buildAutomationCronJobCreate(
+  preset: AutomationPreset,
+  params: {
+    agentId: string;
+    enabled?: boolean;
+    cronExpr?: string;
+    timezone?: string;
+  },
+): CronJobCreate {
+  return {
+    name: preset.title,
+    description: preset.jobDescription,
+    agentId: params.agentId,
+    enabled: params.enabled ?? true,
+    deleteAfterRun: false,
+    schedule: {
+      kind: "cron",
+      expr: params.cronExpr?.trim() || preset.defaultCronExpr,
+      tz: params.timezone?.trim() || preset.defaultTimezone,
+    },
+    sessionTarget: "isolated",
+    wakeMode: "now",
+    payload: {
+      kind: "agentTurn",
+      message: preset.prompt,
+      lightContext: false,
+    },
+    delivery: {
+      mode: "announce",
+      channel: "last",
+      bestEffort: false,
+    },
+  };
+}

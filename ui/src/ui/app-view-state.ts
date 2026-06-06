@@ -170,10 +170,6 @@ export type AppViewState = {
   appearanceSearchQuery: string;
   appearanceActiveSection: string | null;
   appearanceActiveSubsection: string | null;
-  automationFormMode: "form" | "raw";
-  automationSearchQuery: string;
-  automationActiveSection: string | null;
-  automationActiveSubsection: string | null;
   infrastructureFormMode: "form" | "raw";
   infrastructureSearchQuery: string;
   infrastructureActiveSection: string | null;
@@ -209,7 +205,7 @@ export type AppViewState = {
   toolsEffectiveResultKey: string | null;
   toolsEffectiveError: string | null;
   toolsEffectiveResult: import("./types.js").ToolsEffectiveResult | null;
-  agentsPanel: "files" | "automations" | "tools" | "skills" | "channels" | "cron";
+  agentsPanel: "files" | "tools" | "skills" | "channels";
   agentFilesLoading: boolean;
   agentFilesError: string | null;
   agentFilesList: AgentsFilesListResult | null;

@@ -8,7 +8,6 @@ import { runCommandWithTimeout } from "../process/exec.js";
 import { isCronSessionKey, isSubagentSessionKey } from "../routing/session-key.js";
 import { normalizeOptionalLowercaseString, readStringValue } from "../shared/string-coerce.js";
 import { resolveUserPath } from "../utils.js";
-import { syncHeartbeatTasksFromAutomations } from "./automations-heartbeat.js";
 import { resolveWorkspaceTemplateDir } from "./workspace-templates.js";
 
 export function resolveDefaultAgentWorkspaceDir(
@@ -30,7 +29,6 @@ export const DEFAULT_TOOLS_FILENAME = "TOOLS.md";
 export const DEFAULT_IDENTITY_FILENAME = "IDENTITY.md";
 export const DEFAULT_USER_FILENAME = "USER.md";
 export const DEFAULT_HEARTBEAT_FILENAME = "HEARTBEAT.md";
-export const DEFAULT_AUTOMATIONS_FILENAME = "AUTOMATIONS.md";
 export const DEFAULT_BOOTSTRAP_FILENAME = "BOOTSTRAP.md";
 export const DEFAULT_MEMORY_FILENAME = "MEMORY.md";
 export const DEFAULT_MEMORY_ALT_FILENAME = "memory.md";
@@ -143,7 +141,6 @@ export type WorkspaceBootstrapFileName =
   | typeof DEFAULT_IDENTITY_FILENAME
   | typeof DEFAULT_USER_FILENAME
   | typeof DEFAULT_HEARTBEAT_FILENAME
-  | typeof DEFAULT_AUTOMATIONS_FILENAME
   | typeof DEFAULT_BOOTSTRAP_FILENAME
   | typeof DEFAULT_MEMORY_FILENAME
   | typeof DEFAULT_MEMORY_ALT_FILENAME;
@@ -181,7 +178,6 @@ const VALID_BOOTSTRAP_NAMES: ReadonlySet<string> = new Set([
   DEFAULT_IDENTITY_FILENAME,
   DEFAULT_USER_FILENAME,
   DEFAULT_HEARTBEAT_FILENAME,
-  DEFAULT_AUTOMATIONS_FILENAME,
   DEFAULT_BOOTSTRAP_FILENAME,
   DEFAULT_MEMORY_FILENAME,
   DEFAULT_MEMORY_ALT_FILENAME,
@@ -357,7 +353,6 @@ export async function ensureAgentWorkspace(params?: {
   identityPath?: string;
   userPath?: string;
   heartbeatPath?: string;
-  automationsPath?: string;
   bootstrapPath?: string;
   identityPathCreated?: boolean;
 }> {
@@ -375,7 +370,6 @@ export async function ensureAgentWorkspace(params?: {
   const identityPath = path.join(dir, DEFAULT_IDENTITY_FILENAME);
   const userPath = path.join(dir, DEFAULT_USER_FILENAME);
   const heartbeatPath = path.join(dir, DEFAULT_HEARTBEAT_FILENAME);
-  const automationsPath = path.join(dir, DEFAULT_AUTOMATIONS_FILENAME);
   const bootstrapPath = path.join(dir, DEFAULT_BOOTSTRAP_FILENAME);
   const statePath = resolveWorkspaceStatePath(dir);
 
@@ -387,7 +381,6 @@ export async function ensureAgentWorkspace(params?: {
       identityPath,
       userPath,
       heartbeatPath,
-      automationsPath,
     ];
     const userContentPaths = [
       path.join(dir, "memory"),
@@ -414,41 +407,12 @@ export async function ensureAgentWorkspace(params?: {
   const identityTemplate = await loadTemplate(DEFAULT_IDENTITY_FILENAME);
   const userTemplate = await loadTemplate(DEFAULT_USER_FILENAME);
   const heartbeatTemplate = await loadTemplate(DEFAULT_HEARTBEAT_FILENAME);
-  const automationsTemplate = await loadTemplate(DEFAULT_AUTOMATIONS_FILENAME);
-  const syncedHeartbeatTemplate = syncHeartbeatTasksFromAutomations(
-    heartbeatTemplate,
-    automationsTemplate,
-  );
   await writeFileIfMissing(agentsPath, agentsTemplate);
   await writeFileIfMissing(soulPath, soulTemplate);
   await writeFileIfMissing(toolsPath, toolsTemplate);
   const identityPathCreated = await writeFileIfMissing(identityPath, identityTemplate);
   await writeFileIfMissing(userPath, userTemplate);
-  const heartbeatPathCreated = await writeFileIfMissing(heartbeatPath, syncedHeartbeatTemplate);
-  await writeFileIfMissing(automationsPath, automationsTemplate);
-  if (!heartbeatPathCreated) {
-    try {
-      const [currentHeartbeat, currentAutomations] = await Promise.all([
-        fs.readFile(heartbeatPath, "utf-8"),
-        fs.readFile(automationsPath, "utf-8"),
-      ]);
-      const looksLikeUntouchedHeartbeatScaffold =
-        currentHeartbeat === heartbeatTemplate ||
-        (!currentHeartbeat.includes("tasks:") &&
-          HEARTBEAT_SCAFFOLD_MARKERS.every((marker) => currentHeartbeat.includes(marker)));
-      if (looksLikeUntouchedHeartbeatScaffold) {
-        const syncedHeartbeat = syncHeartbeatTasksFromAutomations(
-          currentHeartbeat,
-          currentAutomations,
-        );
-        if (syncedHeartbeat !== currentHeartbeat) {
-          await fs.writeFile(heartbeatPath, syncedHeartbeat, "utf-8");
-        }
-      }
-    } catch {
-      // Ignore migration failures here; workspace creation should still succeed.
-    }
-  }
+  await writeFileIfMissing(heartbeatPath, heartbeatTemplate);
 
   let state = await readWorkspaceSetupState(statePath);
   let stateDirty = false;
@@ -522,7 +486,6 @@ export async function ensureAgentWorkspace(params?: {
     identityPath,
     userPath,
     heartbeatPath,
-    automationsPath,
     bootstrapPath,
     identityPathCreated,
   };
@@ -580,10 +543,6 @@ export async function loadWorkspaceBootstrapFiles(dir: string): Promise<Workspac
       filePath: path.join(resolvedDir, DEFAULT_HEARTBEAT_FILENAME),
     },
     {
-      name: DEFAULT_AUTOMATIONS_FILENAME,
-      filePath: path.join(resolvedDir, DEFAULT_AUTOMATIONS_FILENAME),
-    },
-    {
       name: DEFAULT_BOOTSTRAP_FILENAME,
       filePath: path.join(resolvedDir, DEFAULT_BOOTSTRAP_FILENAME),
     },
@@ -620,7 +579,6 @@ const MINIMAL_BOOTSTRAP_ALLOWLIST = new Set([
   DEFAULT_SOUL_FILENAME,
   DEFAULT_IDENTITY_FILENAME,
   DEFAULT_USER_FILENAME,
-  DEFAULT_AUTOMATIONS_FILENAME,
 ]);
 
 export function filterBootstrapFilesForSession(

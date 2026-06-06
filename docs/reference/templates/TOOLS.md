@@ -9,7 +9,7 @@ read_when:
 
 Skills define _how_ tools work. This file is for _your_ specifics — the stuff that's unique to your setup.
 
-When an automation in `AUTOMATIONS.md` depends on local details, keep those details here instead of hardcoding them into the automation definition.
+When a recurring automation or cron job depends on local details, keep those details here instead of hardcoding them into the schedule itself.
 
 Examples:
 
@@ -52,7 +52,7 @@ Things like:
 
 Skills are shared. Your setup is yours. Keeping them apart means you can update skills without losing your notes, and share skills without leaking your infrastructure.
 
-`AUTOMATIONS.md` says _what_ should run. `TOOLS.md` stores the local facts that help those automations run correctly.
+Your automation schedules say _what_ should run. `TOOLS.md` stores the local facts that help those recurring jobs run correctly.
 
 ---
 

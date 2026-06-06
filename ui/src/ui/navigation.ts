@@ -5,7 +5,7 @@ import { normalizeLowercaseStringOrEmpty } from "./string-coerce.ts";
 export const TAB_GROUPS = [
   { label: "chat", tabs: ["chat"] },
   // Top-level shortcuts surfaced directly under Chat (no group header).
-  { label: "main", tabs: ["overview", "agents"] },
+  { label: "main", tabs: ["overview", "automation", "agents"] },
 ] as const;
 
 export type Tab =
@@ -53,7 +53,7 @@ const TAB_PATHS: Record<Tab, string> = {
 
 const PATH_ALIASES: Record<string, Tab> = {
   "/channels": "agents",
-  "/cron": "agents",
+  "/cron": "automation",
   "/skills": "agents",
   "/usage": "overview",
   "/instances": "overview",
@@ -177,7 +177,7 @@ export function iconForTab(tab: Tab): IconName {
     case "appearance":
       return "spark";
     case "automation":
-      return "terminal";
+      return "loader";
     case "infrastructure":
       return "globe";
     case "aiAgents":

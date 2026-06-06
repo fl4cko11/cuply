@@ -39,7 +39,7 @@ export type AgentsState = {
   sessionsResult?: SessionsListResult | null;
   chatModelOverrides?: Record<string, ChatModelOverride | null>;
   chatModelCatalog?: ModelCatalogEntry[];
-  agentsPanel?: "files" | "automations" | "tools" | "skills" | "channels" | "cron";
+  agentsPanel?: "files" | "tools" | "skills" | "channels";
 };
 
 export type AgentsConfigSaveState = AgentsState & ConfigState;

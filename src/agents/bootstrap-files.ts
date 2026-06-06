@@ -13,7 +13,6 @@ import {
   resolveBootstrapTotalMaxChars,
 } from "./pi-embedded-helpers.js";
 import {
-  DEFAULT_AUTOMATIONS_FILENAME,
   DEFAULT_HEARTBEAT_FILENAME,
   DEFAULT_TOOLS_FILENAME,
   filterBootstrapFilesForSession,
@@ -33,7 +32,6 @@ const seenBootstrapWarnings = new Set<string>();
 const bootstrapWarningOrder: string[] = [];
 const LIGHTWEIGHT_HEARTBEAT_FILE_NAMES = new Set([
   DEFAULT_HEARTBEAT_FILENAME,
-  DEFAULT_AUTOMATIONS_FILENAME,
   DEFAULT_TOOLS_FILENAME,
 ]);
 

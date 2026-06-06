@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import {
-  disableAutomationsForExhaustedCredits,
-  restoreAutomationsAfterBillingRecovery,
-} from "../../agents/automations-billing-state.js";
+  disableAutomationCronJobsForExhaustedCredits,
+  restoreAutomationCronJobsAfterBillingRecovery,
+} from "../../agents/cron-automation-state.js";
 import { loadConfig } from "../../config/config.js";
 import {
   resolveSessionFilePath,
@@ -388,11 +388,19 @@ export const usageHandlers: GatewayRequestHandlers = {
       const syncResults = await Promise.allSettled(
         agents.map(async (agent) => {
           if (shouldDisable) {
-            await disableAutomationsForExhaustedCredits(agent.workspace);
+            await disableAutomationCronJobsForExhaustedCredits({
+              workspaceDir: agent.workspace,
+              agentId: agent.id,
+              cronStorePath: config.cron?.store,
+            });
             return;
           }
           if (typeof snapshot.credits_available === "number" && snapshot.credits_available > 0) {
-            await restoreAutomationsAfterBillingRecovery(agent.workspace);
+            await restoreAutomationCronJobsAfterBillingRecovery({
+              workspaceDir: agent.workspace,
+              agentId: agent.id,
+              cronStorePath: config.cron?.store,
+            });
           }
         }),
       );

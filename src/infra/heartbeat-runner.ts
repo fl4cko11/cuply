@@ -6,9 +6,9 @@ import {
   resolveSendableOutboundReplyParts,
 } from "openclaw/plugin-sdk/reply-payload";
 import {
-  disableAutomationsForExhaustedCredits,
-  restoreAutomationsAfterBillingRecovery,
-} from "../agents/automations-billing-state.js";
+  disableAutomationCronJobsForExhaustedCredits,
+  restoreAutomationCronJobsAfterBillingRecovery,
+} from "../agents/cron-automation-state.js";
 import {
   resolveAgentConfig,
   resolveAgentWorkspaceDir,
@@ -746,13 +746,21 @@ export async function runHeartbeatOnce(opts: {
       sessionKey: opts.sessionKey,
       source: "heartbeat-preflight",
     });
-    await restoreAutomationsAfterBillingRecovery(workspaceDir);
+    await restoreAutomationCronJobsAfterBillingRecovery({
+      workspaceDir,
+      agentId,
+      cronStorePath: cfg.cron?.store,
+    });
   } catch (err) {
     if (!isUsageCreditsExhaustedError(err)) {
       throw err;
     }
     try {
-      await disableAutomationsForExhaustedCredits(workspaceDir);
+      await disableAutomationCronJobsForExhaustedCredits({
+        workspaceDir,
+        agentId,
+        cronStorePath: cfg.cron?.store,
+      });
     } catch (disableErr) {
       log.warn("heartbeat: failed to disable automations after credits were exhausted", {
         agentId,
@@ -1281,7 +1289,11 @@ export async function runHeartbeatOnce(opts: {
   } catch (err) {
     if (isUsageCreditsExhaustedError(err)) {
       try {
-        await disableAutomationsForExhaustedCredits(workspaceDir);
+        await disableAutomationCronJobsForExhaustedCredits({
+          workspaceDir,
+          agentId,
+          cronStorePath: cfg.cron?.store,
+        });
       } catch (disableErr) {
         log.warn("heartbeat: failed to disable automations after credits were exhausted", {
           agentId,

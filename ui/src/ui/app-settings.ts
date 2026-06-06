@@ -83,7 +83,7 @@ type SettingsHost = {
   basePath: string;
   agentsList?: AgentsListResult | null;
   agentsSelectedId?: string | null;
-  agentsPanel?: "files" | "automations" | "tools" | "skills" | "channels" | "cron";
+  agentsPanel?: "files" | "tools" | "skills" | "channels";
   pendingGatewayUrl?: string | null;
   systemThemeCleanup?: (() => void) | null;
   pendingGatewayToken?: string | null;
@@ -253,7 +253,6 @@ function applyLegacyAgentPanelRoute(host: SettingsHost, pathname: string) {
     return;
   }
   if (normalized === "/cron") {
-    host.agentsPanel = "cron";
     return;
   }
   if (normalized === "/skills") {
@@ -315,21 +314,11 @@ async function refreshAgentsTab(host: SettingsHost, app: SettingsAppHost) {
     case "files":
       void loadAgentFiles(app, agentId);
       return;
-    case "automations":
-      void (async () => {
-        await loadAgentFiles(app, agentId);
-        await loadAgentFileContent(app, agentId, "AUTOMATIONS.md");
-        await loadAgentFileContent(app, agentId, "HEARTBEAT.md");
-      })();
-      return;
     case "skills":
       void loadAgentSkills(app, agentId);
       return;
     case "channels":
       void Promise.all([loadChannels(app, false), loadConfigSchema(app), loadConfig(app)]);
-      return;
-    case "cron":
-      void loadCron(host);
       return;
   }
 }
@@ -340,11 +329,13 @@ export async function refreshActiveTab(host: SettingsHost) {
     case "config":
     case "communications":
     case "appearance":
-    case "automation":
     case "infrastructure":
     case "aiAgents":
       await loadConfigSchema(app);
       await loadConfig(app);
+      return;
+    case "automation":
+      await Promise.all([loadAgents(app), loadCron(host)]);
       return;
     case "overview":
       await loadOverview(host);
@@ -541,8 +532,7 @@ function applyTabSelection(
     host.agentsPanel = "channels";
     next = "agents";
   } else if (next === "cron") {
-    host.agentsPanel = "cron";
-    next = "agents";
+    next = "automation";
   } else if (next === "skills") {
     host.agentsPanel = "skills";
     next = "agents";

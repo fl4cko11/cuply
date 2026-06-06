@@ -180,7 +180,6 @@ COPY --from=runtime-assets --chown=node:node /app/docs ./docs
 COPY --from=runtime-assets --chown=node:node /app/qa ./qa
 RUN mkdir -p /app/docs/reference/templates
 COPY --chown=node:node docs/reference/templates/AGENTS.md ./docs/reference/templates/AGENTS.md
-COPY --chown=node:node docs/reference/templates/AUTOMATIONS.md ./docs/reference/templates/AUTOMATIONS.md
 COPY --chown=node:node docs/reference/templates/BOOT.md ./docs/reference/templates/BOOT.md
 COPY --chown=node:node docs/reference/templates/BOOTSTRAP.md ./docs/reference/templates/BOOTSTRAP.md
 COPY --chown=node:node docs/reference/templates/HEARTBEAT.md ./docs/reference/templates/HEARTBEAT.md

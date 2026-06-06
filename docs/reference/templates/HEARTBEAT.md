@@ -12,11 +12,10 @@ read_when:
 
 # Add tasks below when you want the agent to check something periodically.
 
-# If you use AUTOMATIONS.md, list the recurring checks here that should trigger
-# or review those automations during heartbeat runs.
+# Add only lightweight recurring checks here that should happen during heartbeat runs.
 #
 # Example:
-# - Review enabled automations from AUTOMATIONS.md
-# - Run daily-news-summary when due
-# - Check calendar-assistant windows for upcoming events
+# - Check whether any urgent inbox items need a reply
+# - Review tomorrow's calendar for conflicts
+# - Confirm the daily briefing already ran
 ```

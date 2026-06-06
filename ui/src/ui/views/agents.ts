@@ -1,15 +1,11 @@
 import { html, nothing } from "lit";
 import { t } from "../../i18n/index.ts";
-import { parseAutomationsMarkdown } from "../automations-markdown.ts";
 import { icons } from "../icons.ts";
 import type {
   AgentIdentityResult,
   AgentsFilesListResult,
   AgentsListResult,
   ChannelsStatusSnapshot,
-  CronJob,
-  CronRunLogEntry,
-  CronStatus,
   GatewayAgentRow,
   ModelCatalogEntry,
   SkillStatusReport,
@@ -18,14 +14,11 @@ import type {
 } from "../types.ts";
 import {
   renderAgentFiles,
-  renderAgentAutomations,
   renderAgentChannels,
-  renderAgentCron,
 } from "./agents-panels-status-files.ts";
 export type { AgentsPanel } from "./agents.types.ts";
 import { renderAgentTools, renderAgentSkills } from "./agents-panels-tools-skills.ts";
 import type { ChannelsProps } from "./channels.types.ts";
-import type { CronProps } from "./cron.ts";
 import {
   agentAvatarHue,
   buildAgentContext,
@@ -48,15 +41,6 @@ export type ChannelsState = {
   error: string | null;
   lastSuccess: number | null;
   ui: ChannelsProps;
-};
-
-export type CronState = {
-  status: CronStatus | null;
-  jobs: CronJob[];
-  loading: boolean;
-  error: string | null;
-  runs: CronRunLogEntry[];
-  ui: CronProps;
 };
 
 export type AgentFilesState = {
@@ -109,7 +93,6 @@ export type AgentsProps = {
   activePanel: AgentsPanel;
   config: ConfigState;
   channels: ChannelsState;
-  cron: CronState;
   agentFiles: AgentFilesState;
   agentIdentityLoading: boolean;
   agentIdentityError: string | null;
@@ -135,8 +118,6 @@ export type AgentsProps = {
   onModelChange: (agentId: string, modelId: string | null) => void;
   onModelFallbacksChange: (agentId: string, fallbacks: string[]) => void;
   onChannelsRefresh: () => void;
-  onCronRefresh: () => void;
-  onCronRunNow: (jobId: string) => void;
   onSkillsFilterChange: (next: string) => void;
   onSkillsRefresh: () => void;
   onAgentSkillToggle: (agentId: string, skillName: string, enabled: boolean) => void;
@@ -197,22 +178,10 @@ export function renderAgents(props: AgentsProps) {
   const channelEntryCount = props.channels.snapshot
     ? Object.keys(props.channels.snapshot.channelAccounts ?? {}).length
     : null;
-  const cronJobCount = props.cron.jobs.filter((j) => j.agentId === selectedAgent.id).length;
-  const automationsContent =
-    props.agentFiles.list?.agentId === selectedAgent.id
-      ? (props.agentFiles.drafts["AUTOMATIONS.md"] ??
-        props.agentFiles.contents["AUTOMATIONS.md"] ??
-        "")
-      : "";
-  const automationsCount = automationsContent
-    ? parseAutomationsMarkdown(automationsContent).definitions.length
-    : null;
   const tabCounts: Record<string, number | null> = {
     files: props.agentFiles.list?.files?.length ?? null,
-    automations: automationsCount,
     skills: selectedSkillCount,
     channels: channelEntryCount,
-    cron: cronJobCount || null,
   };
 
   return html`
@@ -241,24 +210,6 @@ export function renderAgents(props: AgentsProps) {
                     onFileDraftChange: props.onFileDraftChange,
                     onFileReset: props.onFileReset,
                     onFileSave: props.onFileSave,
-                  })
-                : nothing}
-              ${props.activePanel === "automations"
-                ? renderAgentAutomations({
-                    agentId: selectedAgent.id,
-                    automationLocked: props.automationLocked,
-                    agentFilesList: props.agentFiles.list,
-                    agentFilesLoading: props.agentFiles.loading,
-                    agentFilesError: props.agentFiles.error,
-                    agentFileContents: props.agentFiles.contents,
-                    agentFileDrafts: props.agentFiles.drafts,
-                    agentFileSaving: props.agentFiles.saving,
-                    onLoadFiles: props.onLoadFiles,
-                    onSelectFile: props.onSelectFile,
-                    onFileDraftChange: props.onFileDraftChange,
-                    onFileReset: props.onFileReset,
-                    onFileSave: props.onFileSave,
-                    onSelectPanel: props.onSelectPanel,
                   })
                 : nothing}
               ${props.activePanel === "tools"
@@ -322,13 +273,6 @@ export function renderAgents(props: AgentsProps) {
                     channelsProps: props.channels.ui,
                   })
                 : nothing}
-              ${props.activePanel === "cron"
-                ? renderAgentCron({
-                    agentId: selectedAgent.id,
-                    cronProps: props.cron.ui,
-                    runs: props.cron.runs,
-                  })
-                : nothing}
             `}
       </section>
     </div>
@@ -342,11 +286,9 @@ function renderAgentTabs(
 ) {
   const tabs: Array<{ id: AgentsPanel; label: string }> = [
     { id: "files", label: "Files" },
-    { id: "automations", label: "Automations" },
     { id: "tools", label: "Tools" },
     { id: "skills", label: "Skills" },
     { id: "channels", label: "Channels" },
-    { id: "cron", label: "Cron Jobs" },
   ];
   return html`
     <div class="agent-tabs">

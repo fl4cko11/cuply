@@ -47,9 +47,8 @@ const CONTEXT_FILE_ORDER = new Map<string, number>([
   ["identity.md", 30],
   ["user.md", 40],
   ["tools.md", 50],
-  ["automations.md", 60],
-  ["bootstrap.md", 70],
-  ["memory.md", 80],
+  ["bootstrap.md", 60],
+  ["memory.md", 70],
 ]);
 
 const DYNAMIC_CONTEXT_FILE_BASENAMES = new Set(["heartbeat.md"]);

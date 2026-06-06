@@ -9,7 +9,6 @@ import { mergeIdentityMarkdownContent } from "../../agents/identity-file.js";
 import { resolveAgentIdentity } from "../../agents/identity.js";
 import {
   DEFAULT_AGENTS_FILENAME,
-  DEFAULT_AUTOMATIONS_FILENAME,
   DEFAULT_BOOTSTRAP_FILENAME,
   DEFAULT_HEARTBEAT_FILENAME,
   DEFAULT_IDENTITY_FILENAME,
@@ -21,7 +20,6 @@ import {
   ensureAgentWorkspace,
   isWorkspaceSetupCompleted,
 } from "../../agents/workspace.js";
-import { syncHeartbeatTasksFromAutomations } from "../../agents/automations-heartbeat.js";
 import {
   applyAgentConfig,
   findAgentEntryIndex,
@@ -64,7 +62,6 @@ const BOOTSTRAP_FILE_NAMES = [
   DEFAULT_IDENTITY_FILENAME,
   DEFAULT_USER_FILENAME,
   DEFAULT_HEARTBEAT_FILENAME,
-  DEFAULT_AUTOMATIONS_FILENAME,
   DEFAULT_BOOTSTRAP_FILENAME,
 ] as const;
 const BOOTSTRAP_FILE_NAMES_POST_ONBOARDING = BOOTSTRAP_FILE_NAMES.filter(
@@ -753,32 +750,6 @@ export const agentsHandlers: GatewayRequestHandlers = {
     await fs.mkdir(workspaceDir, { recursive: true });
     const filePath = path.join(workspaceDir, name);
     let content = params.content;
-    if (name === DEFAULT_AUTOMATIONS_FILENAME) {
-      let heartbeatBase = "";
-      try {
-        heartbeatBase = await fs.readFile(path.join(workspaceDir, DEFAULT_HEARTBEAT_FILENAME), "utf-8");
-      } catch (err) {
-        const anyErr = err as { code?: string };
-        if (anyErr.code !== "ENOENT") {
-          throw err;
-        }
-      }
-      const syncedHeartbeat = syncHeartbeatTasksFromAutomations(heartbeatBase, content);
-      try {
-        await agentsHandlerDeps.writeFileWithinRoot({
-          rootDir: workspaceDir,
-          relativePath: DEFAULT_HEARTBEAT_FILENAME,
-          data: syncedHeartbeat,
-          encoding: "utf8",
-        });
-      } catch (err) {
-        if (!(err instanceof SafeOpenError)) {
-          throw err;
-        }
-        respondWorkspaceFileUnsafe(respond, DEFAULT_HEARTBEAT_FILENAME);
-        return;
-      }
-    }
     try {
       await agentsHandlerDeps.writeFileWithinRoot({
         rootDir: workspaceDir,
