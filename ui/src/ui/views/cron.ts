@@ -74,6 +74,7 @@ export type CronProps = {
   onRemove: (job: CronJob) => void;
   /** Open the simplified creation wizard. */
   onQuickCreate?: () => void;
+  onOpenPresets?: () => void;
   onLoadRuns: (jobId: string) => void;
   onLoadMoreJobs: () => void;
   onJobsFiltersChange: (patch: {
@@ -96,6 +97,9 @@ export type CronProps = {
   }) => void | Promise<void>;
   onNavigateToChat?: (sessionKey: string) => void;
 };
+
+export const CRON_JOBS_OVERLAY_TOGGLE_ID = "cron-jobs-overlay-toggle";
+export const CRON_FORM_OVERLAY_TOGGLE_ID = "cron-form-overlay-toggle";
 
 function getRunStatusOptions(): Array<{ value: CronRunsStatusValue; label: string }> {
   return [
@@ -358,8 +362,8 @@ export function renderCron(props: CronProps) {
   const embeddedMode = Boolean(props.forcedAgentId);
   const isAgentTurn = props.form.payloadKind === "agentTurn";
   const isCronSchedule = props.form.scheduleKind === "cron";
-  const jobsOverlayToggleId = "cron-jobs-overlay-toggle";
-  const formOverlayToggleId = "cron-form-overlay-toggle";
+  const jobsOverlayToggleId = CRON_JOBS_OVERLAY_TOGGLE_ID;
+  const formOverlayToggleId = CRON_FORM_OVERLAY_TOGGLE_ID;
   const channelOptions = buildChannelOptions(props);
   const selectedJob =
     props.runsJobId == null ? undefined : props.jobs.find((job) => job.id === props.runsJobId);
@@ -435,29 +439,38 @@ export function renderCron(props: CronProps) {
       <div class="cron-summary-strip__actions">
         ${embeddedMode
           ? html`
-              <button
-                class="btn"
-                @click=${() => {
-                  const input = document.getElementById(jobsOverlayToggleId) as HTMLInputElement | null;
-                  if (input) {
-                    input.checked = true;
-                  }
-                }}
-              >
-                Cron Jobs
-              </button>
-              <button
-                class="btn btn--primary"
-                @click=${() => {
-                  props.onCancelEdit();
-                  const input = document.getElementById(formOverlayToggleId) as HTMLInputElement | null;
-                  if (input) {
-                    input.checked = true;
-                  }
-                }}
-              >
-                + New
-              </button>
+              <div class="cron-summary-strip__button-group">
+                <button
+                  class="btn btn--sm"
+                  @click=${() => {
+                    const input = document.getElementById(jobsOverlayToggleId) as HTMLInputElement | null;
+                    if (input) {
+                      input.checked = true;
+                    }
+                  }}
+                >
+                  Cron Jobs
+                </button>
+                ${props.onOpenPresets
+                  ? html`
+                      <button class="btn btn--sm" @click=${props.onOpenPresets}>
+                        Presets
+                      </button>
+                    `
+                  : nothing}
+                <button
+                  class="btn btn--sm btn--primary"
+                  @click=${() => {
+                    props.onCancelEdit();
+                    const input = document.getElementById(formOverlayToggleId) as HTMLInputElement | null;
+                    if (input) {
+                      input.checked = true;
+                    }
+                  }}
+                >
+                  + New
+                </button>
+              </div>
             `
           : props.onQuickCreate
             ? html` <button class="btn btn--primary" @click=${props.onQuickCreate}>+ New</button> `
@@ -653,7 +666,7 @@ export function renderCron(props: CronProps) {
               })}
             </div>
           </div>
-          <div class="cron-run-filters">
+          <div class=${`cron-run-filters ${embeddedMode ? "cron-run-filters--embedded" : ""}`}>
             <div class="cron-run-filters__row cron-run-filters__row--primary">
               <label class="field">
                 <span>${t("cron.runs.scope")}</span>

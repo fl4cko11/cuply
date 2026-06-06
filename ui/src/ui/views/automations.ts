@@ -6,12 +6,17 @@ import {
 } from "../../../../src/shared/automation-presets.js";
 import { formatNextRun } from "../presenter.ts";
 import type { AgentsListResult, CronJob, CronRunLogEntry, CronStatus } from "../types.ts";
-import { renderCron, type CronProps } from "./cron.ts";
+import {
+  CRON_FORM_OVERLAY_TOGGLE_ID,
+  renderCron,
+  type CronProps,
+} from "./cron.ts";
 
 export type AutomationsProps = {
   basePath: string;
   loading: boolean;
   automationLocked: boolean;
+  automationView: "index" | "cron-jobs";
   agentsList: AgentsListResult | null;
   selectedAgentId: string | null;
   cronStatus: CronStatus | null;
@@ -19,16 +24,31 @@ export type AutomationsProps = {
   cronRuns: CronRunLogEntry[];
   cronProps: CronProps;
   onSelectAgent: (agentId: string) => void;
+  onOpenCronWorkspace: () => void;
+  onBackToIndex: () => void;
   onCreatePreset: (key: AutomationPresetKey) => void;
   onEditPreset: (job: CronJob) => void;
 };
 
+const PRESETS_OVERLAY_TOGGLE_ID = "automation-presets-overlay-toggle";
+
+function openOverlay(toggleId: string) {
+  const input = document.getElementById(toggleId) as HTMLInputElement | null;
+  if (input) {
+    input.checked = true;
+  }
+}
+
+function closeOverlay(toggleId: string) {
+  const input = document.getElementById(toggleId) as HTMLInputElement | null;
+  if (input) {
+    input.checked = false;
+  }
+}
+
 export function renderAutomations(props: AutomationsProps) {
   const agents = props.agentsList?.agents ?? [];
   const selectedAgentId = props.selectedAgentId ?? props.agentsList?.defaultId ?? agents[0]?.id ?? null;
-  const selectedAgent = selectedAgentId
-    ? agents.find((agent) => agent.id === selectedAgentId) ?? null
-    : null;
   const agentJobs = selectedAgentId
     ? props.cronJobs.filter((job) => job.agentId === selectedAgentId)
     : [];
@@ -42,14 +62,79 @@ export function renderAutomations(props: AutomationsProps) {
     }
   }
 
+  if (props.automationView === "index") {
+    return html`
+      <div class="automations-page">
+        <section class="ov-panel">
+          <div class="ov-panel__head">
+            <div class="ov-panel__heading">
+              <h3 class="ov-panel__title">Automation Library</h3>
+              <div class="ov-panel__sub">
+                Choose the automation system you want to manage. More sections can be added here
+                later.
+              </div>
+            </div>
+            <label class="field automations-page__agent-select">
+              <span>Agent</span>
+              <select
+                .value=${selectedAgentId ?? ""}
+                ?disabled=${agents.length <= 1}
+                @change=${(event: Event) => {
+                  const next = (event.target as HTMLSelectElement).value;
+                  if (next) {
+                    props.onSelectAgent(next);
+                  }
+                }}
+              >
+                ${agents.map(
+                  (agent) => html`<option value=${agent.id}>${agent.name || agent.id}</option>`,
+                )}
+              </select>
+            </label>
+          </div>
+
+          ${props.automationLocked
+            ? html`
+                <div class="callout warn" style="margin: 0 0 18px 0;">
+                  Automations are paused until this account has credits again.
+                </div>
+              `
+            : nothing}
+
+          <div class="automation-system-grid">
+            <button class="automation-system-card" @click=${props.onOpenCronWorkspace}>
+              <div class="automation-system-card__top">
+                <span class="automation-system-card__eyebrow">Available now</span>
+                <span class="ov-status-pill ov-status-pill--off">1 system</span>
+              </div>
+              <h4 class="automation-system-card__title">Cron Jobs</h4>
+              <p class="automation-system-card__description">
+                Scheduled runs, preset automations, and delivery history for the selected agent.
+              </p>
+              <div class="automation-system-card__meta">
+                <span>${agentJobs.length} jobs</span>
+                <span>${agentRuns.length} recent runs</span>
+              </div>
+            </button>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
   return html`
     <div class="automations-page">
       <section class="ov-panel">
         <div class="ov-panel__head">
           <div class="ov-panel__heading">
-            <h3 class="ov-panel__title">Automations</h3>
+            <div class="automations-page__backline">
+              <button class="btn btn--sm" @click=${props.onBackToIndex}>Back</button>
+              <span class="automations-page__path">Automations / Cron Jobs</span>
+            </div>
+            <h3 class="ov-panel__title">Cron Jobs</h3>
             <div class="ov-panel__sub">
-              Manage your built-in recurring automations and the cron jobs that power them.
+              Manage schedules and run history for the selected agent. Presets are tucked into
+              their own panel so the main workspace stays clean.
             </div>
           </div>
           <label class="field automations-page__agent-select">
@@ -78,10 +163,33 @@ export function renderAutomations(props: AutomationsProps) {
               </div>
             `
           : nothing}
+      </section>
 
-        ${!selectedAgent
-          ? html`<div class="ov-panel__empty muted">No agent selected yet.</div>`
-          : html`
+      ${selectedAgentId
+        ? html`
+            <input
+              id=${PRESETS_OVERLAY_TOGGLE_ID}
+              class="cron-overlay-toggle"
+              type="checkbox"
+              hidden
+            />
+            <label
+              for=${PRESETS_OVERLAY_TOGGLE_ID}
+              class="cron-overlay-backdrop cron-overlay-backdrop--presets"
+            ></label>
+            <section class="card automation-presets-overlay">
+              <div class="row automation-presets-overlay__head">
+                <div>
+                  <div class="card-title">Presets</div>
+                  <div class="card-sub">Create one of the built-in automations for this agent.</div>
+                </div>
+                <button
+                  class="btn btn--sm"
+                  @click=${() => closeOverlay(PRESETS_OVERLAY_TOGGLE_ID)}
+                >
+                  Close
+                </button>
+              </div>
               <div class="automation-preset-grid">
                 ${AUTOMATION_PRESETS.map((preset) => {
                   const job = presetJobs.get(preset.key) ?? null;
@@ -111,8 +219,15 @@ export function renderAutomations(props: AutomationsProps) {
                         <button
                           class="btn btn--sm primary"
                           ?disabled=${props.automationLocked}
-                          @click=${() =>
-                            job ? props.onEditPreset(job) : props.onCreatePreset(preset.key)}
+                          @click=${() => {
+                            if (job) {
+                              props.onEditPreset(job);
+                            } else {
+                              props.onCreatePreset(preset.key);
+                            }
+                            closeOverlay(PRESETS_OVERLAY_TOGGLE_ID);
+                            openOverlay(CRON_FORM_OVERLAY_TOGGLE_ID);
+                          }}
                         >
                           ${job ? "Manage schedule" : "Create schedule"}
                         </button>
@@ -121,16 +236,13 @@ export function renderAutomations(props: AutomationsProps) {
                   `;
                 })}
               </div>
-            `}
-      </section>
-
-      ${selectedAgentId
-        ? html`
+            </section>
             <div class="agent-panels">
               ${renderCron({
                 ...props.cronProps,
                 basePath: props.basePath,
                 forcedAgentId: selectedAgentId,
+                onOpenPresets: () => openOverlay(PRESETS_OVERLAY_TOGGLE_ID),
                 status: props.cronStatus,
                 jobs: agentJobs,
                 jobsTotal: agentJobs.length,

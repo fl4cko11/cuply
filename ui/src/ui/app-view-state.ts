@@ -315,6 +315,9 @@ export type AppViewState = {
   | "cronRunsSortDir"
   | "cronBusy"
 > &
+  {
+    automationView: "index" | "cron-jobs";
+  } &
   Pick<CronModelSuggestionsState, "cronModelSuggestions"> & {
     skillsLoading: boolean;
     skillsReport: SkillStatusReport | null;

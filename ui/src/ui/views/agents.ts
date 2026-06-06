@@ -21,7 +21,6 @@ import { renderAgentTools, renderAgentSkills } from "./agents-panels-tools-skill
 import type { ChannelsProps } from "./channels.types.ts";
 import {
   agentAvatarHue,
-  buildAgentContext,
   normalizeAgentLabel,
   resolveAgentEmoji,
   resolveModelLabel,
@@ -341,16 +340,11 @@ function renderAgentAvatar(
 function deriveAgentStatus(
   agentId: string,
   identity: AgentIdentityResult | null,
-  jobs: CronJob[],
   defaultId: string | null,
 ): { tone: "ok" | "warn" | "off"; label: string } {
-  // Backend doesn't expose a per-agent runtime state yet; use coarse cues:
-  // default agent → "Running"; agent with cron jobs → "Idle"; else "Idle".
+  // Backend doesn't expose a richer per-agent runtime state yet.
   if (defaultId && agentId === defaultId) {
     return { tone: "ok", label: "Running" };
-  }
-  if (jobs.some((j) => j.agentId === agentId)) {
-    return { tone: "warn", label: "Idle" };
   }
   if (identity) {
     return { tone: "off", label: "Idle" };
@@ -420,12 +414,11 @@ function renderAgentsList(
         ${agents.map((agent) => {
           const identity = props.agentIdentityById[agent.id] ?? null;
           const isDefault = defaultId === agent.id;
-          const status = deriveAgentStatus(agent.id, identity, props.cron.jobs, defaultId);
+          const status = deriveAgentStatus(agent.id, identity, defaultId);
           const modelLabel = resolveModelLabel(agent.model) || "—";
           const channelsCount = props.channels.snapshot
             ? Object.keys(props.channels.snapshot.channelAccounts ?? {}).length
             : null;
-          const cronCount = props.cron.jobs.filter((j) => j.agentId === agent.id).length;
           const lastActive = t("common.na");
           const desc = shortDescription(agent, identity, props.config.form);
           type AgentConfigEntry = { id?: string; tools?: { allow?: string[] } };
@@ -479,9 +472,6 @@ function renderAgentsList(
                     >${channelsCount == null ? "—" : channelsCount}</span
                   >
                 </span>
-                <span class="agent-card__meta">
-                  cron <span class="agent-card__meta-value">${cronCount || "—"}</span>
-                </span>
                 <span class="agent-card__last">${lastActive}</span>
               </div>
             </button>
@@ -509,7 +499,7 @@ function renderAgentDetailHeader(
 ) {
   const identity = props.agentIdentityById[agent.id] ?? null;
   const isDefault = defaultId === agent.id;
-  const status = deriveAgentStatus(agent.id, identity, props.cron.jobs, defaultId);
+  const status = deriveAgentStatus(agent.id, identity, defaultId);
   const modelLabel = resolveModelLabel(agent.model) || "—";
   const desc = shortDescription(agent, identity, props.config.form);
   // Pull a short list of tools from the agent's config entry when present.

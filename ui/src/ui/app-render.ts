@@ -1793,6 +1793,7 @@ export function renderApp(state: AppViewState) {
                 basePath: state.basePath,
                 loading: state.cronLoading || state.agentsLoading,
                 automationLocked: isBillingLocked,
+                automationView: state.automationView,
                 agentsList: state.agentsList,
                 selectedAgentId: state.agentsSelectedId,
                 cronStatus: state.cronStatus,
@@ -1903,6 +1904,14 @@ export function renderApp(state: AppViewState) {
                   state.agentsSelectedId = agentId;
                   primeCronFormForAgent(agentId);
                   void loadAgents(state);
+                  requestHostUpdate?.();
+                },
+                onOpenCronWorkspace: () => {
+                  state.automationView = "cron-jobs";
+                  requestHostUpdate?.();
+                },
+                onBackToIndex: () => {
+                  state.automationView = "index";
                   requestHostUpdate?.();
                 },
                 onCreatePreset: (presetKey) => {
@@ -2175,9 +2184,6 @@ export function renderApp(state: AppViewState) {
                     } else {
                       resetToolsEffectiveState(state);
                     }
-                  }
-                  if (panel === "cron" && resolvedAgentId) {
-                    primeCronFormForAgent(resolvedAgentId);
                   }
                   refreshAgentsPanelSupplementalData(panel);
                 },
