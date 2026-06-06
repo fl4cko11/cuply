@@ -625,7 +625,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                 </p>
                 <a
                   class="chs-empty-cta"
-                  href="https://www.lumeris.online"
+                  href="https://www.lumeris.online/credits.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   style="
@@ -643,7 +643,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                     box-shadow:0 16px 36px rgba(37, 97, 183, 0.28);
                   "
                 >
-                  Manage billing on lumeris.online
+                  Manage billing on Lumeris
                 </a>
                 <p class="chs-empty-sub" style="margin-top: 14px; max-width: 520px; text-align: center;">
                   ${props.disabledReason}

@@ -29,14 +29,9 @@ import {
 } from "../hooks/internal-hooks.js";
 import { loadInternalHooks } from "../hooks/loader.js";
 import { isTruthyEnvValue } from "../infra/env.js";
-import { scheduleGatewayUpdateCheck } from "../infra/update-startup.js";
 import { getGlobalHookRunner } from "../plugins/hook-runner-global.js";
 import type { loadOpenClawPlugins } from "../plugins/loader.js";
 import { type PluginServicesHandle, startPluginServices } from "../plugins/services.js";
-import {
-  GATEWAY_EVENT_UPDATE_AVAILABLE,
-  type GatewayUpdateAvailableEventPayload,
-} from "./events.js";
 import {
   scheduleRestartSentinelWake,
   shouldWakeFromRestartSentinel,
@@ -241,7 +236,6 @@ export async function startGatewaySidecars(params: {
 type GatewayPostAttachRuntimeDeps = {
   getGlobalHookRunner: typeof getGlobalHookRunner;
   logGatewayStartup: typeof logGatewayStartup;
-  scheduleGatewayUpdateCheck: typeof scheduleGatewayUpdateCheck;
   startGatewaySidecars: typeof startGatewaySidecars;
   startGatewayTailscaleExposure: typeof startGatewayTailscaleExposure;
 };
@@ -249,7 +243,6 @@ type GatewayPostAttachRuntimeDeps = {
 const defaultGatewayPostAttachRuntimeDeps: GatewayPostAttachRuntimeDeps = {
   getGlobalHookRunner,
   logGatewayStartup,
-  scheduleGatewayUpdateCheck,
   startGatewaySidecars,
   startGatewayTailscaleExposure,
 };
@@ -307,17 +300,7 @@ export async function startGatewayPostAttachRuntime(
     startupStartedAt: params.startupStartedAt,
   });
 
-  const stopGatewayUpdateCheck = params.minimalTestGateway
-    ? () => {}
-    : runtimeDeps.scheduleGatewayUpdateCheck({
-        cfg: params.cfgAtStart,
-        log: params.log,
-        isNixMode: params.isNixMode,
-        onUpdateAvailableChange: (updateAvailable) => {
-          const payload: GatewayUpdateAvailableEventPayload = { updateAvailable };
-          params.broadcast(GATEWAY_EVENT_UPDATE_AVAILABLE, payload, { dropIfSlow: true });
-        },
-      });
+  const stopGatewayUpdateCheck = () => {};
 
   const tailscaleCleanup = params.minimalTestGateway
     ? null

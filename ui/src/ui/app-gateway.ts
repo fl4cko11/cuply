@@ -1,8 +1,4 @@
 import {
-  GATEWAY_EVENT_UPDATE_AVAILABLE,
-  type GatewayUpdateAvailableEventPayload,
-} from "../../../src/gateway/events.js";
-import {
   CHAT_SESSIONS_ACTIVE_MINUTES,
   clearPendingQueueItemsForRun,
   flushChatQueueForEvent,
@@ -55,7 +51,6 @@ import type {
   PresenceEntry,
   HealthSummary,
   StatusSummary,
-  UpdateAvailable,
 } from "./types.ts";
 
 function isGenericBrowserFetchFailure(message: string): boolean {
@@ -95,7 +90,6 @@ type GatewayHost = {
   refreshSessionsAfterChat: Set<string>;
   execApprovalQueue: ExecApprovalRequest[];
   execApprovalError: string | null;
-  updateAvailable: UpdateAvailable | null;
 };
 
 type GatewayHostWithDeferredSessionMessageReload = GatewayHost & {
@@ -584,10 +578,6 @@ function handleGatewayEventUnsafe(host: GatewayHost, evt: GatewayEventFrame) {
     return;
   }
 
-  if (evt.event === GATEWAY_EVENT_UPDATE_AVAILABLE) {
-    const payload = evt.payload as GatewayUpdateAvailableEventPayload | undefined;
-    host.updateAvailable = payload?.updateAvailable ?? null;
-  }
 }
 
 export function applySnapshot(host: GatewayHost, hello: GatewayHelloOk) {
@@ -596,7 +586,6 @@ export function applySnapshot(host: GatewayHost, hello: GatewayHelloOk) {
         presence?: PresenceEntry[];
         health?: HealthSummary;
         sessionDefaults?: SessionDefaultsSnapshot;
-        updateAvailable?: UpdateAvailable;
       }
     | undefined;
   if (snapshot?.presence && Array.isArray(snapshot.presence)) {
@@ -609,5 +598,4 @@ export function applySnapshot(host: GatewayHost, hello: GatewayHelloOk) {
   if (snapshot?.sessionDefaults) {
     applySessionDefaults(host, snapshot.sessionDefaults);
   }
-  host.updateAvailable = snapshot?.updateAvailable ?? null;
 }
