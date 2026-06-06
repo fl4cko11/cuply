@@ -29,6 +29,8 @@ type GatewayBillingSnapshot = {
   last_request_at?: unknown;
 };
 
+const EMPTY_BILLING_RETRY_DELAY_MS = 500;
+
 function normalizeFiniteNumber(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) {
     return value;
@@ -87,9 +89,15 @@ async function requestGatewayBilling(state: BillingState): Promise<GatewayBillin
   return await state.client.request<GatewayBillingSnapshot>("usage.billing", {});
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
 export async function loadBillingStatus(
   state: BillingState,
-  opts?: { background?: boolean },
+  opts?: { background?: boolean; retryOnEmpty?: boolean },
 ): Promise<void> {
   if (!opts?.background) {
     state.billingLoading = true;
@@ -97,7 +105,11 @@ export async function loadBillingStatus(
   state.billingError = null;
 
   try {
-    const gatewaySnapshot = await requestGatewayBilling(state);
+    let gatewaySnapshot = await requestGatewayBilling(state);
+    if (!hasGatewayBillingData(gatewaySnapshot) && opts?.retryOnEmpty !== false) {
+      await sleep(EMPTY_BILLING_RETRY_DELAY_MS);
+      gatewaySnapshot = await requestGatewayBilling(state);
+    }
     if (!hasGatewayBillingData(gatewaySnapshot)) {
       state.billingBalance = null;
       state.billingCreditsUsedToday = null;
