@@ -43,7 +43,11 @@ import type {
   StatusSummary,
   ToolsCatalogResult,
 } from "./types.ts";
-import type { ChatAttachment, ChatQueueItem } from "./ui-types.ts";
+import type {
+  AutomationDailyNewsSourcesFormState,
+  ChatAttachment,
+  ChatQueueItem,
+} from "./ui-types.ts";
 import type { NostrProfileFormState } from "./views/channels.nostr-profile-form.ts";
 import type { SessionLogEntry } from "./views/usage.ts";
 
@@ -100,6 +104,7 @@ export type AppViewState = {
   billingCreditsUsedToday: number | null;
   billingLastRequestCredits: number | null;
   billingLastRequestAt: string | null;
+  automationDailyNewsSources: AutomationDailyNewsSourcesFormState;
   nodesLoading: boolean;
   nodes: Array<Record<string, unknown>>;
   chatNewMessagesBelow: boolean;

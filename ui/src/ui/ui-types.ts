@@ -17,6 +17,11 @@ export type ChatQueueItem = {
 
 export const CRON_CHANNEL_LAST = "last";
 
+export type AutomationDailyNewsSourcesFormState = {
+  searchAcrossWeb: boolean;
+  siteUrlsText: string;
+};
+
 export type CronFormState = {
   name: string;
   description: string;

@@ -357,6 +357,83 @@ function renderFieldLabel(text: string, required = false) {
   </span>`;
 }
 
+type FriendlyCronPreset = "daily" | "weekdays" | "weekly" | "custom";
+
+const FRIENDLY_WEEKDAY_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "1", label: "Monday" },
+  { value: "2", label: "Tuesday" },
+  { value: "3", label: "Wednesday" },
+  { value: "4", label: "Thursday" },
+  { value: "5", label: "Friday" },
+  { value: "6", label: "Saturday" },
+  { value: "0", label: "Sunday" },
+];
+
+function parseFivePartCron(expr: string) {
+  const parts = expr.trim().split(/\s+/);
+  if (parts.length !== 5) {
+    return null;
+  }
+  const [minute, hour, dayOfMonth, month, dayOfWeek] = parts;
+  if (!/^\d+$/.test(minute) || !/^\d+$/.test(hour)) {
+    return null;
+  }
+  return { minute, hour, dayOfMonth, month, dayOfWeek };
+}
+
+function inferFriendlyCronPreset(expr: string): FriendlyCronPreset {
+  const parsed = parseFivePartCron(expr);
+  if (!parsed) {
+    return "custom";
+  }
+  if (parsed.dayOfMonth !== "*" || parsed.month !== "*") {
+    return "custom";
+  }
+  if (parsed.dayOfWeek === "*") {
+    return "daily";
+  }
+  if (parsed.dayOfWeek === "1-5") {
+    return "weekdays";
+  }
+  if (FRIENDLY_WEEKDAY_OPTIONS.some((option) => option.value === parsed.dayOfWeek)) {
+    return "weekly";
+  }
+  return "custom";
+}
+
+function parseFriendlyCronTime(expr: string): string {
+  const parsed = parseFivePartCron(expr);
+  if (!parsed) {
+    return "08:00";
+  }
+  const hour = String(Math.max(0, Math.min(23, Number(parsed.hour)))).padStart(2, "0");
+  const minute = String(Math.max(0, Math.min(59, Number(parsed.minute)))).padStart(2, "0");
+  return `${hour}:${minute}`;
+}
+
+function parseFriendlyCronWeekday(expr: string): string {
+  const parsed = parseFivePartCron(expr);
+  if (!parsed) {
+    return "1";
+  }
+  return FRIENDLY_WEEKDAY_OPTIONS.some((option) => option.value === parsed.dayOfWeek)
+    ? parsed.dayOfWeek
+    : "1";
+}
+
+function buildFriendlyCronExpr(preset: FriendlyCronPreset, time: string, weekday: string): string {
+  const [rawHour = "08", rawMinute = "00"] = time.split(":");
+  const hour = String(Math.max(0, Math.min(23, Number(rawHour) || 0)));
+  const minute = String(Math.max(0, Math.min(59, Number(rawMinute) || 0)));
+  if (preset === "weekdays") {
+    return `${minute} ${hour} * * 1-5`;
+  }
+  if (preset === "weekly") {
+    return `${minute} ${hour} * * ${weekday || "1"}`;
+  }
+  return `${minute} ${hour} * * *`;
+}
+
 export function renderCron(props: CronProps) {
   const isEditing = Boolean(props.editingJobId);
   const embeddedMode = Boolean(props.forcedAgentId);
@@ -437,47 +514,9 @@ export function renderCron(props: CronProps) {
         </div>
       </div>
       <div class="cron-summary-strip__actions">
-        ${embeddedMode
-          ? html`
-              <div class="cron-summary-strip__button-group">
-                <button
-                  class="btn btn--sm"
-                  @click=${() => {
-                    const input = document.getElementById(jobsOverlayToggleId) as HTMLInputElement | null;
-                    if (input) {
-                      input.checked = true;
-                    }
-                  }}
-                >
-                  Cron Jobs
-                </button>
-                ${props.onOpenPresets
-                  ? html`
-                      <button class="btn btn--sm" @click=${props.onOpenPresets}>
-                        Presets
-                      </button>
-                    `
-                  : nothing}
-                <button
-                  class="btn btn--sm btn--primary"
-                  @click=${() => {
-                    props.onCancelEdit();
-                    const input = document.getElementById(formOverlayToggleId) as HTMLInputElement | null;
-                    if (input) {
-                      input.checked = true;
-                    }
-                  }}
-                >
-                  + New
-                </button>
-              </div>
-            `
-          : props.onQuickCreate
+        ${!embeddedMode && props.onQuickCreate
             ? html` <button class="btn btn--primary" @click=${props.onQuickCreate}>+ New</button> `
             : nothing}
-        ${!embeddedMode && props.onQuickCreate == null
-          ? nothing
-          : nothing}
         <button
           class=${props.loading ? "btn cron-refresh-btn--loading" : "btn"}
           ?disabled=${props.loading}
@@ -667,85 +706,167 @@ export function renderCron(props: CronProps) {
             </div>
           </div>
           <div class=${`cron-run-filters ${embeddedMode ? "cron-run-filters--embedded" : ""}`}>
-            <div class="cron-run-filters__row cron-run-filters__row--primary">
-              <label class="field">
-                <span>${t("cron.runs.scope")}</span>
-                <select
-                  .value=${props.runsScope}
-                  @change=${(e: Event) =>
-                    props.onRunsFiltersChange({
-                      cronRunsScope: (e.target as HTMLSelectElement).value as CronRunScope,
+            ${embeddedMode
+              ? html`
+                  <div class="cron-run-filters__row cron-run-filters__row--compact">
+                    <label class="field">
+                      <span>${t("cron.runs.scope")}</span>
+                      <select
+                        .value=${props.runsScope}
+                        @change=${(e: Event) =>
+                          props.onRunsFiltersChange({
+                            cronRunsScope: (e.target as HTMLSelectElement).value as CronRunScope,
+                          })}
+                      >
+                        <option value="all">${t("cron.runs.allJobs")}</option>
+                        <option value="job" ?disabled=${props.runsJobId == null}>
+                          ${t("cron.runs.selectedJob")}
+                        </option>
+                      </select>
+                    </label>
+                    <label class="field cron-run-filter-search">
+                      <span>${t("cron.runs.searchRuns")}</span>
+                      <input
+                        .value=${props.runsQuery}
+                        placeholder=${t("cron.runs.searchPlaceholder")}
+                        @input=${(e: Event) =>
+                          props.onRunsFiltersChange({
+                            cronRunsQuery: (e.target as HTMLInputElement).value,
+                          })}
+                      />
+                    </label>
+                    <label class="field">
+                      <span>${t("cron.jobs.sort")}</span>
+                      <select
+                        .value=${props.runsSortDir}
+                        @change=${(e: Event) =>
+                          props.onRunsFiltersChange({
+                            cronRunsSortDir: (e.target as HTMLSelectElement).value as CronSortDir,
+                          })}
+                      >
+                        <option value="desc">${t("cron.runs.newestFirst")}</option>
+                        <option value="asc">${t("cron.runs.oldestFirst")}</option>
+                      </select>
+                    </label>
+                    ${renderRunFilterDropdown({
+                      id: "status",
+                      title: t("cron.runs.status"),
+                      summary: statusSummary,
+                      options: runStatusOptions,
+                      selected: props.runsStatuses,
+                      onToggle: (value, checked) => {
+                        const next = toggleSelection(
+                          props.runsStatuses,
+                          value as CronRunsStatusValue,
+                          checked,
+                        );
+                        void props.onRunsFiltersChange({ cronRunsStatuses: next });
+                      },
+                      onClear: () => {
+                        void props.onRunsFiltersChange({ cronRunsStatuses: [] });
+                      },
                     })}
-                >
-                  <option value="all">${t("cron.runs.allJobs")}</option>
-                  <option value="job" ?disabled=${props.runsJobId == null}>
-                    ${t("cron.runs.selectedJob")}
-                  </option>
-                </select>
-              </label>
-              <label class="field cron-run-filter-search">
-                <span>${t("cron.runs.searchRuns")}</span>
-                <input
-                  .value=${props.runsQuery}
-                  placeholder=${t("cron.runs.searchPlaceholder")}
-                  @input=${(e: Event) =>
-                    props.onRunsFiltersChange({
-                      cronRunsQuery: (e.target as HTMLInputElement).value,
+                    ${renderRunFilterDropdown({
+                      id: "delivery",
+                      title: t("cron.runs.delivery"),
+                      summary: deliverySummary,
+                      options: runDeliveryOptions,
+                      selected: props.runsDeliveryStatuses,
+                      onToggle: (value, checked) => {
+                        const next = toggleSelection(
+                          props.runsDeliveryStatuses,
+                          value as CronDeliveryStatus,
+                          checked,
+                        );
+                        void props.onRunsFiltersChange({ cronRunsDeliveryStatuses: next });
+                      },
+                      onClear: () => {
+                        void props.onRunsFiltersChange({ cronRunsDeliveryStatuses: [] });
+                      },
                     })}
-                />
-              </label>
-              <label class="field">
-                <span>${t("cron.jobs.sort")}</span>
-                <select
-                  .value=${props.runsSortDir}
-                  @change=${(e: Event) =>
-                    props.onRunsFiltersChange({
-                      cronRunsSortDir: (e.target as HTMLSelectElement).value as CronSortDir,
+                  </div>
+                `
+              : html`
+                  <div class="cron-run-filters__row cron-run-filters__row--primary">
+                    <label class="field">
+                      <span>${t("cron.runs.scope")}</span>
+                      <select
+                        .value=${props.runsScope}
+                        @change=${(e: Event) =>
+                          props.onRunsFiltersChange({
+                            cronRunsScope: (e.target as HTMLSelectElement).value as CronRunScope,
+                          })}
+                      >
+                        <option value="all">${t("cron.runs.allJobs")}</option>
+                        <option value="job" ?disabled=${props.runsJobId == null}>
+                          ${t("cron.runs.selectedJob")}
+                        </option>
+                      </select>
+                    </label>
+                    <label class="field cron-run-filter-search">
+                      <span>${t("cron.runs.searchRuns")}</span>
+                      <input
+                        .value=${props.runsQuery}
+                        placeholder=${t("cron.runs.searchPlaceholder")}
+                        @input=${(e: Event) =>
+                          props.onRunsFiltersChange({
+                            cronRunsQuery: (e.target as HTMLInputElement).value,
+                          })}
+                      />
+                    </label>
+                    <label class="field">
+                      <span>${t("cron.jobs.sort")}</span>
+                      <select
+                        .value=${props.runsSortDir}
+                        @change=${(e: Event) =>
+                          props.onRunsFiltersChange({
+                            cronRunsSortDir: (e.target as HTMLSelectElement).value as CronSortDir,
+                          })}
+                      >
+                        <option value="desc">${t("cron.runs.newestFirst")}</option>
+                        <option value="asc">${t("cron.runs.oldestFirst")}</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="cron-run-filters__row cron-run-filters__row--secondary">
+                    ${renderRunFilterDropdown({
+                      id: "status",
+                      title: t("cron.runs.status"),
+                      summary: statusSummary,
+                      options: runStatusOptions,
+                      selected: props.runsStatuses,
+                      onToggle: (value, checked) => {
+                        const next = toggleSelection(
+                          props.runsStatuses,
+                          value as CronRunsStatusValue,
+                          checked,
+                        );
+                        void props.onRunsFiltersChange({ cronRunsStatuses: next });
+                      },
+                      onClear: () => {
+                        void props.onRunsFiltersChange({ cronRunsStatuses: [] });
+                      },
                     })}
-                >
-                  <option value="desc">${t("cron.runs.newestFirst")}</option>
-                  <option value="asc">${t("cron.runs.oldestFirst")}</option>
-                </select>
-              </label>
-            </div>
-            <div class="cron-run-filters__row cron-run-filters__row--secondary">
-              ${renderRunFilterDropdown({
-                id: "status",
-                title: t("cron.runs.status"),
-                summary: statusSummary,
-                options: runStatusOptions,
-                selected: props.runsStatuses,
-                onToggle: (value, checked) => {
-                  const next = toggleSelection(
-                    props.runsStatuses,
-                    value as CronRunsStatusValue,
-                    checked,
-                  );
-                  void props.onRunsFiltersChange({ cronRunsStatuses: next });
-                },
-                onClear: () => {
-                  void props.onRunsFiltersChange({ cronRunsStatuses: [] });
-                },
-              })}
-              ${renderRunFilterDropdown({
-                id: "delivery",
-                title: t("cron.runs.delivery"),
-                summary: deliverySummary,
-                options: runDeliveryOptions,
-                selected: props.runsDeliveryStatuses,
-                onToggle: (value, checked) => {
-                  const next = toggleSelection(
-                    props.runsDeliveryStatuses,
-                    value as CronDeliveryStatus,
-                    checked,
-                  );
-                  void props.onRunsFiltersChange({ cronRunsDeliveryStatuses: next });
-                },
-                onClear: () => {
-                  void props.onRunsFiltersChange({ cronRunsDeliveryStatuses: [] });
-                },
-              })}
-            </div>
+                    ${renderRunFilterDropdown({
+                      id: "delivery",
+                      title: t("cron.runs.delivery"),
+                      summary: deliverySummary,
+                      options: runDeliveryOptions,
+                      selected: props.runsDeliveryStatuses,
+                      onToggle: (value, checked) => {
+                        const next = toggleSelection(
+                          props.runsDeliveryStatuses,
+                          value as CronDeliveryStatus,
+                          checked,
+                        );
+                        void props.onRunsFiltersChange({ cronRunsDeliveryStatuses: next });
+                      },
+                      onClear: () => {
+                        void props.onRunsFiltersChange({ cronRunsDeliveryStatuses: [] });
+                      },
+                    })}
+                  </div>
+                `}
           </div>
           ${props.runsScope === "job" && props.runsJobId == null
             ? html`
@@ -824,6 +945,9 @@ export function renderCron(props: CronProps) {
                   @input=${(e: Event) =>
                     props.onFormChange({ name: (e.target as HTMLInputElement).value })}
                 />
+                <div class="cron-help">
+                  Give this schedule a short name so you can recognize it later at a glance.
+                </div>
                 ${renderFieldError(props.fieldErrors.name, errorIdForField("name"))}
               </label>
               <label class="field">
@@ -834,6 +958,9 @@ export function renderCron(props: CronProps) {
                   @input=${(e: Event) =>
                     props.onFormChange({ description: (e.target as HTMLInputElement).value })}
                 />
+                <div class="cron-help">
+                  Optional private note for what this schedule is for or who it helps.
+                </div>
               </label>
               ${props.forcedAgentId
                 ? html`
@@ -866,6 +993,9 @@ export function renderCron(props: CronProps) {
                     props.onFormChange({ enabled: (e.target as HTMLInputElement).checked })}
                 />
                 <span class="field-checkbox__label">${t("cron.summary.enabled")}</span>
+                <div class="cron-help">
+                  Turn this on when you are ready for the schedule to start running.
+                </div>
               </label>
             </div>
           </section>
@@ -889,6 +1019,10 @@ export function renderCron(props: CronProps) {
                   <option value="at">${t("cron.form.at")}</option>
                   <option value="cron">${t("cron.form.cronOption")}</option>
                 </select>
+                <div class="cron-help">
+                  Start with a simple repeat pattern. Use Custom cron only if you need manual
+                  scheduling syntax.
+                </div>
               </label>
             </div>
             ${renderScheduleFields(props)}
@@ -897,85 +1031,9 @@ export function renderCron(props: CronProps) {
           <section class="cron-form-section">
             <div class="cron-form-section__title">${t("cron.form.execution")}</div>
             <div class="cron-form-section__sub">${t("cron.form.executionSub")}</div>
-            <div class="form-grid cron-form-grid">
-              <label class="field">
-                ${renderFieldLabel(t("cron.form.session"))}
-                <select
-                  id="cron-session-target"
-                  .value=${props.form.sessionTarget}
-                  @change=${(e: Event) =>
-                    props.onFormChange({
-                      sessionTarget: (e.target as HTMLSelectElement)
-                        .value as CronFormState["sessionTarget"],
-                    })}
-                >
-                  <option value="main">${t("cron.form.main")}</option>
-                  <option value="isolated">${t("cron.form.isolated")}</option>
-                </select>
-                <div class="cron-help">${t("cron.form.sessionHelp")}</div>
-              </label>
-              <label class="field">
-                ${renderFieldLabel(t("cron.form.wakeMode"))}
-                <select
-                  id="cron-wake-mode"
-                  .value=${props.form.wakeMode}
-                  @change=${(e: Event) =>
-                    props.onFormChange({
-                      wakeMode: (e.target as HTMLSelectElement).value as CronFormState["wakeMode"],
-                    })}
-                >
-                  <option value="now">${t("cron.form.now")}</option>
-                  <option value="next-heartbeat">${t("cron.form.nextHeartbeat")}</option>
-                </select>
-                <div class="cron-help">${t("cron.form.wakeModeHelp")}</div>
-              </label>
-              <label class="field ${isAgentTurn ? "" : "cron-span-2"}">
-                ${renderFieldLabel(t("cron.form.payloadKind"))}
-                <select
-                  id="cron-payload-kind"
-                  .value=${props.form.payloadKind}
-                  @change=${(e: Event) =>
-                    props.onFormChange({
-                      payloadKind: (e.target as HTMLSelectElement)
-                        .value as CronFormState["payloadKind"],
-                    })}
-                >
-                  <option value="systemEvent">${t("cron.form.systemEvent")}</option>
-                  <option value="agentTurn">${t("cron.form.agentTurn")}</option>
-                </select>
-                <div class="cron-help">
-                  ${props.form.payloadKind === "systemEvent"
-                    ? t("cron.form.systemEventHelp")
-                    : t("cron.form.agentTurnHelp")}
-                </div>
-              </label>
-              ${isAgentTurn
-                ? html`
-                    <label class="field">
-                      ${renderFieldLabel(t("cron.form.timeoutSeconds"))}
-                      <input
-                        id="cron-timeout-seconds"
-                        .value=${props.form.timeoutSeconds}
-                        placeholder=${t("cron.form.timeoutPlaceholder")}
-                        aria-invalid=${props.fieldErrors.timeoutSeconds ? "true" : "false"}
-                        aria-describedby=${ifDefined(
-                          props.fieldErrors.timeoutSeconds
-                            ? errorIdForField("timeoutSeconds")
-                            : undefined,
-                        )}
-                        @input=${(e: Event) =>
-                          props.onFormChange({
-                            timeoutSeconds: (e.target as HTMLInputElement).value,
-                          })}
-                      />
-                      <div class="cron-help">${t("cron.form.timeoutHelp")}</div>
-                      ${renderFieldError(
-                        props.fieldErrors.timeoutSeconds,
-                        errorIdForField("timeoutSeconds"),
-                      )}
-                    </label>
-                  `
-                : nothing}
+            <div class="cron-form-section__note">
+              By default this creates a working assistant run for you. Advanced routing, wake
+              modes, model overrides, and timeout controls are available below if you need them.
             </div>
             <label class="field cron-span-2">
               ${renderFieldLabel(
@@ -997,6 +1055,11 @@ export function renderCron(props: CronProps) {
                   })}
                 rows="4"
               ></textarea>
+              <div class="cron-help">
+                ${props.form.payloadKind === "systemEvent"
+                  ? "Write the message that should be posted when this schedule runs."
+                  : "Write the task your assistant should complete each time this schedule runs."}
+              </div>
               ${renderFieldError(props.fieldErrors.payloadText, errorIdForField("payloadText"))}
             </label>
           </section>
@@ -1106,6 +1169,84 @@ export function renderCron(props: CronProps) {
             <summary class="cron-advanced__summary">${t("cron.form.advanced")}</summary>
             <div class="cron-help">${t("cron.form.advancedHelp")}</div>
             <div class="form-grid cron-form-grid">
+              <label class="field">
+                ${renderFieldLabel(t("cron.form.payloadKind"))}
+                <select
+                  id="cron-payload-kind"
+                  .value=${props.form.payloadKind}
+                  @change=${(e: Event) =>
+                    props.onFormChange({
+                      payloadKind: (e.target as HTMLSelectElement)
+                        .value as CronFormState["payloadKind"],
+                    })}
+                >
+                  <option value="systemEvent">${t("cron.form.systemEvent")}</option>
+                  <option value="agentTurn">${t("cron.form.agentTurn")}</option>
+                </select>
+                <div class="cron-help">
+                  ${props.form.payloadKind === "systemEvent"
+                    ? t("cron.form.systemEventHelp")
+                    : t("cron.form.agentTurnHelp")}
+                </div>
+              </label>
+              <label class="field">
+                ${renderFieldLabel(t("cron.form.session"))}
+                <select
+                  id="cron-session-target"
+                  .value=${props.form.sessionTarget}
+                  @change=${(e: Event) =>
+                    props.onFormChange({
+                      sessionTarget: (e.target as HTMLSelectElement)
+                        .value as CronFormState["sessionTarget"],
+                    })}
+                >
+                  <option value="main">${t("cron.form.main")}</option>
+                  <option value="isolated">${t("cron.form.isolated")}</option>
+                </select>
+                <div class="cron-help">${t("cron.form.sessionHelp")}</div>
+              </label>
+              <label class="field">
+                ${renderFieldLabel(t("cron.form.wakeMode"))}
+                <select
+                  id="cron-wake-mode"
+                  .value=${props.form.wakeMode}
+                  @change=${(e: Event) =>
+                    props.onFormChange({
+                      wakeMode: (e.target as HTMLSelectElement).value as CronFormState["wakeMode"],
+                    })}
+                >
+                  <option value="now">${t("cron.form.now")}</option>
+                  <option value="next-heartbeat">${t("cron.form.nextHeartbeat")}</option>
+                </select>
+                <div class="cron-help">${t("cron.form.wakeModeHelp")}</div>
+              </label>
+              ${isAgentTurn
+                ? html`
+                    <label class="field">
+                      ${renderFieldLabel(t("cron.form.timeoutSeconds"))}
+                      <input
+                        id="cron-timeout-seconds"
+                        .value=${props.form.timeoutSeconds}
+                        placeholder=${t("cron.form.timeoutPlaceholder")}
+                        aria-invalid=${props.fieldErrors.timeoutSeconds ? "true" : "false"}
+                        aria-describedby=${ifDefined(
+                          props.fieldErrors.timeoutSeconds
+                            ? errorIdForField("timeoutSeconds")
+                            : undefined,
+                        )}
+                        @input=${(e: Event) =>
+                          props.onFormChange({
+                            timeoutSeconds: (e.target as HTMLInputElement).value,
+                          })}
+                      />
+                      <div class="cron-help">${t("cron.form.timeoutHelp")}</div>
+                      ${renderFieldError(
+                        props.fieldErrors.timeoutSeconds,
+                        errorIdForField("timeoutSeconds"),
+                      )}
+                    </label>
+                  `
+                : nothing}
               <label class="field checkbox cron-checkbox">
                 <input
                   type="checkbox"
@@ -1491,23 +1632,28 @@ function renderScheduleFields(props: CronProps) {
   const form = props.form;
   if (form.scheduleKind === "at") {
     return html`
-      <label class="field cron-span-2" style="margin-top: 12px;">
-        ${renderFieldLabel(t("cron.form.runAt"), true)}
-        <input
-          id="cron-schedule-at"
-          type="datetime-local"
-          .value=${form.scheduleAt}
-          aria-invalid=${props.fieldErrors.scheduleAt ? "true" : "false"}
-          aria-describedby=${ifDefined(
-            props.fieldErrors.scheduleAt ? errorIdForField("scheduleAt") : undefined,
-          )}
-          @input=${(e: Event) =>
-            props.onFormChange({
-              scheduleAt: (e.target as HTMLInputElement).value,
-            })}
-        />
-        ${renderFieldError(props.fieldErrors.scheduleAt, errorIdForField("scheduleAt"))}
-      </label>
+      <div class="form-grid cron-form-grid" style="margin-top: 12px;">
+        <label class="field cron-span-2">
+          ${renderFieldLabel("Date and time", true)}
+          <input
+            id="cron-schedule-at"
+            type="datetime-local"
+            .value=${form.scheduleAt}
+            aria-invalid=${props.fieldErrors.scheduleAt ? "true" : "false"}
+            aria-describedby=${ifDefined(
+              props.fieldErrors.scheduleAt ? errorIdForField("scheduleAt") : undefined,
+            )}
+            @input=${(e: Event) =>
+              props.onFormChange({
+                scheduleAt: (e.target as HTMLInputElement).value,
+              })}
+          />
+          <div class="cron-help">
+            Pick the exact moment when this job should run. It will fire once at that time.
+          </div>
+          ${renderFieldError(props.fieldErrors.scheduleAt, errorIdForField("scheduleAt"))}
+        </label>
+      </div>
     `;
   }
   if (form.scheduleKind === "every") {
@@ -1528,6 +1674,7 @@ function renderScheduleFields(props: CronProps) {
               })}
             placeholder=${t("cron.form.everyAmountPlaceholder")}
           />
+          <div class="cron-help">Example: 1 hour, 6 hours, or 2 days.</div>
           ${renderFieldError(props.fieldErrors.everyAmount, errorIdForField("everyAmount"))}
         </label>
         <label class="field">
@@ -1543,27 +1690,108 @@ function renderScheduleFields(props: CronProps) {
             <option value="hours">${t("cron.form.hours")}</option>
             <option value="days">${t("cron.form.days")}</option>
           </select>
+          <div class="cron-help">Choose how often the repeat interval should be measured.</div>
         </label>
       </div>
     `;
   }
+  const friendlyPreset = inferFriendlyCronPreset(form.cronExpr);
+  const friendlyTime = parseFriendlyCronTime(form.cronExpr);
+  const friendlyWeekday = parseFriendlyCronWeekday(form.cronExpr);
   return html`
     <div class="form-grid cron-form-grid" style="margin-top: 12px;">
       <label class="field">
-        ${renderFieldLabel(t("cron.form.expression"), true)}
-        <input
-          id="cron-cron-expr"
-          .value=${form.cronExpr}
-          aria-invalid=${props.fieldErrors.cronExpr ? "true" : "false"}
-          aria-describedby=${ifDefined(
-            props.fieldErrors.cronExpr ? errorIdForField("cronExpr") : undefined,
-          )}
-          @input=${(e: Event) =>
-            props.onFormChange({ cronExpr: (e.target as HTMLInputElement).value })}
-          placeholder=${t("cron.form.expressionPlaceholder")}
-        />
-        ${renderFieldError(props.fieldErrors.cronExpr, errorIdForField("cronExpr"))}
+        <span>Pattern</span>
+        <select
+          .value=${friendlyPreset}
+          @change=${(e: Event) => {
+            const preset = (e.target as HTMLSelectElement).value as FriendlyCronPreset;
+            if (preset === "custom") {
+              props.onFormChange({
+                cronExpr: form.cronExpr.trim() || "0 8 * * *",
+              });
+              return;
+            }
+            props.onFormChange({
+              cronExpr: buildFriendlyCronExpr(preset, friendlyTime, friendlyWeekday),
+            });
+          }}
+        >
+          <option value="daily">Every day</option>
+          <option value="weekdays">Weekdays</option>
+          <option value="weekly">Once a week</option>
+          <option value="custom">Custom cron</option>
+        </select>
+        <div class="cron-help">
+          Start with a plain schedule. Use Custom cron only if you really need manual syntax.
+        </div>
       </label>
+      ${friendlyPreset !== "custom"
+        ? html`
+            <label class="field">
+              <span>Time</span>
+              <input
+                type="time"
+                .value=${friendlyTime}
+                @input=${(e: Event) =>
+                  props.onFormChange({
+                    cronExpr: buildFriendlyCronExpr(
+                      friendlyPreset,
+                      (e.target as HTMLInputElement).value,
+                      friendlyWeekday,
+                    ),
+                  })}
+              />
+              <div class="cron-help">This is the local time when the job should run.</div>
+            </label>
+          `
+        : nothing}
+      ${friendlyPreset === "weekly"
+        ? html`
+            <label class="field">
+              <span>Day</span>
+              <select
+                .value=${friendlyWeekday}
+                @change=${(e: Event) =>
+                  props.onFormChange({
+                    cronExpr: buildFriendlyCronExpr(
+                      friendlyPreset,
+                      friendlyTime,
+                      (e.target as HTMLSelectElement).value,
+                    ),
+                  })}
+              >
+                ${FRIENDLY_WEEKDAY_OPTIONS.map(
+                  (option) => html`<option value=${option.value}>${option.label}</option>`,
+                )}
+              </select>
+              <div class="cron-help">Choose the weekday for this weekly schedule.</div>
+            </label>
+          `
+        : nothing}
+      ${friendlyPreset === "custom"
+        ? html`
+            <label class="field cron-span-2">
+              ${renderFieldLabel("Cron expression", true)}
+              <input
+                id="cron-cron-expr"
+                .value=${form.cronExpr}
+                aria-invalid=${props.fieldErrors.cronExpr ? "true" : "false"}
+                aria-describedby=${ifDefined(
+                  props.fieldErrors.cronExpr ? errorIdForField("cronExpr") : undefined,
+                )}
+                @input=${(e: Event) =>
+                  props.onFormChange({ cronExpr: (e.target as HTMLInputElement).value })}
+                placeholder=${t("cron.form.expressionPlaceholder")}
+              />
+              <div class="cron-help">
+                Format: <code>minute hour day-of-month month day-of-week</code>. Example:
+                <code>0 8 * * *</code> means every day at 08:00.
+              </div>
+              ${renderFieldError(props.fieldErrors.cronExpr, errorIdForField("cronExpr"))}
+            </label>
+          `
+        : nothing}
       <label class="field">
         <span>${t("cron.form.timezoneOptional")}</span>
         <input
@@ -1573,8 +1801,16 @@ function renderScheduleFields(props: CronProps) {
             props.onFormChange({ cronTz: (e.target as HTMLInputElement).value })}
           placeholder=${t("cron.form.timezonePlaceholder")}
         />
-        <div class="cron-help">${t("cron.form.timezoneHelp")}</div>
+        <div class="cron-help">
+          ${t("cron.form.timezoneHelp")} Leave it empty to use the server default timezone.
+        </div>
       </label>
+      <div class="cron-help cron-schedule-guide cron-span-2">
+        <strong>Quick examples</strong>
+        <span><code>0 8 * * *</code> = every day at 08:00</span>
+        <span><code>0 18 * * 1-5</code> = weekdays at 18:00</span>
+        <span><code>30 9 * * 1</code> = every Monday at 09:30</span>
+      </div>
       <div class="cron-help cron-span-2">${t("cron.form.jitterHelp")}</div>
     </div>
   `;

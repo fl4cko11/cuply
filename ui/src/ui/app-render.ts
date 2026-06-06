@@ -3,6 +3,7 @@ import { applyMergePatch } from "../../../src/config/merge-patch.ts";
 import {
   buildAutomationCronJobCreate,
   maybeGetAutomationPreset,
+  type DailyNewsSourcesConfig,
   type AutomationPresetKey,
 } from "../../../src/shared/automation-presets.js";
 import {
@@ -1130,12 +1131,19 @@ export function renderApp(state: AppViewState) {
     });
     state.cronFieldErrors = validateCronForm(state.cronForm);
   };
-  const primeAutomationPresetCronForm = (presetKey: AutomationPresetKey, agentId: string) => {
+  const primeAutomationPresetCronForm = (
+    presetKey: AutomationPresetKey,
+    agentId: string,
+    options?: { dailyNewsSources?: DailyNewsSourcesConfig },
+  ) => {
     const preset = maybeGetAutomationPreset(presetKey);
     if (!preset) {
       return;
     }
-    const draft = buildAutomationCronJobCreate(preset, { agentId });
+    const draft = buildAutomationCronJobCreate(preset, {
+      agentId,
+      dailyNewsSources: presetKey === "daily-news-summary" ? options?.dailyNewsSources : undefined,
+    });
     state.cronQuickCreateOpen = false;
     state.cronEditingJobId = null;
     state.cronForm = normalizeCronFormState({
@@ -1799,6 +1807,7 @@ export function renderApp(state: AppViewState) {
                 cronStatus: state.cronStatus,
                 cronJobs: visibleCronJobs,
                 cronRuns: state.cronRuns,
+                dailyNewsSources: state.automationDailyNewsSources,
                 cronProps: {
                   basePath: state.basePath,
                   loading: state.cronLoading,
@@ -1914,13 +1923,22 @@ export function renderApp(state: AppViewState) {
                   state.automationView = "index";
                   requestHostUpdate?.();
                 },
-                onCreatePreset: (presetKey) => {
+                onDailyNewsSourcesChange: (patch) => {
+                  state.automationDailyNewsSources = {
+                    ...state.automationDailyNewsSources,
+                    ...patch,
+                  };
+                  requestHostUpdate?.();
+                },
+                onCreatePreset: (presetKey, config) => {
                   const agentId =
                     state.agentsSelectedId ?? state.agentsList?.defaultId ?? state.agentsList?.agents[0]?.id;
                   if (!agentId) {
                     return;
                   }
-                  primeAutomationPresetCronForm(presetKey, agentId);
+                  primeAutomationPresetCronForm(presetKey, agentId, {
+                    dailyNewsSources: config,
+                  });
                   requestHostUpdate?.();
                 },
                 onEditPreset: (job) => startCronEdit(state, job),

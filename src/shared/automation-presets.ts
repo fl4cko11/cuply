@@ -18,6 +18,11 @@ export type AutomationPreset = {
   prompt: string;
 };
 
+export type DailyNewsSourcesConfig = {
+  searchAcrossWeb: boolean;
+  siteUrls: string[];
+};
+
 export const AUTOMATION_PRESETS: AutomationPreset[] = [
   {
     key: "daily-news-summary",
@@ -123,8 +128,36 @@ export function buildAutomationCronJobCreate(
     enabled?: boolean;
     cronExpr?: string;
     timezone?: string;
+    dailyNewsSources?: DailyNewsSourcesConfig;
   },
 ): CronJobCreate {
+  let prompt = preset.prompt;
+  if (preset.key === "daily-news-summary" && params.dailyNewsSources) {
+    const sourceUrls = params.dailyNewsSources.siteUrls
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const sourceInstructions: string[] = [];
+    if (params.dailyNewsSources.searchAcrossWeb) {
+      sourceInstructions.push(
+        "Search broadly across the web when gathering the briefing, while still preferring trustworthy sources.",
+      );
+    } else if (sourceUrls.length > 0) {
+      sourceInstructions.push(
+        "Do not search broadly across the web by default. Prioritize the approved websites listed below.",
+      );
+    } else {
+      sourceInstructions.push(
+        "Do not search broadly across the web. If no approved websites are configured yet, clearly say that the source list still needs to be set up.",
+      );
+    }
+    if (sourceUrls.length > 0) {
+      sourceInstructions.push(`Approved websites: ${sourceUrls.join(", ")}.`);
+      sourceInstructions.push(
+        "If a story is not available on those approved websites, mention the gap instead of silently switching to unrelated sources.",
+      );
+    }
+    prompt = `${prompt} ${sourceInstructions.join(" ")}`.trim();
+  }
   return {
     name: preset.title,
     description: preset.jobDescription,
@@ -140,7 +173,7 @@ export function buildAutomationCronJobCreate(
     wakeMode: "now",
     payload: {
       kind: "agentTurn",
-      message: preset.prompt,
+      message: prompt,
       lightContext: false,
     },
     delivery: {
