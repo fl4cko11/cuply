@@ -231,7 +231,19 @@
 /* Inline chat controls (session + model + thinking + action icons)
    live in the topbar polosa next to the breadcrumb. */
 .topnav-shell .dashboard-header__actions {
-  display: flex;
+  display: grid;
+  align-items: center;
+  gap: 18px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: visible;
+  position: relative;
+}
+
+.topnav-shell .dashboard-header__chat-controls {
+  display: grid;
+  grid-template-columns: max-content minmax(0, max-content);
+  justify-content: space-between;
   align-items: center;
   gap: 18px;
   flex: 1 1 auto;
@@ -239,14 +251,21 @@
   overflow: visible;
 }
 
-.topnav-shell .dashboard-header__chat-controls {
-  display: flex;
+.topnav-cluster {
+  display: inline-flex;
   align-items: center;
-  gap: 18px;
-  flex: 1 1 auto;
   min-width: 0;
-  flex-wrap: nowrap;
-  overflow: visible;
+}
+
+.topnav-cluster--session {
+  justify-self: start;
+}
+
+.topnav-cluster--center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  justify-self: center;
 }
 
 .topnav-shell .dashboard-header__chat-controls .chat-controls__session-row {
@@ -406,8 +425,8 @@
 }
 
 .topnav-shell .dashboard-header__chat-controls .chs-topbar-tools {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
+  min-width: auto;
 }
 
 .topnav-shell .dashboard-header__chat-controls .chs-search-wrap--topbar {
@@ -557,9 +576,7 @@
   inset: 0;
   z-index: 88;
   border: 0;
-  background:
-    radial-gradient(circle at bottom left, rgba(120, 191, 234, 0.08), transparent 28%),
-    color-mix(in srgb, black 42%, transparent);
+  background: transparent;
   opacity: 0;
   pointer-events: none;
   transition:
@@ -570,10 +587,10 @@
 }
 
 .shell--nav-drawer-open .shell-nav-backdrop {
-  opacity: 1;
+  opacity: 0;
   pointer-events: auto;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .sidebar {
@@ -1408,6 +1425,7 @@
   flex-direction: column;
   gap: 2px;
   overflow: hidden;
+  padding: 0;
   padding-bottom: 0;
 }
 
