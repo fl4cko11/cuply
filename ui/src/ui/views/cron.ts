@@ -47,6 +47,7 @@ import { resolveNodeTargets } from "./nodes-shared.ts";
 export type CronProps = {
   basePath: string;
   forcedAgentId?: string | null;
+  embeddedMode?: boolean;
   loading: boolean;
   jobsLoadingMore: boolean;
   status: CronStatus | null;
@@ -1093,7 +1094,7 @@ function buildFriendlyCronExpr(preset: FriendlyCronPreset, time: string, weekday
 
 export function renderCron(props: CronProps) {
   const isEditing = Boolean(props.editingJobId);
-  const embeddedMode = Boolean(props.forcedAgentId);
+  const embeddedMode = props.embeddedMode === true || Boolean(props.forcedAgentId);
   const isAgentTurn = props.form.payloadKind === "agentTurn";
   const isDailyNewsPreset = props.automationPresetKey === "daily-news-summary";
   const isCronSchedule = props.form.scheduleKind === "cron";
@@ -2542,6 +2543,7 @@ function renderFieldError(message?: string, id?: string) {
 
 function renderJob(job: CronJob, props: CronProps) {
   const isSelected = props.runsJobId === job.id;
+  const embeddedMode = props.embeddedMode === true || Boolean(props.forcedAgentId);
   const itemClass = `list-item list-item-clickable cron-job${isSelected ? " list-item-selected" : ""}`;
   const selectAnd = (action: () => void) => {
     props.onLoadRuns(job.id);
@@ -2552,7 +2554,7 @@ function renderJob(job: CronJob, props: CronProps) {
       class=${itemClass}
       @click=${(event: Event) => {
         props.onLoadRuns(job.id);
-        if (props.forcedAgentId) {
+        if (embeddedMode) {
           const root = (event.currentTarget as HTMLElement).closest(".cron-shell");
           const input = root?.querySelector<HTMLInputElement>("#cron-jobs-overlay-toggle");
           if (input) {

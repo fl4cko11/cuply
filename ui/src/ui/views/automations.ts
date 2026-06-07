@@ -251,6 +251,7 @@ export function renderAutomations(props: AutomationsProps) {
         ${renderCron({
           ...props.cronProps,
           basePath: props.basePath,
+          embeddedMode: true,
           onOpenPresets: () => openOverlay(PRESETS_OVERLAY_TOGGLE_ID),
           status: props.cronStatus,
           jobs: allJobs,
