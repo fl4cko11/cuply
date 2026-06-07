@@ -1,5 +1,4 @@
 import { html } from "lit";
-import { ref } from "lit/directives/ref.js";
 import {
   AGENT_WORKSPACE_PRESETS,
   type AgentWorkspacePresetId,
@@ -17,13 +16,6 @@ export type AgentCreateDialogProps = {
   onPresetChange: (next: AgentCreatePresetChoice) => void;
   onCreate: () => void;
 };
-
-function ensureModalOpen(el?: Element) {
-  if (!(el instanceof HTMLDialogElement) || el.open) {
-    return;
-  }
-  el.showModal();
-}
 
 function renderPresetCard(params: {
   id: AgentWorkspacePresetId;
@@ -61,16 +53,15 @@ export function renderAgentCreateDialog(props: AgentCreateDialogProps) {
   const canCreate = props.name.trim().length > 0 && !props.busy;
 
   return html`
-    <dialog
-      class="md-preview-dialog"
-      ${ref(ensureModalOpen)}
+    <div
+      class="exec-approval-overlay"
+      role="dialog"
+      aria-modal="true"
       @click=${(event: Event) => {
-        const dialog = event.currentTarget as HTMLDialogElement;
-        if (event.target === dialog && !props.busy) {
-          dialog.close();
+        if (event.target === event.currentTarget && !props.busy) {
+          props.onClose();
         }
       }}
-      @close=${props.onClose}
     >
       <div class="md-preview-dialog__panel agent-create-dialog">
         <div class="md-preview-dialog__header">
@@ -84,9 +75,7 @@ export function renderAgentCreateDialog(props: AgentCreateDialogProps) {
             type="button"
             class="btn btn--sm"
             ?disabled=${props.busy}
-            @click=${(event: Event) => {
-              (event.currentTarget as HTMLElement).closest("dialog")?.close();
-            }}
+            @click=${props.onClose}
           >
             Close
           </button>
@@ -159,9 +148,7 @@ export function renderAgentCreateDialog(props: AgentCreateDialogProps) {
               type="button"
               class="btn btn--sm"
               ?disabled=${props.busy}
-              @click=${(event: Event) => {
-                (event.currentTarget as HTMLElement).closest("dialog")?.close();
-              }}
+              @click=${props.onClose}
             >
               Cancel
             </button>
@@ -176,6 +163,6 @@ export function renderAgentCreateDialog(props: AgentCreateDialogProps) {
           </div>
         </div>
       </div>
-    </dialog>
+    </div>
   `;
 }

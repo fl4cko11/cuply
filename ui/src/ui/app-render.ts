@@ -1734,6 +1734,10 @@ export function renderApp(state: AppViewState) {
                 onConfigPatch: (path, value) => updateConfigFormValue(state, path, value),
                 onConfigSave: () => state.handleChannelConfigSave(),
                 onConfigReload: () => state.handleChannelConfigReload(),
+                onConfigDelete: (channelId) => {
+                  removeConfigFormValue(state, ["channels", channelId]);
+                  void state.handleChannelConfigSave();
+                },
                 onNostrProfileEdit: (accountId, profile) =>
                   state.handleNostrProfileEdit(accountId, profile),
                 onNostrProfileCancel: () => state.handleNostrProfileCancel(),
@@ -2264,6 +2268,10 @@ export function renderApp(state: AppViewState) {
                     onConfigPatch: (path, value) => updateConfigFormValue(state, path, value),
                     onConfigSave: () => state.handleChannelConfigSave(),
                     onConfigReload: () => state.handleChannelConfigReload(),
+                    onConfigDelete: (channelId) => {
+                      removeConfigFormValue(state, ["channels", channelId]);
+                      void state.handleChannelConfigSave();
+                    },
                     onNostrProfileEdit: (accountId, profile) =>
                       state.handleNostrProfileEdit(accountId, profile),
                     onNostrProfileCancel: () => state.handleNostrProfileCancel(),

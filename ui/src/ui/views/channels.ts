@@ -50,7 +50,6 @@ import { renderIMessageCard } from "./channels.imessage.ts";
 import { renderNostrCard } from "./channels.nostr.ts";
 import {
   channelEnabled,
-  formatNullableBoolean,
   renderChannelAccountCount,
   resolveChannelDisplayState,
 } from "./channels.shared.ts";
@@ -311,22 +310,7 @@ function renderGenericChannelCard(
               ${accounts.map((account) => renderGenericAccount(account))}
             </div>
           `
-        : html`
-            <div class="status-list" style="margin-top: 16px;">
-              <div>
-                <span class="label">${t("common.configured")}</span>
-                <span>${formatNullableBoolean(displayState.configured)}</span>
-              </div>
-              <div>
-                <span class="label">${t("common.running")}</span>
-                <span>${formatNullableBoolean(displayState.running)}</span>
-              </div>
-              <div>
-                <span class="label">${t("common.connected")}</span>
-                <span>${formatNullableBoolean(displayState.connected)}</span>
-              </div>
-            </div>
-          `}
+        : nothing}
       ${lastError
         ? html`<div class="callout danger" style="margin-top: 12px;">${lastError}</div>`
         : nothing}

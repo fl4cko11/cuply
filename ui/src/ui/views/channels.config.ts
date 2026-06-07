@@ -1,9 +1,8 @@
 import { html } from "lit";
 import { t } from "../../i18n/index.ts";
 import type { ConfigUiHints } from "../types.ts";
-import { formatChannelExtraValue, resolveChannelConfigValue } from "./channel-config-extras.ts";
+import { resolveChannelConfigValue } from "./channel-config-extras.ts";
 import type { ChannelsProps } from "./channels.types.ts";
-import { analyzeConfigSchema, renderNode, schemaType, type JsonSchema } from "./config-form.ts";
 
 type GuidedChannelField =
   | { type: "text" | "password"; key: string; label: string; placeholder?: string; help?: string }
@@ -45,49 +44,6 @@ type ChannelConfigFormProps = {
   onPatch: (path: Array<string | number>, value: unknown) => void;
 };
 
-function resolveSchemaNode(
-  schema: JsonSchema | null,
-  path: Array<string | number>,
-): JsonSchema | null {
-  let current = schema;
-  for (const key of path) {
-    if (!current) {
-      return null;
-    }
-    const type = schemaType(current);
-    if (type === "object") {
-      const properties = current.properties ?? {};
-      if (typeof key === "string" && properties[key]) {
-        current = properties[key];
-        continue;
-      }
-      const additional = current.additionalProperties;
-      if (typeof key === "string" && additional && typeof additional === "object") {
-        current = additional;
-        continue;
-      }
-      const patternEntries = Object.values(current.patternProperties ?? {}).filter(
-        (entry): entry is JsonSchema => Boolean(entry && typeof entry === "object"),
-      );
-      if (typeof key === "string" && patternEntries.length > 0) {
-        current = patternEntries[0] ?? null;
-        continue;
-      }
-      return null;
-    }
-    if (type === "array") {
-      if (typeof key !== "number") {
-        return null;
-      }
-      const items = Array.isArray(current.items) ? current.items[0] : current.items;
-      current = items ?? null;
-      continue;
-    }
-    return null;
-  }
-  return current;
-}
-
 function resolveChannelValue(
   config: Record<string, unknown>,
   channelId: string,
@@ -95,57 +51,8 @@ function resolveChannelValue(
   return resolveChannelConfigValue(config, channelId) ?? {};
 }
 
-const EXTRA_CHANNEL_FIELDS = ["groupPolicy", "streamMode", "dmPolicy"] as const;
-
-function renderExtraChannelFields(value: Record<string, unknown>) {
-  const entries = EXTRA_CHANNEL_FIELDS.flatMap((field) => {
-    if (!(field in value)) {
-      return [];
-    }
-    return [[field, value[field]]] as Array<[string, unknown]>;
-  });
-  if (entries.length === 0) {
-    return null;
-  }
-  return html`
-    <div class="status-list" style="margin-top: 12px;">
-      ${entries.map(
-        ([field, raw]) => html`
-          <div>
-            <span class="label">${field}</span>
-            <span>${formatChannelExtraValue(raw)}</span>
-          </div>
-        `,
-      )}
-    </div>
-  `;
-}
-
 export function renderChannelConfigForm(props: ChannelConfigFormProps) {
-  const analysis = analyzeConfigSchema(props.schema);
-  const normalized = analysis.schema;
-  const node = normalized ? resolveSchemaNode(normalized, ["channels", props.channelId]) : null;
-  if (!node) {
-    return renderGuidedChannelSetup(props);
-  }
-  const configValue = props.configValue ?? {};
-  const value = resolveChannelValue(configValue, props.channelId);
-  return html`
-    ${renderGuidedChannelSetup(props)}
-    <div class="config-form">
-      ${renderNode({
-        schema: node,
-        value,
-        path: ["channels", props.channelId],
-        hints: props.uiHints,
-        unsupported: new Set(analysis.unsupportedPaths),
-        disabled: props.disabled,
-        showLabel: false,
-        onPatch: props.onPatch,
-      })}
-    </div>
-    ${renderExtraChannelFields(value)}
-  `;
+  return renderGuidedChannelSetup(props);
 }
 
 export function renderChannelConfigSection(params: { channelId: string; props: ChannelsProps }) {
@@ -156,7 +63,8 @@ export function renderChannelConfigSection(params: { channelId: string; props: C
       <div class="channel-config-section__head">
         <div class="channel-config-section__title">Settings</div>
         <div class="channel-config-section__sub">
-          Connection details and basic access settings for this channel.
+          Fill the minimum required fields, save them, then finish the connection using the action
+          for this channel.
         </div>
       </div>
       ${props.configSchemaLoading
@@ -173,19 +81,19 @@ export function renderChannelConfigSection(params: { channelId: string; props: C
       <div class="row channel-config-section__actions">
         <button
           type="button"
+          class="btn danger"
+          ?disabled=${disabled}
+          @click=${() => props.onConfigDelete(channelId)}
+        >
+          Delete channel
+        </button>
+        <button
+          type="button"
           class="btn primary"
           ?disabled=${disabled || !props.configFormDirty}
           @click=${() => props.onConfigSave()}
         >
           ${props.configSaving ? "Saving…" : "Save"}
-        </button>
-        <button
-          type="button"
-          class="btn"
-          ?disabled=${disabled}
-          @click=${() => props.onConfigReload()}
-        >
-          ${t("common.reload")}
         </button>
       </div>
     </section>
@@ -563,7 +471,7 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
         title: "WhatsApp quick setup",
         docsUrl: "https://docs.openclaw.ai/channels/whatsapp",
         summary:
-          "Link the WhatsApp account, then make sure the exact DMs or groups you care about are allowed and have already sent a message.",
+          "Set the minimum access policy, save it, then link the WhatsApp account from your phone.",
         messageSummaryOutcome:
           "Message Summary can only read WhatsApp chats that are linked to this account, allowed by policy, and already have real inbound traffic.",
         connectSteps: [
@@ -596,13 +504,6 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
             ],
           },
           {
-            type: "textarea",
-            key: "allowFrom",
-            label: "Allowed DM senders",
-            placeholder: "+15551234567",
-            help: "One number per line. Use * only if you intentionally want open access.",
-          },
-          {
             type: "select",
             key: "groupPolicy",
             label: "Group access policy",
@@ -611,13 +512,6 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
               { value: "open", label: "Open" },
               { value: "disabled", label: "Disabled" },
             ],
-          },
-          {
-            type: "textarea",
-            key: "groupAllowFrom",
-            label: "Allowed group senders",
-            placeholder: "+15551234567",
-            help: "Used when groupPolicy is allowlist.",
           },
         ],
       };
@@ -691,8 +585,7 @@ function renderGuidedChannelSetup(props: ChannelConfigFormProps) {
         <div>
           <div class="channel-guide__title">${setup.title}</div>
           <div class="channel-guide__summary">
-            Connect this channel to OpenClaw, save the required credentials, and verify that the
-            gateway can bring it online.
+            ${setup.summary}
           </div>
         </div>
         <a
@@ -715,15 +608,9 @@ function renderGuidedChannelSetup(props: ChannelConfigFormProps) {
           `
         : null}
       <div class="channel-guide__note">
-        <div class="channel-guide__note-title">Connect the channel</div>
+        <div class="channel-guide__note-title">Setup pipeline</div>
         <ol class="channel-guide__list">
           ${setup.connectSteps.map((step) => html`<li>${step}</li>`)}
-        </ol>
-      </div>
-      <div class="channel-guide__note">
-        <div class="channel-guide__note-title">Verify the connection</div>
-        <ol class="channel-guide__list">
-          ${setup.verificationSteps.map((step) => html`<li>${step}</li>`)}
         </ol>
       </div>
       <div class="channel-guide__form">

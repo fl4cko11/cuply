@@ -41,6 +41,7 @@ export type ChannelsProps = {
   onConfigPatch: (path: Array<string | number>, value: unknown) => void;
   onConfigSave: () => void;
   onConfigReload: () => void;
+  onConfigDelete: (channelId: string) => void;
   onNostrProfileEdit: (accountId: string, profile: NostrProfile | null) => void;
   onNostrProfileCancel: () => void;
   onNostrProfileFieldChange: (field: keyof NostrProfile, value: string) => void;

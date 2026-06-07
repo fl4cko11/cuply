@@ -116,16 +116,20 @@ export function renderSingleAccountChannelCard(params: {
           : nothing}
       </div>
 
-      <div class="status-list channel-detail-card__status-list">
-        ${params.statusRows.map(
-          (row) => html`
-            <div>
-              <span class="label">${row.label}</span>
-              <span class="channel-detail-card__status-value">${row.value}</span>
+      ${params.statusRows.length > 0
+        ? html`
+            <div class="status-list channel-detail-card__status-list">
+              ${params.statusRows.map(
+                (row) => html`
+                  <div>
+                    <span class="label">${row.label}</span>
+                    <span class="channel-detail-card__status-value">${row.value}</span>
+                  </div>
+                `,
+              )}
             </div>
-          `,
-        )}
-      </div>
+          `
+        : nothing}
 
       ${params.lastError
         ? html`<div class="callout danger channel-detail-card__callout">${params.lastError}</div>`

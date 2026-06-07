@@ -140,8 +140,8 @@ export function renderAgentChannels(params: {
                     </span>
                   </div>
                   <div class="agent-channel-dialog__sub">
-                    Follow the checklist from connection to first real inbound message so Message
-                    Summary can read the exact chats you want.
+                    Follow the setup pipeline, save the required fields, then finish the connection
+                    action for this channel.
                   </div>
                 </div>
                 <div class="md-preview-dialog__actions">

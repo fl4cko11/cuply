@@ -950,7 +950,7 @@
 .cron-workspace-form .cron-form-section__sub,
 .cron-workspace-form .cron-help,
 .cron-workspace-form .cron-form-section__note {
-  max-width: 72ch;
+  max-width: none;
 }
 
 .cron-workspace-form .cron-form-grid {
@@ -6578,7 +6578,7 @@ details[open] > .ov-expandable-toggle::after {
 
 .channel-guide__summary {
   margin-top: 6px;
-  max-width: 72ch;
+  max-width: none;
   font-size: 13px;
   line-height: 1.6;
   color: var(--muted);

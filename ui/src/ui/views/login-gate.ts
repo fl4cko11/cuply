@@ -5,9 +5,27 @@ import { icons } from "../icons.ts";
 import { normalizeBasePath } from "../navigation.ts";
 import { agentLogoUrl } from "./agents-utils.ts";
 
+function resolveLoginGateMessage(lastError: string | null): string | null {
+  if (!lastError) {
+    return null;
+  }
+  const normalized = lastError.trim().toLowerCase();
+  if (
+    normalized.includes("gateway restart") ||
+    normalized.includes("gateway restarting") ||
+    normalized.includes("restarting:") ||
+    normalized.includes("disconnected") ||
+    normalized.includes("disconnect")
+  ) {
+    return "We further configure Lumeris for ideal performance.";
+  }
+  return lastError;
+}
+
 export function renderLoginGate(state: AppViewState) {
   const basePath = normalizeBasePath(state.basePath ?? "");
   const faviconSrc = agentLogoUrl(basePath);
+  const loginGateMessage = resolveLoginGateMessage(state.lastError);
 
   return html`
     <div class="login-gate">
@@ -99,9 +117,9 @@ export function renderLoginGate(state: AppViewState) {
             ${t("common.connect")}
           </button>
         </div>
-        ${state.lastError
+        ${loginGateMessage
           ? html`<div class="callout danger" style="margin-top: 14px;">
-              <div>${state.lastError}</div>
+              <div>${loginGateMessage}</div>
             </div>`
           : ""}
       </div>
