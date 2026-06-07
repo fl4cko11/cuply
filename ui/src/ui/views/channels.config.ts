@@ -3,7 +3,6 @@ import { t } from "../../i18n/index.ts";
 import type { ConfigUiHints } from "../types.ts";
 import { formatChannelExtraValue, resolveChannelConfigValue } from "./channel-config-extras.ts";
 import type { ChannelsProps } from "./channels.types.ts";
-import { resolveDefaultChannelAccount } from "./channels.shared.ts";
 import { analyzeConfigSchema, renderNode, schemaType, type JsonSchema } from "./config-form.ts";
 
 type GuidedChannelField =
@@ -24,7 +23,7 @@ type GuidedChannelField =
       options: Array<{ value: string; label: string }>;
     };
 
-type GuidedChannelSetup = {
+export type GuidedChannelSetup = {
   title: string;
   docsUrl: string;
   summary: string;
@@ -157,7 +156,7 @@ export function renderChannelConfigSection(params: { channelId: string; props: C
       <div class="channel-config-section__head">
         <div class="channel-config-section__title">Settings</div>
         <div class="channel-config-section__sub">
-          Connection details, access rules, and chat visibility settings for this channel.
+          Connection details and basic access settings for this channel.
         </div>
       </div>
       ${props.configSchemaLoading
@@ -287,7 +286,7 @@ function renderGuidedField(
   `;
 }
 
-function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | null {
+export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | null {
   switch (channelId) {
     case "discord":
       return {
@@ -686,64 +685,15 @@ function renderGuidedChannelSetup(props: ChannelConfigFormProps) {
     `;
   }
   const configValue = resolveChannelValue(props.configValue ?? {}, props.channelId);
-  const channels = (props.snapshot?.channels ?? null) as Record<string, unknown> | null;
-  const channelStatus = (channels?.[props.channelId] ?? null) as Record<string, unknown> | null;
-  const defaultAccount = resolveDefaultChannelAccount(props.channelId, {
-    snapshot: props.snapshot,
-  } as ChannelsProps);
-  const configured = Boolean(
-    typeof channelStatus?.configured === "boolean"
-      ? channelStatus.configured
-      : defaultAccount?.configured ?? Object.keys(configValue).length > 0,
-  );
-  const running = Boolean(
-    typeof channelStatus?.running === "boolean" ? channelStatus.running : defaultAccount?.running,
-  );
-  const connected = Boolean(
-    typeof channelStatus?.connected === "boolean"
-      ? channelStatus.connected
-      : defaultAccount?.connected,
-  );
-  const linked = Boolean(
-    typeof channelStatus?.linked === "boolean" ? channelStatus.linked : defaultAccount?.linked,
-  );
-  const hasInbound = Boolean(
-    typeof defaultAccount?.lastInboundAt === "number" ||
-      typeof channelStatus?.lastInboundAt === "number" ||
-      typeof channelStatus?.lastMessageAt === "number",
-  );
-  const connectionReady = connected || linked || running;
-  const messageSummaryReady = configured && connectionReady && hasInbound;
-  const readinessItems = [
-    {
-      done: configured,
-      label: "Settings saved",
-      detail: "Save the token, QR link, or access policy for this channel first.",
-    },
-    {
-      done: connectionReady,
-      label: "Channel online",
-      detail: "The channel must be running or connected before the agent can read messages.",
-    },
-    {
-      done: hasInbound,
-      label: "Real chat already reached the agent",
-      detail:
-        "Send one real inbound message from every DM, group, or channel you want Message Summary to include.",
-    },
-    {
-      done: messageSummaryReady,
-      label: "Ready for Message Summary",
-      detail:
-        "Once the first three items are true, this channel can contribute real message history to the summary.",
-    },
-  ];
   return html`
     <div class="channel-guide">
       <div class="channel-guide__header">
         <div>
           <div class="channel-guide__title">${setup.title}</div>
-          <div class="channel-guide__summary">${setup.summary}</div>
+          <div class="channel-guide__summary">
+            Connect this channel to OpenClaw, save the required credentials, and verify that the
+            gateway can bring it online.
+          </div>
         </div>
         <a
           class="btn btn--sm"
@@ -753,10 +703,6 @@ function renderGuidedChannelSetup(props: ChannelConfigFormProps) {
         >
           Open official docs
         </a>
-      </div>
-      <div class="channel-guide__note">
-        <div class="channel-guide__note-title">What Message Summary can read</div>
-        <div class="channel-guide__body">${setup.messageSummaryOutcome}</div>
       </div>
       ${setup.prerequisites?.length
         ? html`
@@ -769,34 +715,16 @@ function renderGuidedChannelSetup(props: ChannelConfigFormProps) {
           `
         : null}
       <div class="channel-guide__note">
-        <div class="channel-guide__note-title">1. Connect the channel</div>
+        <div class="channel-guide__note-title">Connect the channel</div>
         <ol class="channel-guide__list">
           ${setup.connectSteps.map((step) => html`<li>${step}</li>`)}
         </ol>
       </div>
       <div class="channel-guide__note">
-        <div class="channel-guide__note-title">2. Make specific chats visible</div>
-        <ol class="channel-guide__list">
-          ${setup.chatAccessSteps.map((step) => html`<li>${step}</li>`)}
-        </ol>
-      </div>
-      <div class="channel-guide__note">
-        <div class="channel-guide__note-title">3. Verify Message Summary readiness</div>
+        <div class="channel-guide__note-title">Verify the connection</div>
         <ol class="channel-guide__list">
           ${setup.verificationSteps.map((step) => html`<li>${step}</li>`)}
         </ol>
-      </div>
-      <div class="channel-guide__note">
-        <div class="channel-guide__note-title">Live readiness</div>
-        <ul class="channel-guide__list channel-guide__readiness-list">
-          ${readinessItems.map(
-            (item) => html`
-              <li class=${item.done ? "is-done" : "is-pending"}>
-                <strong>${item.done ? "Done" : "Next"}:</strong> ${item.label}. ${item.detail}
-              </li>
-            `,
-          )}
-        </ul>
       </div>
       <div class="channel-guide__form">
         ${setup.fields.map((field) => renderGuidedField(field, props, configValue))}

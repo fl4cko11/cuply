@@ -45,6 +45,7 @@ import type {
 } from "./types.ts";
 import type {
   AutomationCalendarAssistantFormState,
+  AgentCreatePresetChoice,
   AutomationDailyNewsSourcesFormState,
   AutomationMessageSummaryFormState,
   ChatAttachment,
@@ -208,6 +209,11 @@ export type AppViewState = {
   agentsList: AgentsListResult | null;
   agentsError: string | null;
   agentsSelectedId: string | null;
+  agentCreateDialogOpen: boolean;
+  agentCreateBusy: boolean;
+  agentCreateName: string;
+  agentCreatePreset: AgentCreatePresetChoice;
+  agentCreateError: string | null;
   toolsCatalogLoading: boolean;
   toolsCatalogError: string | null;
   toolsCatalogResult: ToolsCatalogResult | null;

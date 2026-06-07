@@ -676,7 +676,7 @@ export async function addCronJob(state: CronState) {
       description: form.description.trim(),
     });
     if (payload.kind === "agentTurn" && presetKey === "daily-news-summary") {
-      payload.message = buildDailyNewsSummaryPrompt(form.payloadText, {
+      payload.message = buildDailyNewsSummaryPrompt(stripDailyNewsSourcesFromPrompt(form.payloadText), {
         dailyNewsSources: {
           searchAcrossWeb: state.automationDailyNewsSources.searchAcrossWeb,
           siteUrls: state.automationDailyNewsSources.siteUrlsText

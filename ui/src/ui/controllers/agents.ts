@@ -4,6 +4,7 @@ import {
 } from "../chat-model-ref.ts";
 import type { GatewayBrowserClient } from "../gateway.ts";
 import { resolveAgentIdFromSessionKey } from "../session-key.ts";
+import type { AgentWorkspacePresetId } from "../../../../src/shared/agent-presets.js";
 import type {
   AgentsListResult,
   ChatModelOverride,
@@ -12,7 +13,7 @@ import type {
   ToolsCatalogResult,
   ToolsEffectiveResult,
 } from "../types.ts";
-import { saveConfig } from "./config.ts";
+import { loadConfig, saveConfig } from "./config.ts";
 import type { ConfigState } from "./config.ts";
 import {
   formatMissingOperatorReadScopeMessage,
@@ -43,6 +44,12 @@ export type AgentsState = {
 };
 
 export type AgentsConfigSaveState = AgentsState & ConfigState;
+
+export type CreateAgentParams = {
+  name: string;
+  presetId?: AgentWorkspacePresetId | null;
+  workspace?: string | null;
+};
 
 function hasSelectedAgentMismatch(state: AgentsState, agentId: string): boolean {
   return Boolean(state.agentsSelectedId && state.agentsSelectedId !== agentId);
@@ -244,4 +251,27 @@ export async function saveAgentsConfig(state: AgentsConfigSaveState) {
   if (selectedBefore && state.agentsList?.agents.some((entry) => entry.id === selectedBefore)) {
     state.agentsSelectedId = selectedBefore;
   }
+}
+
+export async function createAgent(state: AgentsConfigSaveState, params: CreateAgentParams) {
+  if (!state.client || !state.connected) {
+    throw new Error("Not connected");
+  }
+  const name = params.name.trim();
+  if (!name) {
+    throw new Error("Agent name is required");
+  }
+  const result = await state.client.request<{
+    ok: true;
+    agentId: string;
+    name: string;
+    workspace: string;
+    model?: string;
+  }>("agents.create", {
+    name,
+    ...(params.workspace?.trim() ? { workspace: params.workspace.trim() } : {}),
+    ...(params.presetId ? { presetId: params.presetId } : {}),
+  });
+  await Promise.all([loadAgents(state), loadConfig(state)]);
+  return result;
 }

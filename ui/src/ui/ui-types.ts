@@ -34,6 +34,10 @@ export type AutomationMessageSummaryFormState = {
   gmailNodeId: string;
 };
 
+import type { AgentWorkspacePresetId } from "../../../src/shared/agent-presets.js";
+
+export type AgentCreatePresetChoice = AgentWorkspacePresetId | "blank";
+
 export type CronFormState = {
   name: string;
   description: string;

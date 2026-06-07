@@ -106,6 +106,7 @@ import type {
   ToolsEffectiveResult,
 } from "./types.ts";
 import {
+  type AgentCreatePresetChoice,
   type AutomationCalendarAssistantFormState,
   type AutomationDailyNewsSourcesFormState,
   type AutomationMessageSummaryFormState,
@@ -310,6 +311,11 @@ export class OpenClawApp extends LitElement {
   @state() agentsList: AgentsListResult | null = null;
   @state() agentsError: string | null = null;
   @state() agentsSelectedId: string | null = null;
+  @state() agentCreateDialogOpen = false;
+  @state() agentCreateBusy = false;
+  @state() agentCreateName = "";
+  @state() agentCreatePreset: AgentCreatePresetChoice = "blank";
+  @state() agentCreateError: string | null = null;
   @state() toolsCatalogLoading = false;
   @state() toolsCatalogError: string | null = null;
   @state() toolsCatalogResult: ToolsCatalogResult | null = null;

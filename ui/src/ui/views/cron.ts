@@ -1,6 +1,5 @@
 import { html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
-import type { ConfigUiHints } from "../types.ts";
 import {
   applyCalendarAssistantSourcesToPrompt,
   applyMessageSummarySourcesToPrompt,
@@ -40,7 +39,7 @@ import type {
   AutomationMessageSummaryFormState,
   CronFormState,
 } from "../ui-types.ts";
-import { renderChannelConfigForm } from "./channels.config.ts";
+import { getGuidedChannelSetup } from "./channels.config.ts";
 import { VISIBLE_CHANNEL_IDS } from "./channels.visible.ts";
 import { resolveNodeTargets } from "./nodes-shared.ts";
 
@@ -70,18 +69,11 @@ export type CronProps = {
   fieldErrors: CronFieldErrors;
   canSubmit: boolean;
   editingJobId: string | null;
-  channelStatus: Record<string, unknown>;
   channelAccounts: Record<string, ChannelAccountSnapshot[]>;
   channels: string[];
   channelLabels?: Record<string, string>;
   channelMeta?: ChannelUiMetaEntry[];
   nodes: Array<Record<string, unknown>>;
-  configSchema: unknown;
-  configSchemaLoading: boolean;
-  configForm: Record<string, unknown> | null;
-  configUiHints: ConfigUiHints;
-  configSaving: boolean;
-  configFormDirty: boolean;
   automationSetupBusyKey: string | null;
   automationSetupMessage: { kind: "success" | "error"; text: string } | null;
   runsJobId: string | null;
@@ -106,9 +98,7 @@ export type CronProps = {
   onMessageSummarySetupChange?: (patch: Partial<AutomationMessageSummaryFormState>) => void;
   onCalendarAssistantSetupChange?: (patch: Partial<AutomationCalendarAssistantFormState>) => void;
   onOpenAutomationSetup: () => void | Promise<void>;
-  onConfigPatch: (path: Array<string | number>, value: unknown) => void;
-  onConfigSave: () => void | Promise<void>;
-  onConfigReload: () => void | Promise<void>;
+  onOpenChannelManager?: (channelId: string) => void;
   onRefresh: () => void;
   onAdd: () => void;
   onEdit: (job: CronJob) => void;
@@ -145,82 +135,6 @@ export type CronProps = {
 
 export const CRON_JOBS_OVERLAY_TOGGLE_ID = "cron-jobs-overlay-toggle";
 export const CRON_FORM_OVERLAY_TOGGLE_ID = "cron-form-overlay-toggle";
-
-type AutomationSetupGuide = {
-  title: string;
-  summary: string;
-  note?: string;
-  steps: string[];
-  links?: Array<{ label: string; href: string }>;
-};
-
-const AUTOMATION_SETUP_GUIDES: Partial<Record<AutomationPresetKey, AutomationSetupGuide>> = {
-  "message-summary": {
-    title: "Connect Gmail for Message Summary",
-    summary:
-      "Choose exactly which inboxes and chat channels this automation should summarize. Open each source below, finish its setup, and only then turn it on for the digest.",
-    note:
-      "A source only becomes truly readable after setup is saved and at least one real inbound message has reached OpenClaw from that source.",
-    steps: [
-      "Turn on only the sources you really want in the summary.",
-      "For Gmail, complete the Google API and Gmail hook setup in the Gmail modal.",
-      "For Telegram, Discord, Slack, or WhatsApp, open the source modal and finish the chat visibility steps there.",
-      "If a source is selected here but still unreadable at runtime, the summary will call that out instead of inventing messages.",
-    ],
-    links: [
-      { label: "Official Gmail setup", href: "https://docs.openclaw.ai/automation/cron-jobs" },
-      { label: "Habr article", href: "https://habr.com/ru/articles/1024332/" },
-    ],
-  },
-  "calendar-assistant": {
-    title: "Connect Google Calendar for Calendar Assistant",
-    summary:
-      "Choose the calendar source you want this automation to use, then finish the connection steps inside its setup modal before relying on the schedule.",
-    note:
-      "Right now the cleanest guided path is Google Calendar via the documented skill flow from the Habr guide and ClawHub.",
-    steps: [
-      "Open the Google Calendar source modal below.",
-      "Install the skill with the action button there, then follow the OAuth and credential steps.",
-      "Only enable Google Calendar for this automation after the skill is installed and authorized.",
-      "If the selected calendar source is still unavailable at runtime, the automation should say that clearly.",
-    ],
-    links: [
-      { label: "Google Calendar skill", href: "https://clawhub.ai/adrianmiller99/google-calendar" },
-      { label: "OpenClaw skills docs", href: "https://docs.openclaw.ai/skills" },
-      { label: "Habr article", href: "https://habr.com/ru/articles/1024332/" },
-    ],
-  },
-};
-
-function renderAutomationSetupGuide(presetKey?: AutomationPresetKey | null) {
-  const guide = presetKey ? AUTOMATION_SETUP_GUIDES[presetKey] : null;
-  if (!guide) {
-    return nothing;
-  }
-  return html`
-    <div class="cron-form-section__note">
-      <div style="font-weight: 700; color: var(--text-strong);">${guide.title}</div>
-      <div>${guide.summary}</div>
-      ${guide.note ? html`<div>${guide.note}</div>` : nothing}
-      <ol style="margin: 0; padding-left: 18px; display: grid; gap: 8px;">
-        ${guide.steps.map((step) => html`<li>${step}</li>`)}
-      </ol>
-      ${guide.links?.length
-        ? html`
-            <div class="row" style="gap: 8px; flex-wrap: wrap;">
-              ${guide.links.map(
-                (link) => html`
-                  <a class="btn btn--sm" href=${link.href} target="_blank" rel="noreferrer">
-                    ${link.label}
-                  </a>
-                `,
-              )}
-            </div>
-          `
-        : nothing}
-    </div>
-  `;
-}
 
 function getRunStatusOptions(): Array<{ value: CronRunsStatusValue; label: string }> {
   return [
@@ -294,7 +208,8 @@ type AutomationSourceCard = {
   statusTone: "ok" | "warn" | "danger";
   selected: boolean;
   ready: boolean;
-  actionLabel: string;
+  connectLabel: string;
+  guideLabel: string;
   modalTitle: string;
 };
 
@@ -365,7 +280,8 @@ function resolveMessageSummaryChannelCards(props: CronProps): AutomationSourceCa
       statusTone,
       selected,
       ready: connected && hasInbound,
-      actionLabel: connected ? "Review setup" : "Connect channel",
+      connectLabel: connected ? "Channel settings" : "Connect channel",
+      guideLabel: "Guide",
       modalTitle: `${label} source setup`,
     };
   });
@@ -382,7 +298,8 @@ function resolveGmailCard(props: CronProps): AutomationSourceCard {
     statusTone: account ? "warn" : "danger",
     selected: config.includeGmail,
     ready: account.length > 0,
-    actionLabel: "Open Gmail setup",
+    connectLabel: "Open setup",
+    guideLabel: "Guide",
     modalTitle: "Gmail source setup",
   };
 }
@@ -407,9 +324,10 @@ function renderSourceStatusPill(card: AutomationSourceCard) {
 function renderSourceSelectionCard(params: {
   card: AutomationSourceCard;
   onToggle: (checked: boolean) => void;
-  onOpen: (event: Event) => void;
+  onConnect: (event: Event) => void;
+  onGuide?: (event: Event) => void;
 }) {
-  const { card, onToggle, onOpen } = params;
+  const { card, onToggle, onConnect, onGuide } = params;
   return html`
     <div class="cron-source-card">
       <label class="cron-source-card__select">
@@ -421,7 +339,14 @@ function renderSourceSelectionCard(params: {
       </label>
       <div class="cron-source-card__meta">
         ${renderSourceStatusPill(card)}
-        <button type="button" class="btn btn--sm" @click=${onOpen}>${card.actionLabel}</button>
+        <div class="cron-source-card__actions">
+          ${onGuide
+            ? html`
+                <button type="button" class="btn btn--sm" @click=${onGuide}>${card.guideLabel}</button>
+              `
+            : nothing}
+          <button type="button" class="btn btn--sm" @click=${onConnect}>${card.connectLabel}</button>
+        </div>
       </div>
     </div>
   `;
@@ -462,11 +387,10 @@ function renderGmailSetupDialog(props: CronProps) {
         <div class="md-preview-dialog__header">
           <div>
             <div class="md-preview-dialog__title">${card.modalTitle}</div>
-            <div class="muted">Finish this once and Gmail becomes a real Message Summary source.</div>
+            <div class="muted">Save the Gmail account and execution host here. Create schedule will run the actual setup command.</div>
           </div>
           <div class="md-preview-dialog__actions">
             <a class="btn btn--sm" href="https://docs.openclaw.ai/automation/cron-jobs" target="_blank" rel="noreferrer">Official docs</a>
-            <a class="btn btn--sm" href="https://habr.com/ru/articles/1024332/" target="_blank" rel="noreferrer">Habr article</a>
             <button type="button" class="btn btn--sm" @click=${closeCurrentDialog}>Close</button>
           </div>
         </div>
@@ -535,13 +459,16 @@ function renderGmailSetupDialog(props: CronProps) {
           <div class="row" style="gap: 8px; flex-wrap: wrap;">
             <button
               type="button"
-              class="btn"
-              @click=${() =>
+              class="btn primary"
+              @click=${(event: Event) => {
                 updateMessageSummarySourceSelection(props, {
-                  includeGmail: !config.includeGmail,
-                })}
+                  includeGmail: true,
+                  gmailAccount: setup.gmailAccount,
+                });
+                closeCurrentDialog(event);
+              }}
             >
-              ${config.includeGmail ? "Remove from summary" : "Use Gmail in summary"}
+              Save
             </button>
           </div>
         </div>
@@ -574,12 +501,11 @@ function renderCalendarSetupDialog(props: CronProps) {
         <div class="md-preview-dialog__header">
           <div>
             <div class="md-preview-dialog__title">Google Calendar source setup</div>
-            <div class="muted">Install the skill, finish OAuth, then enable this source for Calendar Assistant.</div>
+            <div class="muted">Save the Google Calendar credentials here. Create schedule will install the skill and write env for you.</div>
           </div>
           <div class="md-preview-dialog__actions">
             <a class="btn btn--sm" href="https://clawhub.ai/adrianmiller99/google-calendar" target="_blank" rel="noreferrer">Skill page</a>
             <a class="btn btn--sm" href="https://docs.openclaw.ai/skills" target="_blank" rel="noreferrer">Skills docs</a>
-            <a class="btn btn--sm" href="https://habr.com/ru/articles/1024332/" target="_blank" rel="noreferrer">Habr article</a>
             <button type="button" class="btn btn--sm" @click=${closeCurrentDialog}>Close</button>
           </div>
         </div>
@@ -661,13 +587,15 @@ function renderCalendarSetupDialog(props: CronProps) {
           <div class="row" style="gap: 8px; flex-wrap: wrap;">
             <button
               type="button"
-              class="btn"
-              @click=${() =>
+              class="btn primary"
+              @click=${(event: Event) => {
                 updateCalendarAssistantSourceSelection(props, {
-                  includeGoogleCalendar: !config.includeGoogleCalendar,
-                })}
+                  includeGoogleCalendar: true,
+                });
+                closeCurrentDialog(event);
+              }}
             >
-              ${config.includeGoogleCalendar ? "Remove from automation" : "Use Google Calendar"}
+              Save
             </button>
           </div>
         </div>
@@ -693,7 +621,8 @@ function renderMessageSummarySourceSection(props: CronProps) {
       ${renderSourceSelectionCard({
         card: gmailCard,
         onToggle: (checked) => updateMessageSummarySourceSelection(props, { includeGmail: checked }),
-        onOpen: (event) => openSourceDialog(event, "cron-message-summary-gmail-dialog", props.onOpenAutomationSetup),
+        onConnect: (event) =>
+          openSourceDialog(event, "cron-message-summary-gmail-dialog", props.onOpenAutomationSetup),
       })}
       <div class="cron-source-grid">
         ${channelCards.map((card) =>
@@ -708,7 +637,9 @@ function renderMessageSummarySourceSection(props: CronProps) {
               }
               updateMessageSummarySourceSelection(props, { channelIds: Array.from(selected) });
             },
-            onOpen: (event) => openSourceDialog(event, `cron-source-channel-${card.id}`, props.onOpenAutomationSetup),
+            onConnect: () => props.onOpenChannelManager?.(card.id),
+            onGuide: (event) =>
+              openSourceDialog(event, `cron-source-channel-${card.id}`, props.onOpenAutomationSetup),
           }),
         )}
       </div>
@@ -719,6 +650,7 @@ function renderMessageSummarySourceSection(props: CronProps) {
 }
 
 function renderChannelSourceDialog(props: CronProps, channelId: string, title: string) {
+  const setup = getGuidedChannelSetup(channelId);
   return html`
     <dialog
       id=${`cron-source-channel-${channelId}`}
@@ -734,48 +666,57 @@ function renderChannelSourceDialog(props: CronProps, channelId: string, title: s
         <div class="md-preview-dialog__header">
           <div>
             <div class="md-preview-dialog__title">${title}</div>
-            <div class="muted">
-              Finish the channel connection, then make the exact chats visible to Message Summary.
-            </div>
+            <div class="muted">This guide is specific to Message Summary. Use channel settings separately for the actual connection.</div>
           </div>
           <div class="md-preview-dialog__actions">
+            ${setup
+              ? html`
+                  <a class="btn btn--sm" href=${setup.docsUrl} target="_blank" rel="noreferrer">
+                    Official docs
+                  </a>
+                `
+              : nothing}
             <button type="button" class="btn btn--sm" @click=${closeCurrentDialog}>Close</button>
           </div>
         </div>
         <div class="md-preview-dialog__body" style="display: grid; gap: 16px;">
-          ${renderChannelConfigForm({
-            channelId,
-            snapshot: {
-              ts: 0,
-              channelOrder: props.channels,
-              channelLabels: props.channelLabels ?? {},
-              channelMeta: props.channelMeta ?? [],
-              channels: props.channelStatus,
-              channelAccounts: props.channelAccounts,
-              channelDefaultAccountId: {},
-            },
-            configValue: props.configForm,
-            schema: props.configSchema,
-            uiHints: props.configUiHints,
-            disabled: props.configSaving || props.configSchemaLoading,
-            onPatch: props.onConfigPatch,
-          })}
+          ${setup
+            ? html`
+                <div class="channel-guide__note">
+                  <div class="channel-guide__note-title">What Message Summary can read</div>
+                  <div class="channel-guide__body">${setup.messageSummaryOutcome}</div>
+                </div>
+                ${setup.chatAccessSteps.length > 0
+                  ? html`
+                      <div class="channel-guide__note">
+                        <div class="channel-guide__note-title">Make the right chats visible</div>
+                        <ol class="channel-guide__list">
+                          ${setup.chatAccessSteps.map((step) => html`<li>${step}</li>`)}
+                        </ol>
+                      </div>
+                    `
+                  : nothing}
+                <div class="channel-guide__note">
+                  <div class="channel-guide__note-title">Verify before relying on the digest</div>
+                  <ol class="channel-guide__list">
+                    ${setup.verificationSteps.map((step) => html`<li>${step}</li>`)}
+                  </ol>
+                </div>
+              `
+            : html`
+                <div class="channel-guide__note">
+                  <div class="channel-guide__body">
+                    Open the channel settings first, then send a real inbound message from the exact chat you want Message Summary to summarize.
+                  </div>
+                </div>
+              `}
           <div class="row channel-config-section__actions">
             <button
               type="button"
               class="btn primary"
-              ?disabled=${props.configSaving}
-              @click=${() => props.onConfigSave()}
+              @click=${() => props.onOpenChannelManager?.(channelId)}
             >
-              ${props.configSaving ? "Saving…" : "Save channel settings"}
-            </button>
-            <button
-              type="button"
-              class="btn"
-              ?disabled=${props.configSaving || props.configSchemaLoading}
-              @click=${() => props.onConfigReload()}
-            >
-              Reload
+              Open channel settings
             </button>
           </div>
         </div>
@@ -794,7 +735,8 @@ function renderCalendarAssistantSourceSection(props: CronProps) {
     statusTone: config.includeGoogleCalendar ? "ok" : "warn",
     selected: config.includeGoogleCalendar,
     ready: config.includeGoogleCalendar,
-    actionLabel: "Open setup",
+    connectLabel: "Open setup",
+    guideLabel: "Guide",
     modalTitle: "Google Calendar source setup",
   };
   return html`
@@ -811,7 +753,7 @@ function renderCalendarAssistantSourceSection(props: CronProps) {
         card,
         onToggle: (checked) =>
           updateCalendarAssistantSourceSelection(props, { includeGoogleCalendar: checked }),
-        onOpen: (event) =>
+        onConnect: (event) =>
           openSourceDialog(
             event,
             "cron-calendar-assistant-google-calendar-dialog",
@@ -1678,6 +1620,10 @@ export function renderCron(props: CronProps) {
           <section class="cron-form-section">
             <div class="cron-form-section__title">${t("cron.form.execution")}</div>
             <div class="cron-form-section__sub">${t("cron.form.executionSub")}</div>
+            <div class="cron-form-section__note">
+              By default this creates a working assistant run for you. Advanced routing, wake
+              modes, model overrides, and timeout controls are available below if you need them.
+            </div>
             ${isDailyNewsPreset
               ? html`
                   <div class="cron-form-section__note">
@@ -1685,14 +1631,7 @@ export function renderCron(props: CronProps) {
                     constraints, or formatting rules, append them at the end of the prompt below.
                   </div>
                 `
-              : html`
-                  <div class="cron-form-section__note">
-                    By default this creates a working assistant run for you. Advanced routing,
-                    wake modes, model overrides, and timeout controls are available below if you
-                    need them.
-                  </div>
-                `}
-            ${renderAutomationSetupGuide(props.automationPresetKey)}
+              : nothing}
             ${props.automationPresetKey === "message-summary"
               ? renderMessageSummarySourceSection(props)
               : nothing}

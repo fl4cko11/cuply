@@ -39,6 +39,7 @@ import {
 } from "../../infra/fs-safe.js";
 import { movePathToTrash } from "../../plugin-sdk/browser-maintenance.js";
 import { DEFAULT_AGENT_ID, normalizeAgentId } from "../../routing/session-key.js";
+import { maybeGetAgentWorkspacePreset } from "../../shared/agent-presets.js";
 import { resolveUserPath } from "../../utils.js";
 import {
   ErrorCodes,
@@ -339,6 +340,29 @@ async function writeWorkspaceFileOrRespond(params: {
   return true;
 }
 
+async function writeWorkspacePresetFilesOrRespond(params: {
+  respond: RespondFn;
+  workspaceDir: string;
+  presetId: string | undefined;
+}): Promise<boolean> {
+  const preset = maybeGetAgentWorkspacePreset(params.presetId);
+  if (!preset) {
+    return true;
+  }
+  for (const [name, content] of Object.entries(preset.files)) {
+    const ok = await writeWorkspaceFileOrRespond({
+      respond: params.respond,
+      workspaceDir: params.workspaceDir,
+      name,
+      content,
+    });
+    if (!ok) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function normalizeIdentityForFile(
   identity: IdentityConfig | undefined,
 ): IdentityConfig | undefined {
@@ -477,7 +501,10 @@ export const agentsHandlers: GatewayRequestHandlers = {
       return;
     }
 
-    const workspaceDir = resolveUserPath(params.workspace.trim());
+    const workspaceDir =
+      typeof params.workspace === "string" && params.workspace.trim()
+        ? resolveUserPath(params.workspace.trim())
+        : resolveAgentWorkspaceDir(cfg, agentId);
 
     const safeName = sanitizeIdentityLine(rawName);
     const model = resolveOptionalStringParam(params.model);
@@ -507,6 +534,16 @@ export const agentsHandlers: GatewayRequestHandlers = {
     const skipBootstrap = Boolean(nextConfig.agents?.defaults?.skipBootstrap);
     await ensureAgentWorkspace({ dir: workspaceDir, ensureBootstrapFiles: !skipBootstrap });
     await fs.mkdir(resolveSessionTranscriptsDirForAgent(agentId), { recursive: true });
+
+    if (
+      !(await writeWorkspacePresetFilesOrRespond({
+        respond,
+        workspaceDir,
+        presetId: params.presetId,
+      }))
+    ) {
+      return;
+    }
 
     const persistedIdentity = normalizeIdentityForFile(resolveAgentIdentity(nextConfig, agentId));
     if (persistedIdentity) {

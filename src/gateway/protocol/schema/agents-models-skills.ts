@@ -1,5 +1,10 @@
 import { Type } from "@sinclair/typebox";
+import { AGENT_WORKSPACE_PRESET_IDS } from "../../../shared/agent-presets.js";
 import { NonEmptyString } from "./primitives.js";
+
+const AgentWorkspacePresetIdSchema = Type.Union(
+  AGENT_WORKSPACE_PRESET_IDS.map((id) => Type.Literal(id)),
+);
 
 export const ModelChoiceSchema = Type.Object(
   {
@@ -58,10 +63,11 @@ export const AgentsListResultSchema = Type.Object(
 export const AgentsCreateParamsSchema = Type.Object(
   {
     name: NonEmptyString,
-    workspace: NonEmptyString,
+    workspace: Type.Optional(NonEmptyString),
     model: Type.Optional(NonEmptyString),
     emoji: Type.Optional(Type.String()),
     avatar: Type.Optional(Type.String()),
+    presetId: Type.Optional(AgentWorkspacePresetIdSchema),
   },
   { additionalProperties: false },
 );

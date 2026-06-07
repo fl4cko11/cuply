@@ -1100,6 +1100,8 @@
 }
 
 .cron-form-section__note {
+  width: 100%;
+  max-width: none;
   border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
   border-radius: var(--radius-md);
   padding: 12px 14px;
@@ -1302,7 +1304,7 @@
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
-  max-width: 72ch;
+  max-width: none;
 }
 
 .cron-source-grid {
@@ -1362,6 +1364,116 @@
   align-content: center;
 }
 
+.cron-source-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.agent-create-dialog {
+  width: min(1080px, calc(100vw - 48px));
+}
+
+.agent-create-dialog__sub {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.agent-create-dialog__body {
+  display: grid;
+  gap: 18px;
+}
+
+.agent-create-dialog__section {
+  display: grid;
+  gap: 12px;
+}
+
+.agent-create-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.agent-create-preset-card {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  transition:
+    border-color 140ms ease,
+    transform 140ms ease,
+    background 140ms ease;
+}
+
+.agent-create-preset-card:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.agent-create-preset-card--active {
+  border-color: rgba(93, 170, 255, 0.9);
+  background: rgba(93, 170, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(93, 170, 255, 0.22);
+}
+
+.agent-create-preset-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.agent-create-preset-card__badge,
+.agent-create-preset-card__tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.agent-create-preset-card__check {
+  min-height: 20px;
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.agent-create-preset-card__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.agent-create-preset-card__desc {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.agent-create-preset-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.agent-create-dialog__footer {
+  gap: 16px;
+}
+
+.agent-create-dialog__footer-copy {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 @media (max-width: 900px) {
   .cron-source-card {
     grid-template-columns: 1fr;
@@ -1369,6 +1481,14 @@
 
   .cron-source-card__meta {
     justify-items: start;
+  }
+
+  .cron-source-card__actions {
+    justify-content: flex-start;
+  }
+
+  .agent-create-dialog {
+    width: min(100vw - 24px, 1080px);
   }
 }
 

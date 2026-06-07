@@ -1,11 +1,13 @@
 import { html, nothing } from "lit";
 import { applyMergePatch } from "../../../src/config/merge-patch.ts";
 import {
+  buildDailyNewsSummaryPrompt,
   buildAutomationCronJobCreate,
   maybeGetAutomationPreset,
   parseCalendarAssistantSourcesFromPrompt,
   parseMessageSummarySourcesFromPrompt,
   resolveAutomationPresetKeyFromCronJob,
+  stripDailyNewsSourcesFromPrompt,
   type AutomationPresetKey,
 } from "../../../src/shared/automation-presets.js";
 import {
@@ -36,6 +38,7 @@ import { loadAgentIdentities, loadAgentIdentity } from "./controllers/agent-iden
 import { loadAgentSkills } from "./controllers/agent-skills.ts";
 import {
   buildToolsEffectiveRequestKey,
+  createAgent,
   loadAgents,
   loadToolsCatalog,
   loadToolsEffective,
@@ -161,6 +164,7 @@ import { renderExecApprovalPrompt } from "./views/exec-approval.ts";
 import { renderGatewayUrlConfirmation } from "./views/gateway-url-confirmation.ts";
 import { renderLoginGate } from "./views/login-gate.ts";
 import { renderOverview } from "./views/overview.ts";
+import { renderAgentCreateDialog } from "./views/agents-create-dialog.ts";
 
 // Lazy-loaded view modules – deferred so the initial bundle stays small.
 // Each loader resolves once; subsequent calls return the cached module.
@@ -1173,10 +1177,16 @@ export function renderApp(state: AppViewState) {
       deliveryAccountId: draft.delivery?.accountId ?? "",
       deliveryBestEffort: draft.delivery?.bestEffort ?? false,
     });
-    state.automationDailyNewsSources =
-      presetKey === "daily-news-summary"
-        ? { searchAcrossWeb: true, siteUrlsText: "" }
-        : state.automationDailyNewsSources;
+    if (presetKey === "daily-news-summary") {
+      state.automationDailyNewsSources = { searchAcrossWeb: true, siteUrlsText: "" };
+      state.cronForm = normalizeCronFormState({
+        ...state.cronForm,
+        payloadText: buildDailyNewsSummaryPrompt(draft.payload.message, {
+          searchAcrossWeb: true,
+          siteUrls: [],
+        }),
+      });
+    }
     state.automationMessageSummary =
       presetKey === "message-summary"
         ? {
@@ -1888,7 +1898,6 @@ export function renderApp(state: AppViewState) {
                   dailyNewsSources: state.automationDailyNewsSources,
                   messageSummarySetup: state.automationMessageSummary,
                   calendarAssistantSetup: state.automationCalendarAssistant,
-                  channelStatus: state.channelsSnapshot?.channels ?? {},
                   channelAccounts: state.channelsSnapshot?.channelAccounts ?? {},
                   channels: state.channelsSnapshot?.channelMeta?.length
                     ? state.channelsSnapshot.channelMeta.map((entry) => entry.id)
@@ -1896,12 +1905,6 @@ export function renderApp(state: AppViewState) {
                   channelLabels: state.channelsSnapshot?.channelLabels ?? {},
                   channelMeta: state.channelsSnapshot?.channelMeta ?? [],
                   nodes: state.nodes,
-                  configSchema: state.configSchema,
-                  configSchemaLoading: state.configSchemaLoading,
-                  configForm: state.configForm,
-                  configUiHints: state.configUiHints,
-                  configSaving: state.configSaving,
-                  configFormDirty: state.configFormDirty,
                   automationSetupBusyKey: state.automationSetupBusyKey,
                   automationSetupMessage: state.automationSetupMessage,
                   runsJobId: state.cronRunsJobId,
@@ -1928,10 +1931,29 @@ export function renderApp(state: AppViewState) {
                     state.cronFieldErrors = validateCronForm(state.cronForm);
                   },
                   onDailyNewsSourcesChange: (patch) => {
-                    state.automationDailyNewsSources = {
+                    const nextSources = {
                       ...state.automationDailyNewsSources,
                       ...patch,
                     };
+                    state.automationDailyNewsSources = nextSources;
+                    const presetKey = resolveAutomationPresetKeyFromCronJob({
+                      name: state.cronForm.name,
+                      description: state.cronForm.description,
+                    });
+                    if (presetKey === "daily-news-summary") {
+                      const basePrompt = stripDailyNewsSourcesFromPrompt(state.cronForm.payloadText);
+                      state.cronForm = normalizeCronFormState({
+                        ...state.cronForm,
+                        payloadText: buildDailyNewsSummaryPrompt(basePrompt, {
+                          searchAcrossWeb: nextSources.searchAcrossWeb,
+                          siteUrls: nextSources.siteUrlsText
+                            .split(/\r?\n|,/)
+                            .map((value) => value.trim())
+                            .filter(Boolean),
+                        }),
+                      });
+                      state.cronFieldErrors = validateCronForm(state.cronForm);
+                    }
                     requestHostUpdate?.();
                   },
                   onMessageSummarySetupChange: (patch) => {
@@ -1949,9 +1971,15 @@ export function renderApp(state: AppViewState) {
                     requestHostUpdate?.();
                   },
                   onOpenAutomationSetup: () => ensureAutomationSetupNodes(state),
-                  onConfigPatch: (path, value) => updateConfigFormValue(state, path, value),
-                  onConfigSave: () => state.handleChannelConfigSave(),
-                  onConfigReload: () => state.handleChannelConfigReload(),
+                  onOpenChannelManager: () => {
+                    state.agentsSelectedId =
+                      state.agentsSelectedId ??
+                      state.agentsList?.defaultId ??
+                      state.agentsList?.agents?.[0]?.id ??
+                      null;
+                    state.agentsPanel = "channels";
+                    state.setTab("agents" as import("./navigation.ts").Tab);
+                  },
                   onRefresh: () => state.loadCron(),
                   onAdd: () => createCronJobWithAutomationSetup(),
                   onEdit: (job) => startCronEdit(state, job),
@@ -2050,7 +2078,6 @@ export function renderApp(state: AppViewState) {
                 dailyNewsSources: state.automationDailyNewsSources,
                 messageSummarySetup: state.automationMessageSummary,
                 calendarAssistantSetup: state.automationCalendarAssistant,
-                channelStatus: state.channelsSnapshot?.channels ?? {},
                 channelAccounts: state.channelsSnapshot?.channelAccounts ?? {},
                 channels: state.channelsSnapshot?.channelMeta?.length
                   ? state.channelsSnapshot.channelMeta.map((entry) => entry.id)
@@ -2058,12 +2085,6 @@ export function renderApp(state: AppViewState) {
                 channelLabels: state.channelsSnapshot?.channelLabels ?? {},
                 channelMeta: state.channelsSnapshot?.channelMeta ?? [],
                 nodes: state.nodes,
-                configSchema: state.configSchema,
-                configSchemaLoading: state.configSchemaLoading,
-                configForm: state.configForm,
-                configUiHints: state.configUiHints,
-                configSaving: state.configSaving,
-                configFormDirty: state.configFormDirty,
                 automationSetupBusyKey: state.automationSetupBusyKey,
                 automationSetupMessage: state.automationSetupMessage,
                 runsJobId: state.cronRunsJobId,
@@ -2090,10 +2111,29 @@ export function renderApp(state: AppViewState) {
                   state.cronFieldErrors = validateCronForm(state.cronForm);
                 },
                 onDailyNewsSourcesChange: (patch) => {
-                  state.automationDailyNewsSources = {
+                  const nextSources = {
                     ...state.automationDailyNewsSources,
                     ...patch,
                   };
+                  state.automationDailyNewsSources = nextSources;
+                  const presetKey = resolveAutomationPresetKeyFromCronJob({
+                    name: state.cronForm.name,
+                    description: state.cronForm.description,
+                  });
+                  if (presetKey === "daily-news-summary") {
+                    const basePrompt = stripDailyNewsSourcesFromPrompt(state.cronForm.payloadText);
+                    state.cronForm = normalizeCronFormState({
+                      ...state.cronForm,
+                      payloadText: buildDailyNewsSummaryPrompt(basePrompt, {
+                        searchAcrossWeb: nextSources.searchAcrossWeb,
+                        siteUrls: nextSources.siteUrlsText
+                          .split(/\r?\n|,/)
+                          .map((value) => value.trim())
+                          .filter(Boolean),
+                      }),
+                    });
+                    state.cronFieldErrors = validateCronForm(state.cronForm);
+                  }
                   requestHostUpdate?.();
                 },
                 onMessageSummarySetupChange: (patch) => {
@@ -2111,9 +2151,15 @@ export function renderApp(state: AppViewState) {
                   requestHostUpdate?.();
                 },
                 onOpenAutomationSetup: () => ensureAutomationSetupNodes(state),
-                onConfigPatch: (path, value) => updateConfigFormValue(state, path, value),
-                onConfigSave: () => state.handleChannelConfigSave(),
-                onConfigReload: () => state.handleChannelConfigReload(),
+                onOpenChannelManager: () => {
+                  state.agentsSelectedId =
+                    state.agentsSelectedId ??
+                    state.agentsList?.defaultId ??
+                    state.agentsList?.agents?.[0]?.id ??
+                    null;
+                  state.agentsPanel = "channels";
+                  state.setTab("agents" as import("./navigation.ts").Tab);
+                },
                 onRefresh: () => state.loadCron(),
                 onAdd: () => createCronJobWithAutomationSetup(),
                 onEdit: (job) => startCronEdit(state, job),
@@ -2555,57 +2601,69 @@ export function renderApp(state: AppViewState) {
                   state.agentsSelectedId = null;
                 },
                 onCreateAgent: () => {
-                  const rawName = window.prompt("New agent name", "");
-                  if (rawName === null) {
-                    return;
-                  }
-                  const trimmed = rawName.trim();
-                  if (!trimmed) {
-                    return;
-                  }
-                  // Generate id slug from name: lowercase, alnum + dashes
-                  const baseSlug =
-                    trimmed
-                      .toLowerCase()
-                      .replace(/[^a-z0-9]+/g, "-")
-                      .replace(/^-+|-+$/g, "") || "agent";
-                  const existingIds = new Set<string>(
-                    (state.agentsList?.agents ?? []).map((a) => a.id),
-                  );
-                  let candidate = baseSlug;
-                  let suffix = 2;
-                  while (existingIds.has(candidate)) {
-                    candidate = `${baseSlug}-${suffix++}`;
-                  }
-                  // Preserve every agent the gateway currently knows about
-                  // before appending the new one. Without this, an implicit
-                  // default agent (e.g. "main" that lives outside agents.list)
-                  // gets dropped the moment we save an explicit list.
-                  for (const existing of state.agentsList?.agents ?? []) {
-                    ensureAgentConfigEntry(state, existing.id);
-                  }
-                  const newIndex = ensureAgentConfigEntry(state, candidate);
-                  if (newIndex < 0) {
-                    return;
-                  }
-                  // Strip the gateway's read-only derived defaultId field if
-                  // it leaked into the form — the schema doesn't accept it.
-                  removeConfigFormValue(state, ["agents", "defaultId"]);
-                  updateConfigFormValue(
-                    state,
-                    ["agents", "list", newIndex, "name"],
-                    trimmed,
-                  );
-                  state.agentsSelectedId = candidate;
-                  state.agentsPanel = "files";
-                  // Persist immediately so the gateway knows about the new
-                  // agent — otherwise opening Files / switching to it in chat
-                  // hits a "unknown agent id" error.
-                  void saveAgentsConfig(state);
+                  state.agentCreateDialogOpen = true;
+                  state.agentCreateError = null;
+                  state.agentCreateBusy = false;
+                  state.agentCreateName = "";
+                  state.agentCreatePreset = "blank";
                 },
               }),
             )
           : nothing}
+        ${renderAgentCreateDialog({
+          open: state.tab === "agents" && state.agentCreateDialogOpen,
+          busy: state.agentCreateBusy,
+          error: state.agentCreateError,
+          name: state.agentCreateName,
+          preset: state.agentCreatePreset,
+          onClose: () => {
+            state.agentCreateDialogOpen = false;
+            state.agentCreateBusy = false;
+            state.agentCreateError = null;
+          },
+          onNameChange: (next) => {
+            state.agentCreateName = next;
+            if (state.agentCreateError) {
+              state.agentCreateError = null;
+            }
+          },
+          onPresetChange: (next) => {
+            state.agentCreatePreset = next;
+            if (state.agentCreateError) {
+              state.agentCreateError = null;
+            }
+          },
+          onCreate: async () => {
+            if (state.agentCreateBusy) {
+              return;
+            }
+            const name = state.agentCreateName.trim();
+            if (!name) {
+              state.agentCreateError = "Agent name is required.";
+              return;
+            }
+            state.agentCreateBusy = true;
+            state.agentCreateError = null;
+            try {
+              const result = await createAgent(state, {
+                name,
+                presetId:
+                  state.agentCreatePreset === "blank" ? null : state.agentCreatePreset,
+              });
+              state.agentCreateDialogOpen = false;
+              state.agentCreateName = "";
+              state.agentCreatePreset = "blank";
+              state.agentsSelectedId = result.agentId;
+              state.agentsPanel = "files";
+              void loadAgentFiles(state, result.agentId);
+              void loadAgentIdentity(state, result.agentId);
+            } catch (error) {
+              state.agentCreateError = String(error);
+            } finally {
+              state.agentCreateBusy = false;
+            }
+          },
+        })}
         ${state.tab === "skills"
           ? lazyRender(lazySkills, (m) =>
               m.renderSkills({
