@@ -106,7 +106,9 @@ import type {
   ToolsEffectiveResult,
 } from "./types.ts";
 import {
+  type AutomationCalendarAssistantFormState,
   type AutomationDailyNewsSourcesFormState,
+  type AutomationMessageSummaryFormState,
   type ChatAttachment,
   type ChatQueueItem,
   type CronFormState,
@@ -438,6 +440,16 @@ export class OpenClawApp extends LitElement {
     searchAcrossWeb: true,
     siteUrlsText: "",
   };
+  @state() automationMessageSummary: AutomationMessageSummaryFormState = {
+    gmailAccount: "",
+    gmailNodeId: "",
+  };
+  @state() automationCalendarAssistant: AutomationCalendarAssistantFormState = {
+    googleClientId: "",
+    googleClientSecret: "",
+    googleRefreshToken: "",
+    googleCalendarId: "",
+  };
   @state() cronFieldErrors: import("./controllers/cron.js").CronFieldErrors = {};
   @state() cronEditingJobId: string | null = null;
   @state() cronRunsJobId: string | null = null;
@@ -456,6 +468,8 @@ export class OpenClawApp extends LitElement {
   @state() cronModelSuggestions: string[] = [];
   @state() cronBusy = false;
   @state() automationView: "index" | "cron-jobs" = "index";
+  @state() automationSetupBusyKey: string | null = null;
+  @state() automationSetupMessage: { kind: "success" | "error"; text: string } | null = null;
 
   @state() updateAvailable: import("./types.js").UpdateAvailable | null = null;
 

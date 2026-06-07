@@ -44,7 +44,9 @@ import type {
   ToolsCatalogResult,
 } from "./types.ts";
 import type {
+  AutomationCalendarAssistantFormState,
   AutomationDailyNewsSourcesFormState,
+  AutomationMessageSummaryFormState,
   ChatAttachment,
   ChatQueueItem,
 } from "./ui-types.ts";
@@ -105,6 +107,10 @@ export type AppViewState = {
   billingLastRequestCredits: number | null;
   billingLastRequestAt: string | null;
   automationDailyNewsSources: AutomationDailyNewsSourcesFormState;
+  automationMessageSummary: AutomationMessageSummaryFormState;
+  automationCalendarAssistant: AutomationCalendarAssistantFormState;
+  automationSetupBusyKey: string | null;
+  automationSetupMessage: { kind: "success" | "error"; text: string } | null;
   nodesLoading: boolean;
   nodes: Array<Record<string, unknown>>;
   chatNewMessagesBelow: boolean;

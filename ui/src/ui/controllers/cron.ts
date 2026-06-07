@@ -1,9 +1,10 @@
 import { t } from "../../i18n/index.ts";
 import {
-  buildAutomationPresetPrompt,
-  getAutomationPreset,
+  buildDailyNewsSummaryPrompt,
   parseDailyNewsSourcesConfigFromPrompt,
+  parseMessageSummarySourcesFromPrompt,
   resolveAutomationPresetKeyFromCronJob,
+  stripDailyNewsSourcesFromPrompt,
 } from "../../../../src/shared/automation-presets.js";
 import { DEFAULT_CRON_FORM } from "../app-defaults.ts";
 import { toNumber } from "../format.ts";
@@ -24,7 +25,12 @@ import type {
   CronStatus,
 } from "../types.ts";
 import { CRON_CHANNEL_LAST } from "../ui-types.ts";
-import type { AutomationDailyNewsSourcesFormState, CronFormState } from "../ui-types.ts";
+import type {
+  AutomationCalendarAssistantFormState,
+  AutomationDailyNewsSourcesFormState,
+  AutomationMessageSummaryFormState,
+  CronFormState,
+} from "../ui-types.ts";
 import {
   formatMissingOperatorReadScopeMessage,
   isMissingOperatorReadScopeError,
@@ -71,6 +77,8 @@ export type CronState = {
   cronStatus: CronStatus | null;
   cronError: string | null;
   automationDailyNewsSources: AutomationDailyNewsSourcesFormState;
+  automationMessageSummary: AutomationMessageSummaryFormState;
+  automationCalendarAssistant: AutomationCalendarAssistantFormState;
   cronForm: CronFormState;
   cronFieldErrors: CronFieldErrors;
   cronEditingJobId: string | null;
@@ -399,6 +407,16 @@ function resetCronFormToDefaults(state: CronState) {
     searchAcrossWeb: true,
     siteUrlsText: "",
   };
+  state.automationMessageSummary = {
+    gmailAccount: "",
+    gmailNodeId: "",
+  };
+  state.automationCalendarAssistant = {
+    googleClientId: "",
+    googleClientSecret: "",
+    googleRefreshToken: "",
+    googleCalendarId: "",
+  };
   state.cronFieldErrors = validateCronForm(state.cronForm);
 }
 
@@ -658,7 +676,7 @@ export async function addCronJob(state: CronState) {
       description: form.description.trim(),
     });
     if (payload.kind === "agentTurn" && presetKey === "daily-news-summary") {
-      payload.message = buildAutomationPresetPrompt(getAutomationPreset(presetKey), {
+      payload.message = buildDailyNewsSummaryPrompt(form.payloadText, {
         dailyNewsSources: {
           searchAcrossWeb: state.automationDailyNewsSources.searchAcrossWeb,
           siteUrls: state.automationDailyNewsSources.siteUrlsText
@@ -872,12 +890,37 @@ export function startCronEdit(state: CronState, job: CronJob) {
   state.cronEditingJobId = job.id;
   state.cronRunsJobId = job.id;
   state.cronForm = jobToForm(job, state.cronForm);
+  state.automationDailyNewsSources = {
+    searchAcrossWeb: true,
+    siteUrlsText: "",
+  };
+  state.automationMessageSummary = {
+    gmailAccount: "",
+    gmailNodeId: "",
+  };
+  state.automationCalendarAssistant = {
+    googleClientId: "",
+    googleClientSecret: "",
+    googleRefreshToken: "",
+    googleCalendarId: "",
+  };
   const presetKey = resolveAutomationPresetKeyFromCronJob(job);
   if (presetKey === "daily-news-summary" && job.payload.kind === "agentTurn") {
     const parsedSources = parseDailyNewsSourcesConfigFromPrompt(job.payload.message);
     state.automationDailyNewsSources = {
       searchAcrossWeb: parsedSources?.searchAcrossWeb ?? true,
       siteUrlsText: parsedSources?.siteUrls.join("\n") ?? "",
+    };
+    state.cronForm = {
+      ...state.cronForm,
+      payloadText: stripDailyNewsSourcesFromPrompt(job.payload.message),
+    };
+  }
+  if (presetKey === "message-summary" && job.payload.kind === "agentTurn") {
+    const parsedSources = parseMessageSummarySourcesFromPrompt(job.payload.message);
+    state.automationMessageSummary = {
+      gmailAccount: parsedSources?.gmailAccount ?? "",
+      gmailNodeId: "",
     };
   }
   state.cronFieldErrors = validateCronForm(state.cronForm);
@@ -909,12 +952,37 @@ export function startCronClone(state: CronState, job: CronJob) {
   const cloned = jobToForm(job, state.cronForm);
   cloned.name = buildCloneName(job.name, existingNames);
   state.cronForm = cloned;
+  state.automationDailyNewsSources = {
+    searchAcrossWeb: true,
+    siteUrlsText: "",
+  };
+  state.automationMessageSummary = {
+    gmailAccount: "",
+    gmailNodeId: "",
+  };
+  state.automationCalendarAssistant = {
+    googleClientId: "",
+    googleClientSecret: "",
+    googleRefreshToken: "",
+    googleCalendarId: "",
+  };
   const presetKey = resolveAutomationPresetKeyFromCronJob(job);
   if (presetKey === "daily-news-summary" && job.payload.kind === "agentTurn") {
     const parsedSources = parseDailyNewsSourcesConfigFromPrompt(job.payload.message);
     state.automationDailyNewsSources = {
       searchAcrossWeb: parsedSources?.searchAcrossWeb ?? true,
       siteUrlsText: parsedSources?.siteUrls.join("\n") ?? "",
+    };
+    state.cronForm = {
+      ...state.cronForm,
+      payloadText: stripDailyNewsSourcesFromPrompt(job.payload.message),
+    };
+  }
+  if (presetKey === "message-summary" && job.payload.kind === "agentTurn") {
+    const parsedSources = parseMessageSummarySourcesFromPrompt(job.payload.message);
+    state.automationMessageSummary = {
+      gmailAccount: parsedSources?.gmailAccount ?? "",
+      gmailNodeId: "",
     };
   }
   state.cronFieldErrors = validateCronForm(state.cronForm);

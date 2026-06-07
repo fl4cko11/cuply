@@ -19,12 +19,10 @@ export type AutomationsProps = {
   automationLocked: boolean;
   automationView: "index" | "cron-jobs";
   agentsList: AgentsListResult | null;
-  selectedAgentId: string | null;
   cronStatus: CronStatus | null;
   cronJobs: CronJob[];
   cronRuns: CronRunLogEntry[];
   cronProps: CronProps;
-  onSelectAgent: (agentId: string) => void;
   onOpenCronWorkspace: () => void;
   onBackToIndex: () => void;
   onCreatePreset: (key: AutomationPresetKey) => void;
@@ -48,15 +46,11 @@ function closeOverlay(toggleId: string) {
 }
 
 export function renderAutomations(props: AutomationsProps) {
-  const agents = props.agentsList?.agents ?? [];
-  const selectedAgentId = props.selectedAgentId ?? props.agentsList?.defaultId ?? agents[0]?.id ?? null;
-  const agentJobs = selectedAgentId
-    ? props.cronJobs.filter((job) => job.agentId === selectedAgentId)
-    : [];
-  const runsJobIds = new Set(agentJobs.map((job) => job.id));
-  const agentRuns = props.cronRuns.filter((entry) => runsJobIds.has(entry.jobId));
+  const allJobs = props.cronJobs;
+  const runsJobIds = new Set(allJobs.map((job) => job.id));
+  const allRuns = props.cronRuns.filter((entry) => runsJobIds.has(entry.jobId));
   const presetJobs = new Map<AutomationPresetKey, CronJob>();
-  for (const job of agentJobs) {
+  for (const job of allJobs) {
     const presetKey = resolveAutomationPresetKeyFromCronJob(job);
     if (presetKey && !presetJobs.has(presetKey)) {
       presetJobs.set(presetKey, job);
@@ -75,23 +69,6 @@ export function renderAutomations(props: AutomationsProps) {
                 later.
               </div>
             </div>
-            <label class="field automations-page__agent-select">
-              <span>Agent</span>
-              <select
-                .value=${selectedAgentId ?? ""}
-                ?disabled=${agents.length <= 1}
-                @change=${(event: Event) => {
-                  const next = (event.target as HTMLSelectElement).value;
-                  if (next) {
-                    props.onSelectAgent(next);
-                  }
-                }}
-              >
-                ${agents.map(
-                  (agent) => html`<option value=${agent.id}>${agent.name || agent.id}</option>`,
-                )}
-              </select>
-            </label>
           </div>
 
           ${props.automationLocked
@@ -110,11 +87,11 @@ export function renderAutomations(props: AutomationsProps) {
               </div>
               <h4 class="automation-system-card__title">Cron Jobs</h4>
               <p class="automation-system-card__description">
-                Scheduled runs, preset automations, and delivery history for the selected agent.
+                Scheduled runs, preset automations, and delivery history across your assistants.
               </p>
               <div class="automation-system-card__meta">
-                <span>${agentJobs.length} jobs</span>
-                <span>${agentRuns.length} recent runs</span>
+                <span>${allJobs.length} jobs</span>
+                <span>${allRuns.length} recent runs</span>
               </div>
             </button>
           </div>
@@ -134,27 +111,10 @@ export function renderAutomations(props: AutomationsProps) {
             </div>
             <h3 class="ov-panel__title">Cron Jobs</h3>
             <div class="ov-panel__sub">
-              Manage schedules and run history for the selected agent. Presets are tucked into
-              their own panel so the main workspace stays clean.
+              Manage schedules and run history. Choose the target assistant inside each cron job
+              when you create or edit it.
             </div>
           </div>
-          <label class="field automations-page__agent-select">
-            <span>Agent</span>
-            <select
-              .value=${selectedAgentId ?? ""}
-              ?disabled=${agents.length <= 1}
-              @change=${(event: Event) => {
-                const next = (event.target as HTMLSelectElement).value;
-                if (next) {
-                  props.onSelectAgent(next);
-                }
-              }}
-            >
-              ${agents.map(
-                (agent) => html`<option value=${agent.id}>${agent.name || agent.id}</option>`,
-              )}
-            </select>
-          </label>
         </div>
 
         ${props.automationLocked
@@ -166,153 +126,139 @@ export function renderAutomations(props: AutomationsProps) {
           : nothing}
       </section>
 
-      ${selectedAgentId
-        ? html`
-            <input
-              id=${PRESETS_OVERLAY_TOGGLE_ID}
-              class="cron-overlay-toggle"
-              type="checkbox"
-              hidden
-            />
-            <label
-              for=${PRESETS_OVERLAY_TOGGLE_ID}
-              class="cron-overlay-backdrop cron-overlay-backdrop--presets"
-            ></label>
-            <section class="card automation-presets-overlay">
-              <div class="row automation-presets-overlay__head">
-                <div>
-                  <div class="card-title">Presets</div>
-                  <div class="card-sub">Create one of the built-in automations for this agent.</div>
-                </div>
-                <button
-                  class="btn btn--sm"
-                  @click=${() => closeOverlay(PRESETS_OVERLAY_TOGGLE_ID)}
-                >
-                  Close
-                </button>
-              </div>
-              <div class="automation-preset-grid">
-                ${AUTOMATION_PRESETS.map((preset) => {
-                  const job = presetJobs.get(preset.key) ?? null;
-                  const enabled = job?.enabled === true;
-                  const statusTone = job ? (enabled ? "ok" : "warn") : "off";
-                  const statusText = job ? (enabled ? preset.badge : "Paused") : "Not set up";
-                  const nextRun = job ? formatNextRun(job) : null;
-                  return html`
-                    <section class="automation-preset-card automation-preset-card--${statusTone}">
-                      <div class="automation-preset-card__top">
-                        <div class="automation-preset-card__eyebrow">${preset.category}</div>
-                        <span class="ov-status-pill ov-status-pill--${statusTone}">
-                          ${statusText}
-                        </span>
-                      </div>
-                      <h4 class="automation-preset-card__title">${preset.title}</h4>
-                      <p class="automation-preset-card__description">${preset.description}</p>
-                      <div class="automation-preset-card__tags">
-                        ${preset.tags.map(
-                          (tag) => html`<span class="automation-preset-card__tag">${tag}</span>`,
-                        )}
-                      </div>
-                      <div class="automation-preset-card__footer">
-                        <div class="automation-preset-card__next">
-                          ${nextRun ? `Next run ${nextRun}` : "No schedule yet"}
-                        </div>
-                        <button
-                          class="btn btn--sm primary"
-                          ?disabled=${props.automationLocked}
-                          @click=${() => {
-                            if (job) {
-                              props.onEditPreset(job);
-                            } else {
-                              props.onCreatePreset(preset.key);
-                            }
-                            closeOverlay(PRESETS_OVERLAY_TOGGLE_ID);
-                            openOverlay(CRON_FORM_OVERLAY_TOGGLE_ID);
-                          }}
-                        >
-                          ${job ? "Manage schedule" : "Create schedule"}
-                        </button>
-                      </div>
-                    </section>
-                  `;
-                })}
-                <section class="automation-preset-card automation-preset-card--off automation-preset-card--create">
-                  <div class="automation-preset-card__top">
-                    <div class="automation-preset-card__eyebrow">Custom</div>
-                    <span class="ov-status-pill ov-status-pill--off">Blank preset</span>
-                  </div>
-                  <h4 class="automation-preset-card__title">Create your own preset</h4>
-                  <p class="automation-preset-card__description">
-                    Start from a clean schedule if you want to build a custom recurring workflow.
-                  </p>
-                  <div class="automation-preset-card__footer">
-                    <div class="automation-preset-card__next">
-                      Opens the same scheduler with an empty starting point.
-                    </div>
-                    <button
-                      class="btn btn--sm primary"
-                      ?disabled=${props.automationLocked}
-                      @click=${() => {
-                        props.cronProps.onQuickCreate?.();
-                        closeOverlay(PRESETS_OVERLAY_TOGGLE_ID);
-                        openOverlay(CRON_FORM_OVERLAY_TOGGLE_ID);
-                      }}
-                    >
-                      Create custom preset
-                    </button>
-                  </div>
-                </section>
-              </div>
-            </section>
-            <section class="ov-panel automation-launchers">
-              <button
-                class="automation-launcher-card"
-                @click=${() => openOverlay(PRESETS_OVERLAY_TOGGLE_ID)}
-              >
-                <div class="automation-launcher-card__eyebrow">Library</div>
-                <h4 class="automation-launcher-card__title">Presets</h4>
-                <p class="automation-launcher-card__description">
-                  Browse built-in automations and create a schedule from a ready-made template.
-                </p>
-              </button>
-              <button
-                class="automation-launcher-card"
-                @click=${() => openOverlay(CRON_JOBS_OVERLAY_TOGGLE_ID)}
-              >
-                <div class="automation-launcher-card__eyebrow">Workspace</div>
-                <h4 class="automation-launcher-card__title">Your Cron Jobs</h4>
-                <p class="automation-launcher-card__description">
-                  Open the full list of this agent's schedules, edit them, and review their setup.
-                </p>
-              </button>
-            </section>
-            <div class="agent-panels">
-              ${renderCron({
-                ...props.cronProps,
-                basePath: props.basePath,
-                forcedAgentId: selectedAgentId,
-                onOpenPresets: () => openOverlay(PRESETS_OVERLAY_TOGGLE_ID),
-                status: props.cronStatus,
-                jobs: agentJobs,
-                jobsTotal: agentJobs.length,
-                form: {
-                  ...props.cronProps.form,
-                  agentId: selectedAgentId,
-                  clearAgent: false,
-                },
-                runs: agentRuns,
-                runsTotal: agentRuns.length,
-                agentSuggestions: [selectedAgentId],
-                onFormChange: (patch) =>
-                  props.cronProps.onFormChange({
-                    ...patch,
-                    agentId: selectedAgentId,
-                    clearAgent: false,
-                  }),
-              })}
+      <input
+        id=${PRESETS_OVERLAY_TOGGLE_ID}
+        class="cron-overlay-toggle"
+        type="checkbox"
+        hidden
+      />
+      <label
+        for=${PRESETS_OVERLAY_TOGGLE_ID}
+        class="cron-overlay-backdrop cron-overlay-backdrop--presets"
+      ></label>
+      <section class="card automation-presets-overlay">
+        <div class="row automation-presets-overlay__head">
+          <div>
+            <div class="card-title">Presets</div>
+            <div class="card-sub">
+              Create one of the built-in automations, then choose the target assistant in the
+              schedule form.
             </div>
-          `
-        : nothing}
+          </div>
+          <button
+            class="btn btn--sm"
+            @click=${() => closeOverlay(PRESETS_OVERLAY_TOGGLE_ID)}
+          >
+            Close
+          </button>
+        </div>
+        <div class="automation-preset-grid">
+          ${AUTOMATION_PRESETS.map((preset) => {
+            const job = presetJobs.get(preset.key) ?? null;
+            const enabled = job?.enabled === true;
+            const statusTone = job ? (enabled ? "ok" : "warn") : "off";
+            const statusText = job ? (enabled ? preset.badge : "Paused") : "Not set up";
+            const nextRun = job ? formatNextRun(job) : null;
+            return html`
+              <section class="automation-preset-card automation-preset-card--${statusTone}">
+                <div class="automation-preset-card__top">
+                  <div class="automation-preset-card__eyebrow">${preset.category}</div>
+                  <span class="ov-status-pill ov-status-pill--${statusTone}">
+                    ${statusText}
+                  </span>
+                </div>
+                <h4 class="automation-preset-card__title">${preset.title}</h4>
+                <p class="automation-preset-card__description">${preset.description}</p>
+                <div class="automation-preset-card__tags">
+                  ${preset.tags.map(
+                    (tag) => html`<span class="automation-preset-card__tag">${tag}</span>`,
+                  )}
+                </div>
+                <div class="automation-preset-card__footer">
+                  <div class="automation-preset-card__next">
+                    ${nextRun ? `Next run ${nextRun}` : "No schedule yet"}
+                  </div>
+                  <button
+                    class="btn btn--sm primary"
+                    ?disabled=${props.automationLocked}
+                    @click=${() => {
+                      if (job) {
+                        props.onEditPreset(job);
+                      } else {
+                        props.onCreatePreset(preset.key);
+                      }
+                      closeOverlay(PRESETS_OVERLAY_TOGGLE_ID);
+                      openOverlay(CRON_FORM_OVERLAY_TOGGLE_ID);
+                    }}
+                  >
+                    ${job ? "Manage schedule" : "Create schedule"}
+                  </button>
+                </div>
+              </section>
+            `;
+          })}
+          <section class="automation-preset-card automation-preset-card--off automation-preset-card--create">
+            <div class="automation-preset-card__top">
+              <div class="automation-preset-card__eyebrow">Custom</div>
+              <span class="ov-status-pill ov-status-pill--off">Blank preset</span>
+            </div>
+            <h4 class="automation-preset-card__title">Create your own preset</h4>
+            <p class="automation-preset-card__description">
+              Start from a clean schedule if you want to build a custom recurring workflow.
+            </p>
+            <div class="automation-preset-card__footer">
+              <div class="automation-preset-card__next">
+                Opens the same scheduler with an empty starting point.
+              </div>
+              <button
+                class="btn btn--sm primary"
+                ?disabled=${props.automationLocked}
+                @click=${() => {
+                  props.cronProps.onQuickCreate?.();
+                  closeOverlay(PRESETS_OVERLAY_TOGGLE_ID);
+                  openOverlay(CRON_FORM_OVERLAY_TOGGLE_ID);
+                }}
+              >
+                Create custom preset
+              </button>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section class="ov-panel automation-launchers">
+        <button
+          class="automation-launcher-card"
+          @click=${() => openOverlay(PRESETS_OVERLAY_TOGGLE_ID)}
+        >
+          <div class="automation-launcher-card__eyebrow">Library</div>
+          <h4 class="automation-launcher-card__title">Presets</h4>
+          <p class="automation-launcher-card__description">
+            Browse built-in automations and create a schedule from a ready-made template.
+          </p>
+        </button>
+        <button
+          class="automation-launcher-card"
+          @click=${() => openOverlay(CRON_JOBS_OVERLAY_TOGGLE_ID)}
+        >
+          <div class="automation-launcher-card__eyebrow">Workspace</div>
+          <h4 class="automation-launcher-card__title">Your Cron Jobs</h4>
+          <p class="automation-launcher-card__description">
+            Open the full list of schedules, edit them, and review their setup.
+          </p>
+        </button>
+      </section>
+      <div class="agent-panels">
+        ${renderCron({
+          ...props.cronProps,
+          basePath: props.basePath,
+          onOpenPresets: () => openOverlay(PRESETS_OVERLAY_TOGGLE_ID),
+          status: props.cronStatus,
+          jobs: allJobs,
+          jobsTotal: allJobs.length,
+          runs: allRuns,
+          runsTotal: allRuns.length,
+        })}
+      </div>
     </div>
   `;
 }

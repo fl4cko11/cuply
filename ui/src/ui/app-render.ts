@@ -3,6 +3,8 @@ import { applyMergePatch } from "../../../src/config/merge-patch.ts";
 import {
   buildAutomationCronJobCreate,
   maybeGetAutomationPreset,
+  parseCalendarAssistantSourcesFromPrompt,
+  parseMessageSummarySourcesFromPrompt,
   resolveAutomationPresetKeyFromCronJob,
   type AutomationPresetKey,
 } from "../../../src/shared/automation-presets.js";
@@ -72,6 +74,11 @@ import {
   updateCronJobsFilter,
   updateCronRunsFilter,
 } from "./controllers/cron.ts";
+import {
+  ensureAutomationSetupNodes,
+  prepareMessageSummaryDependencies,
+  prepareCalendarAssistantDependencies,
+} from "./controllers/automation-setup.ts";
 import { loadDebug, callDebugMethod } from "./controllers/debug.ts";
 import {
   approveDevicePairing,
@@ -1131,20 +1138,21 @@ export function renderApp(state: AppViewState) {
     });
     state.cronFieldErrors = validateCronForm(state.cronForm);
   };
-  const primeAutomationPresetCronForm = (presetKey: AutomationPresetKey, agentId: string) => {
+  const primeAutomationPresetCronForm = (presetKey: AutomationPresetKey, agentId?: string | null) => {
     const preset = maybeGetAutomationPreset(presetKey);
     if (!preset) {
       return;
     }
-    const draft = buildAutomationCronJobCreate(preset, { agentId });
+    const resolvedAgentId = agentId?.trim() ?? "";
+    const draft = buildAutomationCronJobCreate(preset, { agentId: resolvedAgentId || "main" });
     state.cronQuickCreateOpen = false;
     state.cronEditingJobId = null;
     state.cronForm = normalizeCronFormState({
       ...DEFAULT_CRON_FORM,
       name: draft.name,
       description: draft.description ?? "",
-      agentId,
-      clearAgent: false,
+      agentId: resolvedAgentId,
+      clearAgent: resolvedAgentId ? false : DEFAULT_CRON_FORM.clearAgent,
       enabled: draft.enabled,
       deleteAfterRun: draft.deleteAfterRun ?? false,
       scheduleKind: draft.schedule.kind,
@@ -1165,7 +1173,63 @@ export function renderApp(state: AppViewState) {
       deliveryAccountId: draft.delivery?.accountId ?? "",
       deliveryBestEffort: draft.delivery?.bestEffort ?? false,
     });
+    state.automationDailyNewsSources =
+      presetKey === "daily-news-summary"
+        ? { searchAcrossWeb: true, siteUrlsText: "" }
+        : state.automationDailyNewsSources;
+    state.automationMessageSummary =
+      presetKey === "message-summary"
+        ? {
+            gmailAccount: "",
+            gmailNodeId: "",
+          }
+        : state.automationMessageSummary;
+    state.automationCalendarAssistant =
+      presetKey === "calendar-assistant"
+        ? {
+            googleClientId: "",
+            googleClientSecret: "",
+            googleRefreshToken: "",
+            googleCalendarId: "",
+          }
+        : state.automationCalendarAssistant;
     state.cronFieldErrors = validateCronForm(state.cronForm);
+  };
+
+  const createCronJobWithAutomationSetup = async () => {
+    const presetKey = resolveAutomationPresetKeyFromCronJob({
+      name: state.cronForm.name,
+      description: state.cronForm.description,
+    });
+    if (presetKey === "message-summary") {
+      const messageSummarySources = parseMessageSummarySourcesFromPrompt(state.cronForm.payloadText);
+      const ready = await prepareMessageSummaryDependencies(state, {
+        includeGmail: messageSummarySources?.includeGmail ?? false,
+        gmailAccount: state.automationMessageSummary.gmailAccount,
+        gmailNodeId: state.automationMessageSummary.gmailNodeId,
+      });
+      requestHostUpdate?.();
+      if (!ready) {
+        return;
+      }
+    }
+    if (presetKey === "calendar-assistant") {
+      const includeGoogleCalendar =
+        parseCalendarAssistantSourcesFromPrompt(state.cronForm.payloadText)
+          ?.includeGoogleCalendar ?? false;
+      const ready = await prepareCalendarAssistantDependencies(state, {
+        includeGoogleCalendar,
+        googleClientId: state.automationCalendarAssistant.googleClientId,
+        googleClientSecret: state.automationCalendarAssistant.googleClientSecret,
+        googleRefreshToken: state.automationCalendarAssistant.googleRefreshToken,
+        googleCalendarId: state.automationCalendarAssistant.googleCalendarId,
+      });
+      requestHostUpdate?.();
+      if (!ready) {
+        return;
+      }
+    }
+    await addCronJob(state);
   };
 
   return html`
@@ -1796,7 +1860,6 @@ export function renderApp(state: AppViewState) {
                 automationLocked: isBillingLocked,
                 automationView: state.automationView,
                 agentsList: state.agentsList,
-                selectedAgentId: state.agentsSelectedId,
                 cronStatus: state.cronStatus,
                 cronJobs: visibleCronJobs,
                 cronRuns: state.cronRuns,
@@ -1823,11 +1886,24 @@ export function renderApp(state: AppViewState) {
                     description: state.cronForm.description,
                   }),
                   dailyNewsSources: state.automationDailyNewsSources,
+                  messageSummarySetup: state.automationMessageSummary,
+                  calendarAssistantSetup: state.automationCalendarAssistant,
+                  channelStatus: state.channelsSnapshot?.channels ?? {},
+                  channelAccounts: state.channelsSnapshot?.channelAccounts ?? {},
                   channels: state.channelsSnapshot?.channelMeta?.length
                     ? state.channelsSnapshot.channelMeta.map((entry) => entry.id)
                     : (state.channelsSnapshot?.channelOrder ?? []),
                   channelLabels: state.channelsSnapshot?.channelLabels ?? {},
                   channelMeta: state.channelsSnapshot?.channelMeta ?? [],
+                  nodes: state.nodes,
+                  configSchema: state.configSchema,
+                  configSchemaLoading: state.configSchemaLoading,
+                  configForm: state.configForm,
+                  configUiHints: state.configUiHints,
+                  configSaving: state.configSaving,
+                  configFormDirty: state.configFormDirty,
+                  automationSetupBusyKey: state.automationSetupBusyKey,
+                  automationSetupMessage: state.automationSetupMessage,
                   runsJobId: state.cronRunsJobId,
                   runs: state.cronRuns,
                   runsTotal: state.cronRunsTotal,
@@ -1858,8 +1934,26 @@ export function renderApp(state: AppViewState) {
                     };
                     requestHostUpdate?.();
                   },
+                  onMessageSummarySetupChange: (patch) => {
+                    state.automationMessageSummary = {
+                      ...state.automationMessageSummary,
+                      ...patch,
+                    };
+                    requestHostUpdate?.();
+                  },
+                  onCalendarAssistantSetupChange: (patch) => {
+                    state.automationCalendarAssistant = {
+                      ...state.automationCalendarAssistant,
+                      ...patch,
+                    };
+                    requestHostUpdate?.();
+                  },
+                  onOpenAutomationSetup: () => ensureAutomationSetupNodes(state),
+                  onConfigPatch: (path, value) => updateConfigFormValue(state, path, value),
+                  onConfigSave: () => state.handleChannelConfigSave(),
+                  onConfigReload: () => state.handleChannelConfigReload(),
                   onRefresh: () => state.loadCron(),
-                  onAdd: () => addCronJob(state),
+                  onAdd: () => createCronJobWithAutomationSetup(),
                   onEdit: (job) => startCronEdit(state, job),
                   onClone: (job) => startCronClone(state, job),
                   onCancelEdit: () => cancelCronEdit(state),
@@ -1867,9 +1961,10 @@ export function renderApp(state: AppViewState) {
                   onRun: (job, mode) => runCronJob(state, job, mode ?? "force"),
                   onRemove: (job) => removeCronJob(state, job),
                   onQuickCreate: () => {
-                    state.cronQuickCreateOpen = true;
+                    cancelCronEdit(state);
+                    state.cronQuickCreateOpen = false;
                     state.cronQuickCreateStep = "what";
-                    state.cronQuickCreateDraft = createDefaultDraft();
+                    state.cronQuickCreateDraft = null;
                     requestHostUpdate?.();
                   },
                   onLoadRuns: async (jobId) => {
@@ -1913,12 +2008,6 @@ export function renderApp(state: AppViewState) {
                     state.setTab("chat" as import("./navigation.ts").Tab);
                   },
                 },
-                onSelectAgent: (agentId) => {
-                  state.agentsSelectedId = agentId;
-                  primeCronFormForAgent(agentId);
-                  void loadAgents(state);
-                  requestHostUpdate?.();
-                },
                 onOpenCronWorkspace: () => {
                   state.automationView = "cron-jobs";
                   requestHostUpdate?.();
@@ -1928,12 +2017,7 @@ export function renderApp(state: AppViewState) {
                   requestHostUpdate?.();
                 },
                 onCreatePreset: (presetKey) => {
-                  const agentId =
-                    state.agentsSelectedId ?? state.agentsList?.defaultId ?? state.agentsList?.agents[0]?.id;
-                  if (!agentId) {
-                    return;
-                  }
-                  primeAutomationPresetCronForm(presetKey, agentId);
+                  primeAutomationPresetCronForm(presetKey, null);
                   requestHostUpdate?.();
                 },
                 onEditPreset: (job) => startCronEdit(state, job),
@@ -1963,11 +2047,25 @@ export function renderApp(state: AppViewState) {
                 error: state.cronError,
                 busy: state.cronBusy,
                 form: state.cronForm,
+                dailyNewsSources: state.automationDailyNewsSources,
+                messageSummarySetup: state.automationMessageSummary,
+                calendarAssistantSetup: state.automationCalendarAssistant,
+                channelStatus: state.channelsSnapshot?.channels ?? {},
+                channelAccounts: state.channelsSnapshot?.channelAccounts ?? {},
                 channels: state.channelsSnapshot?.channelMeta?.length
                   ? state.channelsSnapshot.channelMeta.map((entry) => entry.id)
                   : (state.channelsSnapshot?.channelOrder ?? []),
                 channelLabels: state.channelsSnapshot?.channelLabels ?? {},
                 channelMeta: state.channelsSnapshot?.channelMeta ?? [],
+                nodes: state.nodes,
+                configSchema: state.configSchema,
+                configSchemaLoading: state.configSchemaLoading,
+                configForm: state.configForm,
+                configUiHints: state.configUiHints,
+                configSaving: state.configSaving,
+                configFormDirty: state.configFormDirty,
+                automationSetupBusyKey: state.automationSetupBusyKey,
+                automationSetupMessage: state.automationSetupMessage,
                 runsJobId: state.cronRunsJobId,
                 runs: state.cronRuns,
                 runsTotal: state.cronRunsTotal,
@@ -1991,8 +2089,33 @@ export function renderApp(state: AppViewState) {
                   state.cronForm = normalizeCronFormState({ ...state.cronForm, ...patch });
                   state.cronFieldErrors = validateCronForm(state.cronForm);
                 },
+                onDailyNewsSourcesChange: (patch) => {
+                  state.automationDailyNewsSources = {
+                    ...state.automationDailyNewsSources,
+                    ...patch,
+                  };
+                  requestHostUpdate?.();
+                },
+                onMessageSummarySetupChange: (patch) => {
+                  state.automationMessageSummary = {
+                    ...state.automationMessageSummary,
+                    ...patch,
+                  };
+                  requestHostUpdate?.();
+                },
+                onCalendarAssistantSetupChange: (patch) => {
+                  state.automationCalendarAssistant = {
+                    ...state.automationCalendarAssistant,
+                    ...patch,
+                  };
+                  requestHostUpdate?.();
+                },
+                onOpenAutomationSetup: () => ensureAutomationSetupNodes(state),
+                onConfigPatch: (path, value) => updateConfigFormValue(state, path, value),
+                onConfigSave: () => state.handleChannelConfigSave(),
+                onConfigReload: () => state.handleChannelConfigReload(),
                 onRefresh: () => state.loadCron(),
-                onAdd: () => addCronJob(state),
+                onAdd: () => createCronJobWithAutomationSetup(),
                 onEdit: (job) => startCronEdit(state, job),
                 onClone: (job) => startCronClone(state, job),
                 onCancelEdit: () => cancelCronEdit(state),
@@ -2000,9 +2123,10 @@ export function renderApp(state: AppViewState) {
                 onRun: (job, mode) => runCronJob(state, job, mode ?? "force"),
                 onRemove: (job) => removeCronJob(state, job),
                 onQuickCreate: () => {
-                  state.cronQuickCreateOpen = true;
+                  cancelCronEdit(state);
+                  state.cronQuickCreateOpen = false;
                   state.cronQuickCreateStep = "what";
-                  state.cronQuickCreateDraft = createDefaultDraft();
+                  state.cronQuickCreateDraft = null;
                   requestHostUpdate?.();
                 },
                 onLoadRuns: async (jobId) => {

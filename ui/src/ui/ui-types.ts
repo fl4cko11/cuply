@@ -22,6 +22,18 @@ export type AutomationDailyNewsSourcesFormState = {
   siteUrlsText: string;
 };
 
+export type AutomationCalendarAssistantFormState = {
+  googleClientId: string;
+  googleClientSecret: string;
+  googleRefreshToken: string;
+  googleCalendarId: string;
+};
+
+export type AutomationMessageSummaryFormState = {
+  gmailAccount: string;
+  gmailNodeId: string;
+};
+
 export type CronFormState = {
   name: string;
   description: string;
