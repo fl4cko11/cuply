@@ -644,7 +644,7 @@ function renderCalendarSetupDialog(props: CronProps) {
           <div class="channel-guide__note">
             <div class="channel-guide__note-title">2. What Create schedule will do</div>
             <ol class="channel-guide__list">
-              <li>Install the `google-calendar` skill automatically.</li>
+              <li>Install the <code>google-calendar</code> skill automatically.</li>
               <li>Save these credentials into <code>skills.entries.google-calendar.env</code>.</li>
               <li>Then create the cron job only after the skill and config setup succeed.</li>
             </ol>
