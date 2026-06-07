@@ -28,7 +28,6 @@ import {
   renderTab,
   resolveAssistantAttachmentAuthToken,
   renderSidebarConnectionStatus,
-  renderTopbarThemeModeToggle,
   switchChatSession,
 } from "./app-render.helpers.ts";
 import { warnQueryToken } from "./app-settings.ts";
@@ -1477,9 +1476,6 @@ export function renderApp(state: AppViewState) {
             >
               <span class="topbar-search__icon" aria-hidden="true">${icons.search}</span>
             </button>
-            <div class="topbar-status">
-              ${renderTopbarThemeModeToggle(state)}
-            </div>
           </div>
         </div>
       </header>
@@ -3071,7 +3067,13 @@ export function renderApp(state: AppViewState) {
         </button>
         <div class="nav-launcher__panel" aria-hidden=${navDrawerOpen ? "false" : "true"}>
           <div class="nav-launcher__stack">
-            ${floatingNavTabs.map((tab) => renderTab(state, tab, { variant: "launcher" }))}
+            ${floatingNavTabs.map(
+              (tab, index) => html`
+                <div class="nav-launcher__fan-item" style=${`--fan-index:${index};`}>
+                  ${renderTab(state, tab, { variant: "launcher" })}
+                </div>
+              `,
+            )}
           </div>
           <div class="nav-launcher__meta">${renderSidebarConnectionStatus(state)}</div>
         </div>

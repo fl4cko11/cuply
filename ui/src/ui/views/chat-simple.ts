@@ -571,19 +571,23 @@ export function renderChatSimpleTopbar(props: ChatProps): TemplateResult {
 
   return html`
     <div class="chs-topbar-tools">
-      ${renderSearchField(requestUpdate)}
-      ${renderCreditsCard(props, true)}
-      <button
-        class="chs-icon-btn ${_logPanelOpen ? "chs-icon-btn--active" : ""}"
-        title="Activity panel"
-        @click=${() => {
-          _logPanelOpen = !_logPanelOpen;
-          requestUpdate();
-        }}
-      >
-        <span class="chs-icon-btn__glyph" aria-hidden="true">${icons.barChart}</span>
-        ${hasActivity ? html`<span class="chs-badge">${activityEntries.length}</span>` : nothing}
-      </button>
+      <div class="chs-topbar-island chs-topbar-island--center">
+        ${renderSearchField(requestUpdate)}
+        ${renderCreditsCard(props, true)}
+      </div>
+      <div class="chs-topbar-island chs-topbar-island--actions">
+        <button
+          class="chs-icon-btn ${_logPanelOpen ? "chs-icon-btn--active" : ""}"
+          title="Activity panel"
+          @click=${() => {
+            _logPanelOpen = !_logPanelOpen;
+            requestUpdate();
+          }}
+        >
+          <span class="chs-icon-btn__glyph" aria-hidden="true">${icons.barChart}</span>
+          ${hasActivity ? html`<span class="chs-badge">${activityEntries.length}</span>` : nothing}
+        </button>
+      </div>
     </div>
   `;
 }

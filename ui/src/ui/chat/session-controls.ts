@@ -149,7 +149,7 @@ export function renderChatModelSettings(state: AppViewState) {
     <div class="chat-model-panel">
       <details class="chat-model-panel__details">
         <summary class="chat-model-panel__summary" title="Model and reasoning">
-          <span class="chat-model-panel__icon" aria-hidden="true">✨</span>
+          <span class="chat-model-panel__icon" aria-hidden="true">${icons.spark}</span>
           <span class="chat-model-panel__label">Model</span>
           <span class="chat-model-panel__chevron">${icons.chevronDown}</span>
         </summary>
