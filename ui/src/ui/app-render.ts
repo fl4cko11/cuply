@@ -1242,6 +1242,7 @@ export function renderApp(state: AppViewState) {
     }
     await addCronJob(state);
   };
+  const floatingNavTabs = ["chat", "overview", "automation", "agents"] as const;
 
   return html`
     ${renderCommandPalette({
@@ -1474,7 +1475,7 @@ export function renderApp(state: AppViewState) {
               title="Search or jump to… (⌘K)"
               aria-label="Open command palette"
             >
-              <span class="topbar-search__icon" aria-hidden="true">🔎</span>
+              <span class="topbar-search__icon" aria-hidden="true">${icons.search}</span>
             </button>
             <div class="topbar-status">
               ${renderTopbarThemeModeToggle(state)}
@@ -3056,6 +3057,25 @@ export function renderApp(state: AppViewState) {
             })
           : nothing}
       </main>
+      <div class="nav-launcher ${navDrawerOpen ? "nav-launcher--open" : ""}">
+        <button
+          type="button"
+          class="nav-launcher__button"
+          aria-label="Open navigation"
+          aria-expanded=${navDrawerOpen}
+          @click=${() => {
+            state.navDrawerOpen = !navDrawerOpen;
+          }}
+        >
+          <img class="nav-launcher__logo" src="${agentLogoUrl(basePath)}" alt="Lumeris" />
+        </button>
+        <div class="nav-launcher__panel" aria-hidden=${navDrawerOpen ? "false" : "true"}>
+          <div class="nav-launcher__stack">
+            ${floatingNavTabs.map((tab) => renderTab(state, tab, { variant: "launcher" }))}
+          </div>
+          <div class="nav-launcher__meta">${renderSidebarConnectionStatus(state)}</div>
+        </div>
+      </div>
       ${renderExecApprovalPrompt(state)} ${renderGatewayUrlConfirmation(state)} ${nothing}
     </div>
   `;

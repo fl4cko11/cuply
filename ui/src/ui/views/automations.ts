@@ -63,24 +63,14 @@ export function renderAutomations(props: AutomationsProps) {
         <section class="automation-hero">
           <div class="automation-hero__copy">
             <div class="automation-hero__eyebrow">Automation Library</div>
-            <h3 class="automation-hero__title">Create reliable routines without extra clutter.</h3>
+            <h3 class="automation-hero__title">Build reliable workflows without extra clutter.</h3>
             <div class="automation-hero__sub">
-              Start from a preset when you want the fastest path, or open the Cron Jobs workspace
-              when you need full control over schedules and delivery.
+              Start from the systems that are available today, and grow into additional automation
+              types as this workspace expands.
             </div>
           </div>
           <div class="automation-hero__actions">
             <button class="btn primary" @click=${props.onOpenCronWorkspace}>Open Cron Jobs</button>
-            <div class="automation-hero__stats">
-              <span class="automation-hero__stat">
-                <span class="automation-hero__stat-value">${allJobs.length}</span>
-                <span class="automation-hero__stat-label">jobs</span>
-              </span>
-              <span class="automation-hero__stat">
-                <span class="automation-hero__stat-value">${allRuns.length}</span>
-                <span class="automation-hero__stat-label">recent runs</span>
-              </span>
-            </div>
           </div>
           ${props.automationLocked
             ? html`
@@ -98,13 +88,9 @@ export function renderAutomations(props: AutomationsProps) {
             </div>
             <h4 class="automation-system-card__title">Cron Jobs</h4>
             <p class="automation-system-card__description">
-              Presets, schedules, and run history live in one workspace so the user always knows
-              where to go next.
+              Scheduled runs, presets, and delivery history live here today, while future
+              automation systems can join the same library later.
             </p>
-            <div class="automation-system-card__meta">
-              <span>${allJobs.length} jobs</span>
-              <span>${allRuns.length} recent runs</span>
-            </div>
             <div class="automation-system-card__cta">Open workspace</div>
           </button>
         </section>
@@ -126,18 +112,7 @@ export function renderAutomations(props: AutomationsProps) {
               when you create or edit it.
             </div>
         </div>
-        <div class="automation-hero__actions">
-          <div class="automation-hero__stats">
-            <span class="automation-hero__stat">
-              <span class="automation-hero__stat-value">${allJobs.length}</span>
-              <span class="automation-hero__stat-label">jobs</span>
-            </span>
-            <span class="automation-hero__stat">
-              <span class="automation-hero__stat-value">${allRuns.length}</span>
-              <span class="automation-hero__stat-label">recent runs</span>
-            </span>
-          </div>
-        </div>
+        <div class="automation-hero__actions"></div>
 
         ${props.automationLocked
           ? html`

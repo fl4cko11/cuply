@@ -377,7 +377,7 @@ function renderCreditsCard(props: ChatProps, compact = false): TemplateResult {
 function renderCronToggleIcon(hiddenCount: number): TemplateResult {
   return html`
     <span class="chs-settings-toggle-icon">
-      <span aria-hidden="true">⏰</span>
+      <span aria-hidden="true">${icons.spark}</span>
       ${hiddenCount > 0
         ? html`<span class="chs-settings-toggle-badge">${hiddenCount}</span>`
         : nothing}
@@ -434,8 +434,15 @@ function extractAttachmentSummary(msg: unknown): string {
   for (const item of n.content) {
     if (item.type === "attachment" && item.attachment) {
       const kind = item.attachment.kind;
-      const icon = kind === "image" ? "🖼" : kind === "audio" ? "🎧" : kind === "video" ? "🎬" : "📎";
-      labels.push(`${icon} ${item.attachment.label || kind}`);
+      const labelPrefix =
+        kind === "image"
+          ? "Image"
+          : kind === "audio"
+            ? "Audio"
+            : kind === "video"
+              ? "Video"
+              : "File";
+      labels.push(`${labelPrefix}: ${item.attachment.label || kind}`);
     }
   }
   return labels.join("  ·  ");
@@ -574,7 +581,7 @@ export function renderChatSimpleTopbar(props: ChatProps): TemplateResult {
           requestUpdate();
         }}
       >
-        <span aria-hidden="true">📈</span>
+        <span class="chs-icon-btn__glyph" aria-hidden="true">${icons.barChart}</span>
         ${hasActivity ? html`<span class="chs-badge">${activityEntries.length}</span>` : nothing}
       </button>
     </div>
@@ -653,14 +660,12 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                 <div class="chs-empty-glyph">
                   ${props.assistantAvatarUrl
                     ? html`<img src=${props.assistantAvatarUrl} alt="" />`
-                    : html`<svg width="26" height="26" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="1.6"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                      </svg>`}
+                    : icons.messageSquare}
                 </div>
-                <p class="chs-empty-title">${props.assistantName ?? "Assistant"}</p>
-                <p class="chs-empty-sub">How can I help you today?</p>
+                <div class="chs-empty-copy">
+                  <p class="chs-empty-title">${props.assistantName ?? "Assistant"}</p>
+                  <p class="chs-empty-sub">How can I help you today?</p>
+                </div>
               </div>` : nothing}
 
             ${noMatches ? html`
@@ -860,10 +865,14 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                       requestUpdate();
                     }}
                   >
-                    <span aria-hidden="true">⚙️</span>
+                    <span class="chs-settings-btn__glyph" aria-hidden="true">${icons.settings}</span>
                   </button>
                   ${_chatSettingsOpen
                     ? html`<div class="chs-settings-menu">
+                        <div class="chs-settings-menu__head">
+                          <div class="chs-settings-menu__eyebrow">Chat controls</div>
+                          <div class="chs-settings-menu__title">Visible surfaces</div>
+                        </div>
                         <button
                           class="chs-settings-toggle ${props.showThinking ? "is-active" : ""}"
                           ?disabled=${props.loading}
@@ -872,7 +881,9 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                             requestUpdate();
                           }}
                         >
-                          <span class="chs-settings-toggle__icon" aria-hidden="true">🧠</span>
+                          <span class="chs-settings-toggle__icon" aria-hidden="true"
+                            >${icons.brain}</span
+                          >
                           <span class="chs-settings-toggle__copy">
                             <span class="chs-settings-toggle__label">Reasoning</span>
                             <span class="chs-settings-toggle__meta">
@@ -888,7 +899,9 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                             requestUpdate();
                           }}
                         >
-                          <span class="chs-settings-toggle__icon" aria-hidden="true">🛠️</span>
+                          <span class="chs-settings-toggle__icon" aria-hidden="true"
+                            >${icons.wrench}</span
+                          >
                           <span class="chs-settings-toggle__copy">
                             <span class="chs-settings-toggle__label">Tool activity</span>
                             <span class="chs-settings-toggle__meta">

@@ -1057,6 +1057,7 @@
   z-index: 54;
   background: rgba(6, 10, 18, 0.72);
   backdrop-filter: blur(4px);
+  animation: soft-backdrop-in 0.28s var(--ease-out);
 }
 
 #cron-jobs-overlay-toggle:checked ~ .cron-workspace .cron-jobs-panel,
@@ -1071,6 +1072,7 @@
   overflow-y: auto;
   transform: translateX(-50%);
   box-shadow: var(--shadow-card);
+  animation: soft-sheet-in 0.34s var(--ease-out);
 }
 
 #cron-jobs-overlay-toggle:checked ~ .cron-workspace .cron-jobs-panel {
@@ -1096,6 +1098,7 @@
   overflow-y: auto;
   transform: translateX(-50%);
   box-shadow: var(--shadow-card);
+  animation: soft-sheet-in 0.34s var(--ease-out);
 }
 
 .cron-form {
@@ -3527,6 +3530,7 @@ td.data-table-key-col {
   justify-content: center;
   padding: 24px;
   z-index: 200;
+  animation: soft-backdrop-in 0.28s var(--ease-out);
 }
 
 .exec-approval-card {
@@ -3538,7 +3542,7 @@ td.data-table-key-col {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px;
-  animation: scale-in 0.2s var(--ease-out);
+  animation: soft-sheet-in 0.34s var(--ease-out);
 }
 
 .exec-approval-header {
@@ -5035,6 +5039,7 @@ details[open] > .ov-expandable-toggle::after {
 .md-preview-dialog::backdrop {
   background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(6px);
+  animation: soft-backdrop-in 0.28s var(--ease-out);
 }
 
 .md-preview-dialog__panel {
@@ -5048,7 +5053,7 @@ details[open] > .ov-expandable-toggle::after {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: scale-in 0.2s var(--ease-out);
+  animation: soft-sheet-in 0.34s var(--ease-out);
   transition:
     width 0.2s var(--ease-out),
     max-height 0.2s var(--ease-out),
@@ -6585,6 +6590,26 @@ details[open] > .ov-expandable-toggle::after {
   margin-top: 0;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .topnav-shell,
+  .content,
+  .content > *,
+  .automation-hero,
+  .automation-system-card,
+  .exec-approval-overlay,
+  .exec-approval-card,
+  .md-preview-dialog::backdrop,
+  .md-preview-dialog__panel,
+  #cron-jobs-overlay-toggle:checked ~ .cron-overlay-backdrop--jobs,
+  #cron-form-overlay-toggle:checked ~ .cron-overlay-backdrop--form,
+  #automation-presets-overlay-toggle:checked ~ .cron-overlay-backdrop--presets,
+  #cron-jobs-overlay-toggle:checked ~ .cron-workspace .cron-jobs-panel,
+  #cron-form-overlay-toggle:checked ~ .cron-workspace .cron-workspace-form,
+  #automation-presets-overlay-toggle:checked ~ .automation-presets-overlay {
+    animation: none !important;
+  }
+}
+
 .channel-detail-card {
   display: grid;
   gap: 18px;
@@ -6835,6 +6860,7 @@ details[open] > .ov-expandable-toggle::after {
 }
 
 .automation-hero {
+  animation: soft-slide-in 0.42s var(--ease-out) backwards;
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr);
   gap: 22px;
@@ -6942,6 +6968,7 @@ details[open] > .ov-expandable-toggle::after {
 }
 
 .automation-system-card {
+  animation: soft-slide-in 0.46s var(--ease-out) backwards;
   appearance: none;
   display: grid;
   gap: 16px;

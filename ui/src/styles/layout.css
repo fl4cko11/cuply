@@ -12,14 +12,16 @@
   --shell-focus-ease: var(--ease-out);
   height: 100vh;
   display: grid;
-  grid-template-columns: var(--shell-nav-width) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(var(--shell-topbar-height), auto) 1fr;
   grid-template-areas:
-    "nav topbar"
-    "nav content";
+    "topbar"
+    "content";
   gap: 0;
   animation: dashboard-enter 0.45s var(--ease-out);
-  transition: grid-template-columns var(--shell-focus-duration) var(--shell-focus-ease);
+  transition:
+    grid-template-columns var(--shell-focus-duration) var(--shell-focus-ease),
+    background var(--duration-slow) var(--ease-out);
   overflow: hidden;
   position: relative;
 }
@@ -43,11 +45,11 @@
 }
 
 .shell--nav-collapsed {
-  grid-template-columns: var(--shell-nav-rail-width) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .shell--chat-focus {
-  grid-template-columns: 0px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .shell--onboarding {
@@ -86,13 +88,13 @@
   z-index: 40;
   display: flex;
   align-items: center;
-  padding: 0 24px;
+  padding: 10px 22px 8px;
   min-height: 58px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 84%, transparent);
-  background: var(--glass-nav);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: inset 0 1px 0 rgba(246, 238, 220, 0.05);
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
 }
 
 .topnav-shell {
@@ -101,15 +103,27 @@
   gap: 16px;
   width: 100%;
   min-height: var(--shell-topbar-height);
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 30px;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.08), rgba(18, 12, 8, 0.34)),
+    color-mix(in srgb, var(--glass-nav) 96%, transparent);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.14),
+    0 18px 42px rgba(0, 0, 0, 0.2);
+  animation: soft-slide-in 0.42s var(--ease-out) backwards;
+  transition:
+    transform var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out),
+    border-color var(--duration-normal) var(--ease-out),
+    background var(--duration-normal) var(--ease-out);
 }
 
 .topbar-nav-toggle {
-  display: none;
+  display: none !important;
 }
 
 /* In chat focus mode the sidebar is hidden and there is no other way back to
@@ -418,6 +432,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--glass-soft) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(246, 238, 220, 0.06);
 }
 
 .topbar-status .pill {
@@ -451,24 +470,32 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--bg-elevated) 84%, transparent);
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.08), rgba(18, 12, 8, 0.22)),
+    color-mix(in srgb, var(--glass-soft) 92%, transparent);
   color: var(--muted);
   font-size: 13px;
   cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.08),
+    0 10px 24px color-mix(in srgb, black 16%, transparent);
   transition:
     border-color var(--duration-fast) ease,
     background var(--duration-fast) ease,
-    color var(--duration-fast) ease;
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
   min-width: 200px;
 }
 
 .topbar-search:hover {
   border-color: color-mix(in srgb, var(--border-strong) 90%, transparent);
-  background: color-mix(in srgb, var(--bg-hover) 84%, transparent);
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.1), rgba(18, 12, 8, 0.28)),
+    color-mix(in srgb, var(--glass-card) 94%, transparent);
   color: var(--text);
 }
 
@@ -498,7 +525,7 @@
 
 .topbar-search--icon {
   min-width: 0;
-  width: 38px;
+  width: 40px;
   padding: 0;
   justify-content: center;
   gap: 0;
@@ -569,17 +596,31 @@
    =========================================== */
 
 .shell-nav {
-  grid-area: nav;
-  display: flex;
-  min-height: 100%;
-  overflow: hidden;
-  border-right: 1px solid color-mix(in srgb, var(--border) 84%, transparent);
-  transition: width var(--shell-focus-duration) var(--shell-focus-ease);
-  background: linear-gradient(180deg, rgba(18, 12, 8, 0.5), rgba(10, 6, 4, 0.22));
+  display: none;
 }
 
 .shell-nav-backdrop {
-  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 88;
+  border: 0;
+  background:
+    radial-gradient(circle at bottom left, rgba(120, 191, 234, 0.08), transparent 28%),
+    color-mix(in srgb, black 42%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--shell-focus-duration) var(--shell-focus-ease),
+    backdrop-filter var(--shell-focus-duration) var(--shell-focus-ease);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+}
+
+.shell--nav-drawer-open .shell-nav-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .sidebar {
@@ -592,6 +633,151 @@
   background:
     linear-gradient(180deg, rgba(18, 12, 8, 0.48), rgba(10, 6, 4, 0.14)),
     radial-gradient(circle at top, rgba(120, 191, 234, 0.06), transparent 42%);
+}
+
+.nav-launcher {
+  position: fixed;
+  left: 22px;
+  bottom: 20px;
+  z-index: 92;
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+
+.nav-launcher__button {
+  width: 62px;
+  height: 62px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.1), rgba(18, 12, 8, 0.28)),
+    color-mix(in srgb, var(--glass-nav) 96%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.14),
+    0 24px 48px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  cursor: pointer;
+  transition:
+    transform var(--duration-normal) var(--ease-out),
+    border-color var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out),
+    background var(--duration-normal) var(--ease-out);
+}
+
+.nav-launcher__button:hover {
+  transform: translateY(-2px) scale(1.01);
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.16),
+    0 28px 56px rgba(0, 0, 0, 0.28);
+}
+
+.nav-launcher__logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 14px;
+  display: block;
+}
+
+.nav-launcher__panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 16px);
+  display: grid;
+  gap: 12px;
+  min-width: 248px;
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+  pointer-events: none;
+  transition:
+    opacity var(--duration-normal) var(--ease-out),
+    transform var(--duration-normal) var(--ease-out);
+}
+
+.nav-launcher--open .nav-launcher__panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.nav-launcher__stack {
+  display: grid;
+  gap: 10px;
+}
+
+.nav-item--launcher {
+  min-height: 54px;
+  padding: 0 18px;
+  gap: 12px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.08), rgba(18, 12, 8, 0.22)),
+    color-mix(in srgb, var(--glass-card) 94%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.08),
+    0 16px 34px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+}
+
+.nav-item--launcher .nav-item__icon {
+  width: 18px;
+  height: 18px;
+  opacity: 0.94;
+}
+
+.nav-item--launcher .nav-item__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nav-item--launcher .nav-item__text {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.nav-item--launcher:hover {
+  transform: translateY(-2px);
+}
+
+.nav-item--launcher.nav-item--active,
+.nav-item--launcher.active {
+  background:
+    linear-gradient(180deg, rgba(120, 191, 234, 0.18), rgba(120, 191, 234, 0.08)),
+    color-mix(in srgb, var(--glass-card) 96%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.12),
+    0 20px 40px rgba(0, 0, 0, 0.22);
+}
+
+.nav-launcher__meta {
+  padding: 2px 0 0 2px;
+}
+
+.nav-launcher__meta .sidebar-utility-group {
+  display: grid;
+  gap: 8px;
+}
+
+.nav-launcher__meta .sidebar-version {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.06), rgba(18, 12, 8, 0.18)),
+    color-mix(in srgb, var(--glass-soft) 90%, transparent);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.08),
+    0 16px 32px rgba(0, 0, 0, 0.16);
 }
 
 :root[data-theme-mode="light"] .sidebar {
@@ -1219,10 +1405,20 @@
   background:
     radial-gradient(circle at top right, rgba(120, 191, 234, 0.08), transparent 28%),
     linear-gradient(180deg, rgba(18, 12, 8, 0.04), transparent 22%);
+  animation: soft-slide-in 0.38s var(--ease-out) backwards;
+  transition:
+    padding var(--shell-focus-duration) var(--shell-focus-ease),
+    background var(--duration-slow) var(--ease-out),
+    opacity var(--duration-normal) var(--ease-out),
+    transform var(--duration-normal) var(--ease-out);
 }
 
 .content > * + * {
   margin-top: 20px;
+}
+
+.content > * {
+  animation: soft-slide-in 0.42s var(--ease-out) backwards;
 }
 
 :root[data-theme-mode="light"] .content {
@@ -1235,6 +1431,10 @@
   gap: 2px;
   overflow: hidden;
   padding-bottom: 0;
+}
+
+.content--chat > * {
+  animation-duration: 0.48s;
 }
 
 .content--chat > * + * {

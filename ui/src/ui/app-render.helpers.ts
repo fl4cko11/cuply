@@ -97,14 +97,21 @@ function resetChatStateForSessionSwitch(state: AppViewState, sessionKey: string)
   });
 }
 
-export function renderTab(state: AppViewState, tab: Tab, opts?: { collapsed?: boolean }) {
+export function renderTab(
+  state: AppViewState,
+  tab: Tab,
+  opts?: { collapsed?: boolean; variant?: "sidebar" | "launcher" },
+) {
   const href = pathForTab(tab, state.basePath);
   const isActive = state.tab === tab;
-  const collapsed = opts?.collapsed ?? state.settings.navCollapsed;
+  const variant = opts?.variant ?? "sidebar";
+  const collapsed = variant === "launcher" ? false : (opts?.collapsed ?? state.settings.navCollapsed);
   return html`
     <a
       href=${href}
-      class="nav-item ${isActive ? "nav-item--active" : ""}"
+      class="nav-item ${variant === "launcher" ? "nav-item--launcher" : ""} ${isActive
+        ? "nav-item--active"
+        : ""}"
       @click=${(event: MouseEvent) => {
         if (
           event.defaultPrevented ||
@@ -131,6 +138,7 @@ export function renderTab(state: AppViewState, tab: Tab, opts?: { collapsed?: bo
         if (tab === "agents") {
           state.agentsSelectedId = null;
         }
+        state.navDrawerOpen = false;
         state.setTab(tab);
       }}
       title=${titleForTab(tab)}
@@ -406,12 +414,12 @@ const THEME_MODE_OPTIONS: ThemeModeOption[] = [
 export function renderTopbarThemeModeToggle(state: AppViewState) {
   const modeIcon = (mode: ThemeMode) => {
     if (mode === "system") {
-      return "🖥️";
+      return icons.monitor;
     }
     if (mode === "light") {
-      return "☀️";
+      return icons.sun;
     }
-    return "🌙";
+    return icons.moon;
   };
 
   const applyMode = (mode: ThemeMode, e: Event) => {
