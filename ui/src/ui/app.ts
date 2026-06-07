@@ -777,8 +777,8 @@ export class OpenClawApp extends LitElement {
     await handleWhatsAppLogoutInternal(this);
   }
 
-  async handleChannelConfigSave() {
-    await handleChannelConfigSaveInternal(this);
+  async handleChannelConfigSave(channelId?: "telegram" | "discord" | "slack" | "whatsapp") {
+    await handleChannelConfigSaveInternal(this, channelId);
   }
 
   async handleChannelConfigReload() {

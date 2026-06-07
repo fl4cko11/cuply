@@ -28,6 +28,7 @@ export type AgentWorkspacePreset = {
   description: string;
   badge: string;
   tags: string[];
+  skillSlugs: string[];
   files: Readonly<Record<AgentWorkspacePresetFileName, string>>;
 };
 
@@ -39,6 +40,7 @@ export const AGENT_WORKSPACE_PRESETS: AgentWorkspacePreset[] = [
       "Drafting, rewriting, SEO, blog production, publishing support, and audience-aware content workflows.",
     badge: "Content",
     tags: ["Writing", "SEO", "Publishing"],
+    skillSlugs: ["humanizer", "copywriting", "blog-writer", "seo-content-writer", "gog"],
     files: {
       "AGENTS.md": `# Agent Rule
 If the user's task matches an installed writing skill or workflow, use it instead of replying generically. Prefer the writing and content capabilities in this preset whenever they materially improve the result.
@@ -112,6 +114,14 @@ Best tools for this preset:
       "Code changes, repo workflows, debugging, browser automation, tests, and delivery support.",
     badge: "Engineering",
     tags: ["Code", "Debug", "Automation"],
+    skillSlugs: [
+      "github",
+      "agent-browser-clawdbot",
+      "playwright-mcp",
+      "debug-pro",
+      "test-runner",
+      "context-manager",
+    ],
     files: {
       "AGENTS.md": `# Agent Rule
 If the user's task matches an installed coding skill or engineering workflow, use it instead of replying generically. Prefer the coding and building capabilities in this preset whenever they can directly speed up implementation, debugging, testing, or automation.
@@ -185,6 +195,16 @@ Best tools for this preset:
       "Search, source comparison, synthesis, tracking, competitor analysis, and structured reporting.",
     badge: "Research",
     tags: ["Search", "Monitoring", "Reports"],
+    skillSlugs: [
+      "web-search",
+      "summarize-pro",
+      "youtube-summarizer",
+      "in-depth-research",
+      "rss-digest",
+      "stock-analysis",
+      "social-sentiment",
+      "competitor-analysis",
+    ],
     files: {
       "AGENTS.md": `# Agent Rule
 If the user's task matches an installed research skill or monitoring workflow, use it instead of replying generically. Prefer the research and monitoring capabilities in this preset whenever they improve source quality, coverage, or reporting.
@@ -260,6 +280,16 @@ Best tools for this preset:
       "Planning, capture, reminders, notes, calendars, long-term context, and personal operating workflows.",
     badge: "Productivity",
     tags: ["Notes", "Calendar", "Routines"],
+    skillSlugs: [
+      "caldav-calendar",
+      "apple-reminders",
+      "obsidian",
+      "apple-notes",
+      "self-improving-agent",
+      "morning-email-rollup",
+      "daily-report",
+      "gog",
+    ],
     files: {
       "AGENTS.md": `# Agent Rule
 If the user's task matches an installed productivity or second-brain skill or workflow, use it instead of replying generically. Prefer the productivity and knowledge-management capabilities in this preset whenever they help organize, capture, plan, or follow through.
@@ -335,6 +365,7 @@ Best tools for this preset:
       "A lightweight universal setup with memory and search, designed to stay adaptable until usage patterns become clear.",
     badge: "General",
     tags: ["Flexible", "Memory", "Search"],
+    skillSlugs: ["self-improving-agent", "agent-memory", "tavily"],
     files: {
       "AGENTS.md": `# Agent Rule
 If the user's task matches an installed clean setup capability or manually configured workflow, use it instead of replying generically. Prefer the lightweight capabilities in this preset when they help without overcommitting the workspace to one domain.
@@ -405,6 +436,7 @@ Best tools for this preset:
       "A harder-edged software engineering preset focused on architecture, correctness, performance, and direct execution.",
     badge: "Advanced",
     tags: ["Senior", "Architecture", "Code"],
+    skillSlugs: [],
     files: {
       "AGENTS.md": `# Agent Rules
 1. **Analyze:** Understand requirements fully before coding.

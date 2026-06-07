@@ -45,6 +45,12 @@ export type WhatsAppAckReactionConfig = {
 type WhatsAppSharedConfig = {
   /** Whether the WhatsApp channel is enabled. */
   enabled?: boolean;
+  /** Hosted API token used by the Lumeris hosted setup. */
+  token?: string;
+  /** Hosted API phone number id used by the Lumeris hosted setup. */
+  phoneNumberId?: number;
+  /** Hosted API business account id used by the Lumeris hosted setup. */
+  businessAccountId?: number;
   /** Direct message access policy (default: pairing). */
   dmPolicy?: DmPolicy;
   /** Same-phone setup (bot uses your personal WhatsApp number). */

@@ -14,7 +14,7 @@ export const VALID_THEME_MODES = new Set<ThemeMode>(["system", "light", "dark"])
 type ThemeSelection = { theme: ThemeName; mode: ThemeMode };
 
 const LEGACY_MAP: Record<string, ThemeSelection> = {
-  defaultTheme: { theme: "claw", mode: "dark" },
+  defaultTheme: { theme: "knot", mode: "dark" },
   docsTheme: { theme: "claw", mode: "light" },
   lightTheme: { theme: "knot", mode: "dark" },
   landingTheme: { theme: "knot", mode: "dark" },
@@ -24,7 +24,7 @@ const LEGACY_MAP: Record<string, ThemeSelection> = {
   openknot: { theme: "knot", mode: "dark" },
   fieldmanual: { theme: "dash", mode: "dark" },
   clawdash: { theme: "dash", mode: "light" },
-  system: { theme: "claw", mode: "system" },
+  system: { theme: "knot", mode: "system" },
 };
 
 export function prefersLightScheme(): boolean {

@@ -38,6 +38,9 @@ const WhatsAppAckReactionSchema = z
 
 const WhatsAppSharedSchema = z.object({
   enabled: z.boolean().optional(),
+  token: z.string().optional(),
+  phoneNumberId: z.number().int().optional(),
+  businessAccountId: z.number().int().optional(),
   capabilities: z.array(z.string()).optional(),
   markdown: MarkdownConfigSchema,
   configWrites: z.boolean().optional(),

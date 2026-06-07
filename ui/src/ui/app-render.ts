@@ -39,6 +39,7 @@ import { loadAgentSkills } from "./controllers/agent-skills.ts";
 import {
   buildToolsEffectiveRequestKey,
   createAgent,
+  deleteAgent,
   loadAgents,
   loadToolsCatalog,
   loadToolsEffective,
@@ -1595,7 +1596,6 @@ export function renderApp(state: AppViewState) {
             </div>
             <div class="sidebar-shell__footer">
               <div class="sidebar-utility-group">
-                <div class="sidebar-mode-switch">${renderTopbarThemeModeToggle(state)}</div>
                 ${renderSidebarConnectionStatus(state)}
               </div>
             </div>
@@ -1606,7 +1606,7 @@ export function renderApp(state: AppViewState) {
         ${state.tab === "config" || isChat
           ? nothing
           : html`<section class="content-header">
-              <div>
+              <div class="page-head">
                 <div class="page-title">${titleForTab(state.tab)}</div>
                 <div class="page-sub">${subtitleForTab(state.tab)}</div>
               </div>
@@ -1732,7 +1732,10 @@ export function renderApp(state: AppViewState) {
                 onWhatsAppWait: () => state.handleWhatsAppWait(),
                 onWhatsAppLogout: () => state.handleWhatsAppLogout(),
                 onConfigPatch: (path, value) => updateConfigFormValue(state, path, value),
-                onConfigSave: () => state.handleChannelConfigSave(),
+                onConfigSave: (channelId) =>
+                  state.handleChannelConfigSave(
+                    channelId as "telegram" | "discord" | "slack" | "whatsapp" | undefined,
+                  ),
                 onConfigReload: () => state.handleChannelConfigReload(),
                 onConfigDelete: (channelId) => {
                   removeConfigFormValue(state, ["channels", channelId]);
@@ -2266,7 +2269,10 @@ export function renderApp(state: AppViewState) {
                     onWhatsAppWait: () => state.handleWhatsAppWait(),
                     onWhatsAppLogout: () => state.handleWhatsAppLogout(),
                     onConfigPatch: (path, value) => updateConfigFormValue(state, path, value),
-                    onConfigSave: () => state.handleChannelConfigSave(),
+                    onConfigSave: (channelId) =>
+                      state.handleChannelConfigSave(
+                        channelId as "telegram" | "discord" | "slack" | "whatsapp" | undefined,
+                      ),
                     onConfigReload: () => state.handleChannelConfigReload(),
                     onConfigDelete: (channelId) => {
                       removeConfigFormValue(state, ["channels", channelId]);
@@ -2604,6 +2610,19 @@ export function renderApp(state: AppViewState) {
                   // Switch the chat to this agent's main session so the URL
                   // and the chat dropdown reflect the new default right away.
                   switchChatSession(state, buildAgentMainSessionKey({ agentId }));
+                },
+                onDeleteAgent: (agentId) => {
+                  if (!window.confirm(`Delete agent "${agentId}" and its workspace files?`)) {
+                    return;
+                  }
+                  void (async () => {
+                    try {
+                      await deleteAgent(state, agentId);
+                      state.agentsSelectedId = null;
+                    } catch (err) {
+                      state.agentsError = String(err);
+                    }
+                  })();
                 },
                 onClearAgentSelection: () => {
                   state.agentsSelectedId = null;

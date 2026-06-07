@@ -127,6 +127,7 @@ export type AgentsProps = {
   onClawHubDetailClose: () => void;
   onClawHubInstall: (slug: string) => void;
   onSetDefault: (agentId: string) => void;
+  onDeleteAgent?: (agentId: string) => void;
   onClearAgentSelection?: () => void;
   onCreateAgent?: () => void;
 };
@@ -377,13 +378,33 @@ function renderAgentsList(
   agents: GatewayAgentRow[],
   defaultId: string | null,
 ) {
+  const activeAgents = agents.length;
+
   return html`
     <div class="agents-layout">
       <section class="agents-list-toolbar">
         <div class="agents-list-toolbar__copy">
+          <div class="agents-list-toolbar__eyebrow">Workspace assistants</div>
           <h2 class="agents-list-toolbar__title">Your agents</h2>
           <div class="agents-list-toolbar__sub">
-            ${agents.length} ${agents.length === 1 ? "agent" : "agents"} configured
+            Keep one clear home for each role. Create a new agent only when you want a distinctly
+            different personality, toolset, or automation target.
+          </div>
+          <div class="agents-list-toolbar__stats">
+            <span class="agents-list-toolbar__stat">
+              <span class="agents-list-toolbar__stat-value">${activeAgents}</span>
+              <span class="agents-list-toolbar__stat-label"
+                >${activeAgents === 1 ? "agent" : "agents"}</span
+              >
+            </span>
+            ${defaultId
+              ? html`
+                  <span class="agents-list-toolbar__stat">
+                    <span class="agents-list-toolbar__stat-value">1</span>
+                    <span class="agents-list-toolbar__stat-label">default</span>
+                  </span>
+                `
+              : nothing}
           </div>
         </div>
         <div class="agents-list-toolbar__actions">
@@ -410,84 +431,96 @@ function renderAgentsList(
       ${props.error
         ? html`<div class="callout danger" style="margin-bottom: 12px;">${props.error}</div>`
         : nothing}
-      <section class="agents-list-grid">
-        ${agents.map((agent) => {
-          const identity = props.agentIdentityById[agent.id] ?? null;
-          const isDefault = defaultId === agent.id;
-          const status = deriveAgentStatus(agent.id, identity, defaultId);
-          const modelLabel = resolveModelLabel(agent.model) || "—";
-          const channelsCount = props.channels.snapshot
-            ? Object.keys(props.channels.snapshot.channelAccounts ?? {}).length
-            : null;
-          const lastActive = t("common.na");
-          const desc = shortDescription(agent, identity, props.config.form);
-          type AgentConfigEntry = { id?: string; tools?: { allow?: string[] } };
-          type AgentsConfig = { agents?: { list?: AgentConfigEntry[] } };
-          const cfg = (props.config.form ?? null) as AgentsConfig | null;
-          const cfgEntry = cfg?.agents?.list?.find((row) => row?.id === agent.id);
-          const cfgTools = Array.isArray(cfgEntry?.tools?.allow) ? cfgEntry.tools.allow : [];
-          const toolChips = cfgTools.slice(0, 3);
-          return html`
-            <button
-              type="button"
-              class="agent-card"
-              @click=${() => props.onSelectAgent(agent.id)}
-              aria-label=${`Open ${normalizeAgentLabel(agent)}`}
-            >
-              <div class="agent-card__head">
-                ${renderAgentAvatar(agent, identity, "md")}
-                <div class="agent-card__head-text">
-                  <div class="agent-card__name-row">
-                    <span class="agent-card__name">${normalizeAgentLabel(agent)}</span>
-                    ${isDefault
-                      ? html`<span class="agent-card__badge">DEFAULT</span>`
-                      : nothing}
-                  </div>
-                  <div class="agent-card__status-row">
-                    <span class="ov-status-dot ov-status-dot--${status.tone}"></span>
-                    <span class="agent-card__status">${status.label}</span>
-                    <span class="agent-card__sep">·</span>
-                    <span class="agent-card__model mono">${modelLabel}</span>
-                  </div>
-                </div>
+      ${agents.length === 0
+        ? html`
+            <section class="agents-empty card">
+              <div class="agents-empty__eyebrow">Start here</div>
+              <h3 class="agents-empty__title">Create your first agent</h3>
+              <p class="agents-empty__sub">
+                Choose a preset or start from scratch, then fine-tune channels, tools, and
+                automations after the agent is created.
+              </p>
+              <div class="agents-empty__actions">
+                <button
+                  class="btn primary"
+                  ?disabled=${!props.onCreateAgent}
+                  @click=${() => props.onCreateAgent?.()}
+                >
+                  New agent
+                </button>
               </div>
-              <p class="agent-card__desc">${desc}</p>
-              ${toolChips.length > 0
-                ? html`
-                    <div class="agent-card__tools">
-                      ${toolChips.map(
-                        (toolName: string) => html`
-                          <span class="agent-card__chip agent-card__chip--accent mono"
-                            >${toolName}</span
-                          >
-                        `,
-                      )}
-                    </div>
-                  `
-                : nothing}
-              <div class="agent-card__footer">
-                <span class="agent-card__meta">
-                  channels
-                  <span class="agent-card__meta-value"
-                    >${channelsCount == null ? "—" : channelsCount}</span
+            </section>
+          `
+        : html`
+            <section class="agents-list-grid">
+              ${agents.map((agent) => {
+                const identity = props.agentIdentityById[agent.id] ?? null;
+                const isDefault = defaultId === agent.id;
+                const status = deriveAgentStatus(agent.id, identity, defaultId);
+                const modelLabel = resolveModelLabel(agent.model) || "—";
+                const channelsCount = props.channels.snapshot
+                  ? Object.keys(props.channels.snapshot.channelAccounts ?? {}).length
+                  : null;
+                const lastActive = t("common.na");
+                const desc = shortDescription(agent, identity, props.config.form);
+                type AgentConfigEntry = { id?: string; tools?: { allow?: string[] } };
+                type AgentsConfig = { agents?: { list?: AgentConfigEntry[] } };
+                const cfg = (props.config.form ?? null) as AgentsConfig | null;
+                const cfgEntry = cfg?.agents?.list?.find((row) => row?.id === agent.id);
+                const cfgTools = Array.isArray(cfgEntry?.tools?.allow) ? cfgEntry.tools.allow : [];
+                const toolChips = cfgTools.slice(0, 3);
+                return html`
+                  <button
+                    type="button"
+                    class="agent-card"
+                    @click=${() => props.onSelectAgent(agent.id)}
+                    aria-label=${`Open ${normalizeAgentLabel(agent)}`}
                   >
-                </span>
-                <span class="agent-card__last">${lastActive}</span>
-              </div>
-            </button>
-          `;
-        })}
-        <button
-          class="agent-card agent-card--add"
-          type="button"
-          ?disabled=${!props.onCreateAgent}
-          @click=${() => props.onCreateAgent?.()}
-          title="Add a new agent to this workspace"
-        >
-          <span class="agent-card__add-icon" aria-hidden="true">${icons.plus}</span>
-          <span class="agent-card__add-label">Add agent</span>
-        </button>
-      </section>
+                    <div class="agent-card__head">
+                      ${renderAgentAvatar(agent, identity, "md")}
+                      <div class="agent-card__head-text">
+                        <div class="agent-card__name-row">
+                          <span class="agent-card__name">${normalizeAgentLabel(agent)}</span>
+                          ${isDefault
+                            ? html`<span class="agent-card__badge">DEFAULT</span>`
+                            : nothing}
+                        </div>
+                        <div class="agent-card__status-row">
+                          <span class="ov-status-dot ov-status-dot--${status.tone}"></span>
+                          <span class="agent-card__status">${status.label}</span>
+                          <span class="agent-card__sep">·</span>
+                          <span class="agent-card__model mono">${modelLabel}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <p class="agent-card__desc">${desc}</p>
+                    ${toolChips.length > 0
+                      ? html`
+                          <div class="agent-card__tools">
+                            ${toolChips.map(
+                              (toolName: string) => html`
+                                <span class="agent-card__chip agent-card__chip--accent mono"
+                                  >${toolName}</span
+                                >
+                              `,
+                            )}
+                          </div>
+                        `
+                      : nothing}
+                    <div class="agent-card__footer">
+                      <span class="agent-card__meta">
+                        channels
+                        <span class="agent-card__meta-value"
+                          >${channelsCount == null ? "—" : channelsCount}</span
+                        >
+                      </span>
+                      <span class="agent-card__last">${lastActive}</span>
+                    </div>
+                  </button>
+                `;
+              })}
+            </section>
+          `}
     </div>
   `;
 }
@@ -569,6 +602,15 @@ function renderAgentDetailHeader(
           title=${isDefault ? "Already the default agent" : "Set as the default agent"}
         >
           ${isDefault ? "Default" : "Set Default"}
+        </button>
+        <button
+          type="button"
+          class="btn btn--sm danger"
+          ?disabled=${agent.id === "main" || !props.onDeleteAgent}
+          @click=${() => props.onDeleteAgent?.(agent.id)}
+          title=${agent.id === "main" ? 'The "main" agent cannot be deleted' : "Delete agent"}
+        >
+          Delete agent
         </button>
       </div>
     </section>

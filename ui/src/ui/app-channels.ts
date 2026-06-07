@@ -5,7 +5,12 @@ import {
   waitWhatsAppLogin,
   type ChannelsState,
 } from "./controllers/channels.ts";
-import { loadConfig, saveConfig, type ConfigState } from "./controllers/config.ts";
+import {
+  loadConfig,
+  saveConfig,
+  type ConfigState,
+  updateConfigFormValue,
+} from "./controllers/config.ts";
 import { normalizeOptionalString } from "./string-coerce.ts";
 import type { NostrProfile } from "./types.ts";
 import { createNostrProfileFormState } from "./views/channels.nostr-profile-form.ts";
@@ -20,6 +25,93 @@ type ChannelsActionHost = ChannelsState &
     nostrProfileFormState: NostrProfileFormState;
     nostrProfileAccountId: string | null;
   };
+
+type HostedChannelId = "telegram" | "discord" | "slack" | "whatsapp";
+
+function parseAllowList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw
+    .map((entry) => (typeof entry === "string" || typeof entry === "number" ? String(entry) : ""))
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+function normalizeTextField(raw: unknown): string {
+  return typeof raw === "string" ? raw.trim() : "";
+}
+
+function parseOptionalIntField(raw: unknown): number | undefined {
+  const normalized = normalizeTextField(raw);
+  if (!normalized) {
+    return undefined;
+  }
+  const parsed = Number.parseInt(normalized, 10);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function getChannelDraft(
+  host: ChannelsActionHost,
+  channelId: HostedChannelId,
+): Record<string, unknown> {
+  const channels = (host.configForm as { channels?: Record<string, unknown> } | null)?.channels;
+  const draft = channels?.[channelId];
+  return draft && typeof draft === "object" && !Array.isArray(draft)
+    ? (draft as Record<string, unknown>)
+    : {};
+}
+
+function applyHostedChannelPreset(host: ChannelsActionHost, channelId: HostedChannelId) {
+  const draft = getChannelDraft(host, channelId);
+  const allowFrom = parseAllowList(draft.allowFrom);
+  updateConfigFormValue(host as ConfigState, ["channels", channelId, "enabled"], true);
+  updateConfigFormValue(host as ConfigState, ["channels", channelId, "allowFrom"], allowFrom);
+
+  if (channelId === "telegram") {
+    updateConfigFormValue(host as ConfigState, ["channels", channelId, "botToken"], normalizeTextField(draft.botToken));
+    updateConfigFormValue(host as ConfigState, ["channels", channelId, "dmPolicy"], "allowlist");
+    updateConfigFormValue(
+      host as ConfigState,
+      ["channels", channelId, "execApprovals", "enabled"],
+      false,
+    );
+    return;
+  }
+
+  if (channelId === "discord") {
+    updateConfigFormValue(host as ConfigState, ["channels", channelId, "token"], normalizeTextField(draft.token));
+    updateConfigFormValue(host as ConfigState, ["channels", channelId, "dmPolicy"], "allowlist");
+    return;
+  }
+
+  if (channelId === "slack") {
+    updateConfigFormValue(host as ConfigState, ["channels", channelId, "mode"], "socket");
+    updateConfigFormValue(host as ConfigState, ["channels", channelId, "botToken"], normalizeTextField(draft.botToken));
+    updateConfigFormValue(host as ConfigState, ["channels", channelId, "appToken"], normalizeTextField(draft.appToken));
+    updateConfigFormValue(
+      host as ConfigState,
+      ["channels", channelId, "signingSecret"],
+      normalizeTextField(draft.signingSecret),
+    );
+    updateConfigFormValue(host as ConfigState, ["channels", channelId, "dmPolicy"], "allowlist");
+    updateConfigFormValue(host as ConfigState, ["channels", channelId, "commands", "native"], "auto");
+    return;
+  }
+
+  updateConfigFormValue(host as ConfigState, ["channels", channelId, "token"], normalizeTextField(draft.token));
+  updateConfigFormValue(
+    host as ConfigState,
+    ["channels", channelId, "phoneNumberId"],
+    parseOptionalIntField(draft.phoneNumberId),
+  );
+  updateConfigFormValue(
+    host as ConfigState,
+    ["channels", channelId, "businessAccountId"],
+    parseOptionalIntField(draft.businessAccountId),
+  );
+  updateConfigFormValue(host as ConfigState, ["channels", channelId, "dmPolicy"], "allowlist");
+}
 
 export async function handleWhatsAppStart(host: ChannelsActionHost, force: boolean) {
   await startWhatsAppLogin(host as ChannelsState, force);
@@ -36,7 +128,13 @@ export async function handleWhatsAppLogout(host: ChannelsActionHost) {
   await loadChannels(host as ChannelsState, true);
 }
 
-export async function handleChannelConfigSave(host: ChannelsActionHost) {
+export async function handleChannelConfigSave(
+  host: ChannelsActionHost,
+  channelId?: HostedChannelId,
+) {
+  if (channelId) {
+    applyHostedChannelPreset(host, channelId);
+  }
   await saveConfig(host as ConfigState);
   await loadConfig(host as ConfigState);
   await loadChannels(host as ChannelsState, true);

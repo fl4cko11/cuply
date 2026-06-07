@@ -5,6 +5,7 @@ import {
   resolveAgentDir,
   resolveAgentWorkspaceDir,
 } from "../../agents/agent-scope.js";
+import { installSkillFromClawHub } from "../../agents/skills-clawhub.js";
 import { mergeIdentityMarkdownContent } from "../../agents/identity-file.js";
 import { resolveAgentIdentity } from "../../agents/identity.js";
 import {
@@ -363,6 +364,35 @@ async function writeWorkspacePresetFilesOrRespond(params: {
   return true;
 }
 
+async function installWorkspacePresetSkillsOrRespond(params: {
+  respond: RespondFn;
+  workspaceDir: string;
+  presetId: string | undefined;
+}): Promise<boolean> {
+  const preset = maybeGetAgentWorkspacePreset(params.presetId);
+  if (!preset || preset.skillSlugs.length === 0) {
+    return true;
+  }
+  for (const slug of preset.skillSlugs) {
+    const result = await installSkillFromClawHub({
+      workspaceDir: params.workspaceDir,
+      slug,
+    });
+    if (!result.ok) {
+      params.respond(
+        false,
+        undefined,
+        errorShape(
+          ErrorCodes.UNAVAILABLE,
+          `Failed to install preset skill "${slug}": ${result.error}`,
+        ),
+      );
+      return false;
+    }
+  }
+  return true;
+}
+
 function normalizeIdentityForFile(
   identity: IdentityConfig | undefined,
 ): IdentityConfig | undefined {
@@ -537,6 +567,15 @@ export const agentsHandlers: GatewayRequestHandlers = {
 
     if (
       !(await writeWorkspacePresetFilesOrRespond({
+        respond,
+        workspaceDir,
+        presetId: params.presetId,
+      }))
+    ) {
+      return;
+    }
+    if (
+      !(await installWorkspacePresetSkillsOrRespond({
         respond,
         workspaceDir,
         presetId: params.presetId,

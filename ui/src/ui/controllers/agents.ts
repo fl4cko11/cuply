@@ -51,6 +51,24 @@ export type CreateAgentParams = {
   workspace?: string | null;
 };
 
+export async function deleteAgent(state: AgentsConfigSaveState, agentId: string) {
+  if (!state.client || !state.connected) {
+    throw new Error("Not connected");
+  }
+  const resolvedAgentId = agentId.trim();
+  if (!resolvedAgentId) {
+    throw new Error("Agent ID is required");
+  }
+  await state.client.request<{ ok: true; agentId: string }>("agents.delete", {
+    agentId: resolvedAgentId,
+    deleteFiles: true,
+  });
+  await Promise.all([loadAgents(state), loadConfig(state)]);
+  if (state.agentsSelectedId === resolvedAgentId) {
+    state.agentsSelectedId = state.agentsList?.defaultId ?? state.agentsList?.agents[0]?.id ?? null;
+  }
+}
+
 function hasSelectedAgentMismatch(state: AgentsState, agentId: string): boolean {
   return Boolean(state.agentsSelectedId && state.agentsSelectedId !== agentId);
 }

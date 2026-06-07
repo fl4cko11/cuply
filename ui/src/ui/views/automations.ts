@@ -60,41 +60,53 @@ export function renderAutomations(props: AutomationsProps) {
   if (props.automationView === "index") {
     return html`
       <div class="automations-page">
-        <section class="ov-panel">
-          <div class="ov-panel__head">
-            <div class="ov-panel__heading">
-              <h3 class="ov-panel__title">Automation Library</h3>
-              <div class="ov-panel__sub">
-                Choose the automation system you want to manage. More sections can be added here
-                later.
-              </div>
+        <section class="automation-hero">
+          <div class="automation-hero__copy">
+            <div class="automation-hero__eyebrow">Automation Library</div>
+            <h3 class="automation-hero__title">Create reliable routines without extra clutter.</h3>
+            <div class="automation-hero__sub">
+              Start from a preset when you want the fastest path, or open the Cron Jobs workspace
+              when you need full control over schedules and delivery.
             </div>
           </div>
-
+          <div class="automation-hero__actions">
+            <button class="btn primary" @click=${props.onOpenCronWorkspace}>Open Cron Jobs</button>
+            <div class="automation-hero__stats">
+              <span class="automation-hero__stat">
+                <span class="automation-hero__stat-value">${allJobs.length}</span>
+                <span class="automation-hero__stat-label">jobs</span>
+              </span>
+              <span class="automation-hero__stat">
+                <span class="automation-hero__stat-value">${allRuns.length}</span>
+                <span class="automation-hero__stat-label">recent runs</span>
+              </span>
+            </div>
+          </div>
           ${props.automationLocked
             ? html`
-                <div class="callout warn" style="margin: 0 0 18px 0;">
+                <div class="callout warn">
                   Automations are paused until this account has credits again.
                 </div>
               `
             : nothing}
-
-          <div class="automation-system-grid">
-            <button class="automation-system-card" @click=${props.onOpenCronWorkspace}>
-              <div class="automation-system-card__top">
-                <span class="automation-system-card__eyebrow">Available now</span>
-                <span class="ov-status-pill ov-status-pill--off">1 system</span>
-              </div>
-              <h4 class="automation-system-card__title">Cron Jobs</h4>
-              <p class="automation-system-card__description">
-                Scheduled runs, preset automations, and delivery history across your assistants.
-              </p>
-              <div class="automation-system-card__meta">
-                <span>${allJobs.length} jobs</span>
-                <span>${allRuns.length} recent runs</span>
-              </div>
-            </button>
-          </div>
+        </section>
+        <section class="automation-system-grid">
+          <button class="automation-system-card automation-system-card--primary" @click=${props.onOpenCronWorkspace}>
+            <div class="automation-system-card__top">
+              <span class="automation-system-card__eyebrow">Available now</span>
+              <span class="ov-status-pill ov-status-pill--off">1 system</span>
+            </div>
+            <h4 class="automation-system-card__title">Cron Jobs</h4>
+            <p class="automation-system-card__description">
+              Presets, schedules, and run history live in one workspace so the user always knows
+              where to go next.
+            </p>
+            <div class="automation-system-card__meta">
+              <span>${allJobs.length} jobs</span>
+              <span>${allRuns.length} recent runs</span>
+            </div>
+            <div class="automation-system-card__cta">Open workspace</div>
+          </button>
         </section>
       </div>
     `;
@@ -102,24 +114,34 @@ export function renderAutomations(props: AutomationsProps) {
 
   return html`
     <div class="automations-page">
-      <section class="ov-panel">
-        <div class="ov-panel__head">
-          <div class="ov-panel__heading">
+      <section class="automation-hero automation-hero--workspace">
+        <div class="automation-hero__copy">
             <div class="automations-page__backline">
               <button class="btn btn--sm" @click=${props.onBackToIndex}>Back</button>
               <span class="automations-page__path">Automations / Cron Jobs</span>
             </div>
-            <h3 class="ov-panel__title">Cron Jobs</h3>
-            <div class="ov-panel__sub">
+            <h3 class="automation-hero__title">Cron Jobs</h3>
+            <div class="automation-hero__sub">
               Manage schedules and run history. Choose the target assistant inside each cron job
               when you create or edit it.
             </div>
+        </div>
+        <div class="automation-hero__actions">
+          <div class="automation-hero__stats">
+            <span class="automation-hero__stat">
+              <span class="automation-hero__stat-value">${allJobs.length}</span>
+              <span class="automation-hero__stat-label">jobs</span>
+            </span>
+            <span class="automation-hero__stat">
+              <span class="automation-hero__stat-value">${allRuns.length}</span>
+              <span class="automation-hero__stat-label">recent runs</span>
+            </span>
           </div>
         </div>
 
         ${props.automationLocked
           ? html`
-              <div class="callout warn" style="margin: 0 0 18px 0;">
+              <div class="callout warn">
                 Automations are paused until this account has credits again.
               </div>
             `

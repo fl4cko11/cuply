@@ -91,7 +91,7 @@ export function renderChannelConfigSection(params: { channelId: string; props: C
           type="button"
           class="btn primary"
           ?disabled=${disabled || !props.configFormDirty}
-          @click=${() => props.onConfigSave()}
+          @click=${() => props.onConfigSave(channelId)}
         >
           ${props.configSaving ? "Saving…" : "Save"}
         </button>
@@ -200,26 +200,25 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
       return {
         title: "Discord quick setup",
         docsUrl: "https://docs.openclaw.ai/channels/discord",
-        summary:
-          "Connect a Discord bot first, then expose the exact DMs or server channels you want the agent to summarize.",
+        summary: "Paste the bot token and the Discord user IDs you want to allow, then save.",
         messageSummaryOutcome:
-          "Message Summary can only read Discord conversations that already reached this bot through an allowed DM or allowed server channel.",
+          "After save, Lumeris enables Discord, switches DM access to allowlist mode, and stores your allowed users.",
         connectSteps: [
           "Open the Discord Developer Portal and create a new application with a bot.",
-          "Enable Message Content Intent. Server Members Intent is recommended if you plan to use server allowlists.",
-          "Generate an invite URL with bot + applications.commands, then grant at least View Channels, Send Messages, and Read Message History.",
-          "Copy the bot token, paste it below, save, and start or restart the gateway.",
+          "Enable Message Content Intent for the bot.",
+          "Generate an invite URL with bot + applications.commands and add the bot to the server you need.",
+          "Copy the bot token and the Discord user IDs you want to allow.",
+          "Paste them below and press Save.",
         ],
         chatAccessSteps: [
-          "For DMs: keep DM access on pairing, allow Direct Messages in your server privacy settings, then DM the bot and approve the pairing code.",
-          "For server channels: add the bot to your private server, then allow the target server or channel in the Settings form below before expecting summaries from it.",
-          "If you want passive summaries from a private server, disable mention-only behavior for that server in advanced settings. Otherwise the bot mainly sees mention-triggered activity.",
-          "Send one real message in every DM or server channel you want included. No first inbound message means nothing to summarize yet.",
+          "Make sure the bot can read message history in the target DMs or server channels.",
+          "Send one real message from every allowed user or target chat after saving.",
+          "If the bot is inside a private server, keep its permissions for View Channels and Read Message History.",
         ],
         verificationSteps: [
-          'Press "Check connection" and confirm the channel is running.',
-          "After you send a real message, refresh this modal and look for recent activity on the account.",
-          "Once the bot has received at least one real inbound message from the target chat, Message Summary can include that chat.",
+          "Press Refresh after saving.",
+          "Send a real Discord message from an allowed account.",
+          "If the message reaches the bot, the channel is ready.",
         ],
         fields: [
           {
@@ -227,14 +226,15 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
             key: "token",
             label: "Bot token",
             placeholder: "Paste your Discord bot token",
-            help: "This is the secret token from the Bot page in the Discord Developer Portal.",
+            help: "Bot token from the Discord Developer Portal.",
           },
           {
-            type: "text",
-            key: "applicationId",
-            label: "Application ID (optional)",
+            type: "textarea",
+            key: "allowFrom",
+            label: "Allowed Discord user IDs",
             placeholder: "123456789012345678",
-            help: "Useful if the host cannot resolve app metadata during startup.",
+            rows: 3,
+            help: "One Discord user ID per line.",
           },
         ],
       };
@@ -242,26 +242,24 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
       return {
         title: "Telegram quick setup",
         docsUrl: "https://docs.openclaw.ai/channels/telegram",
-        summary:
-          "Create the bot, save the token, then explicitly expose the exact DMs or groups you want Message Summary to read.",
+        summary: "Paste the BotFather token and the Telegram user IDs you want to allow, then save.",
         messageSummaryOutcome:
-          "Message Summary can only read Telegram chats that the bot is allowed to receive and that have already sent at least one inbound message.",
+          "After save, Lumeris enables Telegram, switches DM access to allowlist mode, disables Telegram exec approvals, and stores your allowed users.",
         connectSteps: [
           "Open Telegram and chat with @BotFather.",
           "Run /newbot, follow the prompts, and copy the bot token.",
-          "Paste the token below and save.",
-          "Start the gateway and send your bot a DM to trigger pairing.",
+          "Copy the Telegram user IDs that should be allowed to talk to the bot.",
+          "Paste everything below and press Save.",
         ],
         chatAccessSteps: [
-          "For DMs: pairing mode is the safest first setup. DM the bot, approve the pairing code, then send a normal message from every person/chat you want summarized.",
-          "For groups: add the bot to the group, then allow that group in Settings below. If you want the bot to see all group messages, disable BotFather privacy mode or make the bot a group admin, then remove and re-add it to the group.",
-          "Telegram DM pairing does not automatically grant group access. Group authorization still comes from explicit group settings and allowlists.",
-          "Send one real message in each target DM or group after setup so the agent has actual inbound history to summarize.",
+          "Have each allowed user send one real message to the bot after saving.",
+          "If you later need groups, add the bot to the group and make sure it can receive messages there.",
+          "Turn off BotFather privacy mode only if you want broader group visibility.",
         ],
         verificationSteps: [
-          'Press "Check connection" and confirm the bot is running.',
-          "If group messages never appear, double-check privacy mode, bot membership, and the group allowlist.",
-          "Message Summary is ready for Telegram only after the bot has received a real inbound message from the target chat.",
+          "Press Refresh after saving.",
+          "Send a real Telegram message from an allowed user.",
+          "If the bot receives it, the channel is ready.",
         ],
         fields: [
           {
@@ -272,16 +270,12 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
             help: "Telegram bot token from BotFather.",
           },
           {
-            type: "select",
-            key: "dmPolicy",
-            label: "DM access policy",
-            options: [
-              { value: "pairing", label: "Pairing (recommended)" },
-              { value: "allowlist", label: "Allowlist" },
-              { value: "open", label: "Open" },
-              { value: "disabled", label: "Disabled" },
-            ],
-            help: "Pairing is the safest default for a first setup.",
+            type: "textarea",
+            key: "allowFrom",
+            label: "Allowed Telegram user IDs",
+            placeholder: "123456789",
+            rows: 3,
+            help: "One Telegram numeric user ID per line.",
           },
         ],
       };
@@ -290,46 +284,33 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
         title: "Slack quick setup",
         docsUrl: "https://docs.openclaw.ai/channels/slack",
         summary:
-          "Connect the Slack app in Socket Mode first, then make the exact DMs or channels visible to the agent.",
+          "Paste the Slack app credentials and the Slack user or channel IDs you want to allow, then save.",
         messageSummaryOutcome:
-          "Message Summary can only read Slack conversations that the app is installed into, permitted to read, and that have already delivered real messages to OpenClaw.",
-        prerequisites: [
-          "Install the plugin first: `openclaw plugins install @openclaw/slack`.",
-        ],
+          'After save, Lumeris enables Slack, forces Socket Mode, switches DM access to allowlist mode, and sets `commands.native` to "auto".',
         connectSteps: [
           "Create a new Slack app from a manifest at api.slack.com/apps.",
-          "Use Socket Mode unless you specifically need public HTTP webhooks.",
-          "Copy the App-Level Token and Bot User OAuth Token from the Slack app settings.",
-          "Paste them below, save, then start or restart the gateway.",
+          "Enable Socket Mode for the app.",
+          "Copy the App-Level Token, Bot User OAuth Token, and Signing Secret.",
+          "Copy the Slack user IDs or channel IDs you want to allow.",
+          "Paste them below and press Save.",
         ],
         chatAccessSteps: [
-          "Install the app into the workspace where the messages live.",
-          "For DMs: open a DM with the app and send a real message. If your DM policy uses pairing, approve the pairing code first.",
-          "For channels: invite the app into every channel you want summarized, and keep the history/read scopes from the Slack manifest so it can read messages.",
-          "If you use Slack allowlists, add the target channel IDs or allowed users in the Settings form below before expecting Message Summary to include them.",
+          "Install the app into the Slack workspace where the messages live.",
+          "Invite the app into every channel you want it to read.",
+          "Send one real DM or channel message after saving.",
         ],
         verificationSteps: [
-          'Press "Check connection" and confirm the app is running.',
-          "After the app receives a real DM or channel message, refresh this modal and confirm the account shows recent activity.",
-          "No installed app, no channel invite, or no first inbound message means nothing from that Slack chat will appear in Message Summary.",
+          "Press Refresh after saving.",
+          "Send a real Slack message from an allowed source.",
+          "If the app receives it, the channel is ready.",
         ],
         fields: [
-          {
-            type: "select",
-            key: "mode",
-            label: "Connection mode",
-            options: [
-              { value: "socket", label: "Socket Mode (recommended)" },
-              { value: "http", label: "HTTP Request URLs" },
-            ],
-            help: "Socket Mode is the easiest setup for a single gateway host.",
-          },
           {
             type: "password",
             key: "appToken",
             label: "App token",
             placeholder: "xapp-...",
-            help: "Needed for Socket Mode.",
+            help: "Slack App-Level Token.",
           },
           {
             type: "password",
@@ -341,14 +322,16 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
           {
             type: "password",
             key: "signingSecret",
-            label: "Signing secret (HTTP mode only)",
+            label: "Signing secret",
             placeholder: "Paste Slack signing secret",
           },
           {
-            type: "text",
-            key: "webhookPath",
-            label: "Webhook path (HTTP mode only)",
-            placeholder: "/slack/events",
+            type: "textarea",
+            key: "allowFrom",
+            label: "Allowed Slack user or channel IDs",
+            placeholder: "U01234567\nC01234567",
+            rows: 3,
+            help: "One Slack user ID or channel ID per line.",
           },
         ],
       };
@@ -471,47 +454,52 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
         title: "WhatsApp quick setup",
         docsUrl: "https://docs.openclaw.ai/channels/whatsapp",
         summary:
-          "Set the minimum access policy, save it, then link the WhatsApp account from your phone.",
+          "Paste the hosted WhatsApp API credentials and allowed numbers here, then save.",
         messageSummaryOutcome:
-          "Message Summary can only read WhatsApp chats that are linked to this account, allowed by policy, and already have real inbound traffic.",
+          "After save, Lumeris writes the same WhatsApp fields as the hosted api_orch flow: token, phone number id, business account id, allowlist mode, and allowed senders.",
         connectSteps: [
-          "Set your DM and group access rules below and save.",
-          "Press Connect WhatsApp above to generate a QR code.",
-          "Open WhatsApp on your phone, go to Linked Devices, and scan the QR code.",
-          "Wait for the channel to report connected.",
+          "Open your Meta WhatsApp app settings and copy the permanent access token.",
+          "Copy the Phone Number ID and Business Account ID from the same WhatsApp Cloud API setup.",
+          "Collect the allowed sender numbers you want this channel to accept.",
+          "Paste everything below and press Save.",
         ],
         chatAccessSteps: [
-          "For DMs: keep DM access on pairing or allowlist, then send a first real message from each phone number you want summarized. Approve pairing if prompted.",
-          "For groups: add the linked WhatsApp account to the group, then set the group access rules below so the group and its senders are allowed.",
-          "If mention gating stays enabled in groups, mention the bot or reply to it when sending the first real message so the conversation becomes visible in context.",
-          "No first inbound message from a DM or group means Message Summary has no real WhatsApp conversation to digest yet.",
+          "Have each allowed sender send one real inbound message after setup.",
+          "Keep numbers in E.164 format so the allowlist matches reliably.",
+          "Without one real inbound message, Message Summary has nothing to summarize yet.",
         ],
         verificationSteps: [
-          'Use "Connect WhatsApp" and then "Refresh" until the channel shows connected.',
-          "After a real incoming message arrives, refresh this modal and check the recent message timestamp.",
-          "When the linked account is connected and has recent inbound activity from the target chat, Message Summary can include it.",
+          "Press Refresh after saving.",
+          "Send a real WhatsApp message from an allowed number.",
+          "If the message arrives, the channel is ready.",
         ],
         fields: [
           {
-            type: "select",
-            key: "dmPolicy",
-            label: "DM access policy",
-            options: [
-              { value: "pairing", label: "Pairing (recommended)" },
-              { value: "allowlist", label: "Allowlist" },
-              { value: "open", label: "Open" },
-              { value: "disabled", label: "Disabled" },
-            ],
+            type: "password",
+            key: "token",
+            label: "Access token",
+            placeholder: "EAA...",
+            help: "WhatsApp Cloud API permanent access token.",
           },
           {
-            type: "select",
-            key: "groupPolicy",
-            label: "Group access policy",
-            options: [
-              { value: "allowlist", label: "Allowlist (recommended)" },
-              { value: "open", label: "Open" },
-              { value: "disabled", label: "Disabled" },
-            ],
+            type: "text",
+            key: "phoneNumberId",
+            label: "Phone Number ID",
+            placeholder: "123456789012345",
+          },
+          {
+            type: "text",
+            key: "businessAccountId",
+            label: "Business Account ID",
+            placeholder: "123456789012345",
+          },
+          {
+            type: "textarea",
+            key: "allowFrom",
+            label: "Allowed WhatsApp numbers",
+            placeholder: "+15551234567",
+            rows: 3,
+            help: "One E.164 number per line.",
           },
         ],
       };
