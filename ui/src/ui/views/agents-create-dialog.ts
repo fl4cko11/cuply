@@ -10,9 +10,11 @@ export type AgentCreateDialogProps = {
   busy: boolean;
   error: string | null;
   name: string;
+  description: string;
   preset: AgentCreatePresetChoice;
   onClose: () => void;
   onNameChange: (next: string) => void;
+  onDescriptionChange: (next: string) => void;
   onPresetChange: (next: AgentCreatePresetChoice) => void;
   onCreate: () => void;
 };
@@ -50,7 +52,7 @@ export function renderAgentCreateDialog(props: AgentCreateDialogProps) {
     return html``;
   }
 
-  const canCreate = props.name.trim().length > 0 && !props.busy;
+  const canCreate = props.name.trim().length > 0 && props.description.trim().length > 0 && !props.busy;
 
   return html`
     <div
@@ -136,6 +138,18 @@ export function renderAgentCreateDialog(props: AgentCreateDialogProps) {
                   }
                 }}
               />
+            </label>
+            <label class="field">
+              <span class="field__label">Description</span>
+              <textarea
+                class="input"
+                .value=${props.description}
+                placeholder="Describe why this agent exists, what it should focus on, and how you plan to use it."
+                ?disabled=${props.busy}
+                rows="4"
+                @input=${(event: Event) =>
+                  props.onDescriptionChange((event.target as HTMLTextAreaElement).value)}
+              ></textarea>
             </label>
           </section>
         </div>

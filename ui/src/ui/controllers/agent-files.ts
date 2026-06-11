@@ -18,6 +18,30 @@ export type AgentFilesState = {
   agentFileSaving: boolean;
 };
 
+const MEMORY_FILE_NAME = "MEMORY.md";
+const MEMORY_FACTS_HEADING = "## Memory Graph Facts";
+
+function appendMemoryGraphFact(baseContent: string, fact: string): string {
+  const normalizedFact = fact.trim().replace(/\s+/g, " ");
+  if (!normalizedFact) {
+    return baseContent;
+  }
+
+  const bullet = `- ${normalizedFact}`;
+  if (baseContent.includes(`\n${bullet}\n`) || baseContent.endsWith(`\n${bullet}`)) {
+    return baseContent;
+  }
+
+  const trimmed = baseContent.trimEnd();
+  if (!trimmed) {
+    return `# Memory\n\n${MEMORY_FACTS_HEADING}\n${bullet}\n`;
+  }
+  if (trimmed.includes(MEMORY_FACTS_HEADING)) {
+    return `${trimmed}\n${bullet}\n`;
+  }
+  return `${trimmed}\n\n${MEMORY_FACTS_HEADING}\n${bullet}\n`;
+}
+
 function mergeFileEntry(
   list: AgentsFilesListResult | null,
   entry: AgentFileEntry,
@@ -123,4 +147,26 @@ export async function saveAgentFile(
   } finally {
     state.agentFileSaving = false;
   }
+}
+
+export async function appendAgentMemoryFact(
+  state: AgentFilesState,
+  agentId: string,
+  fact: string,
+) {
+  const normalizedFact = fact.trim();
+  if (!normalizedFact) {
+    return;
+  }
+  if (!Object.hasOwn(state.agentFileContents, MEMORY_FILE_NAME)) {
+    await loadAgentFileContent(state, agentId, MEMORY_FILE_NAME, {
+      force: true,
+      preserveDraft: false,
+    });
+  }
+  const baseContent =
+    state.agentFileDrafts[MEMORY_FILE_NAME] ?? state.agentFileContents[MEMORY_FILE_NAME] ?? "";
+  const nextContent = appendMemoryGraphFact(baseContent, normalizedFact);
+  state.agentFileActive = MEMORY_FILE_NAME;
+  await saveAgentFile(state, agentId, MEMORY_FILE_NAME, nextContent);
 }

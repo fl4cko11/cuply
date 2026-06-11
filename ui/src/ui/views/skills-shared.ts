@@ -1,6 +1,15 @@
 import { html, nothing } from "lit";
 import type { SkillStatusEntry } from "../types.ts";
 
+export function isPresetSkill(skill: SkillStatusEntry): boolean {
+  const normalized = skill.source.trim().toLowerCase();
+  return skill.bundled === true || normalized === "openclaw-bundled";
+}
+
+export function isUserVisibleSkill(skill: SkillStatusEntry): boolean {
+  return !isPresetSkill(skill);
+}
+
 function formatSkillSourceLabel(source: string): string {
   const normalized = source.trim().toLowerCase();
   if (normalized === "openclaw-bundled") {

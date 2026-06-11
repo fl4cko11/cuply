@@ -28,14 +28,11 @@ const LEGACY_MAP: Record<string, ThemeSelection> = {
 };
 
 export function prefersLightScheme(): boolean {
-  if (typeof globalThis.matchMedia !== "function") {
-    return false;
-  }
-  return globalThis.matchMedia("(prefers-color-scheme: light)").matches;
+  return false;
 }
 
 export function resolveSystemTheme(): ResolvedTheme {
-  return prefersLightScheme() ? "light" : "dark";
+  return "dark";
 }
 
 export function parseThemeSelection(
@@ -50,16 +47,13 @@ export function parseThemeSelection(
     : (LEGACY_MAP[theme]?.theme ?? "claw");
   const normalizedMode = VALID_THEME_MODES.has(mode as ThemeMode)
     ? (mode as ThemeMode)
-    : (LEGACY_MAP[theme]?.mode ?? "system");
+    : (LEGACY_MAP[theme]?.mode ?? "dark");
 
-  return { theme: normalizedTheme, mode: normalizedMode };
+  return { theme: normalizedTheme, mode: normalizedMode === "dark" ? "dark" : "dark" };
 }
 
 function resolveMode(mode: ThemeMode): "light" | "dark" {
-  if (mode === "system") {
-    return prefersLightScheme() ? "light" : "dark";
-  }
-  return mode;
+  return mode === "dark" ? "dark" : "dark";
 }
 
 export function resolveTheme(theme: ThemeName, mode: ThemeMode): ResolvedTheme {

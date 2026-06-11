@@ -14,6 +14,7 @@ import { groupSkills } from "./skills-grouping.ts";
 import {
   computeSkillMissing,
   computeSkillReasons,
+  isUserVisibleSkill,
   renderSkillStatusChips,
 } from "./skills-shared.ts";
 
@@ -93,7 +94,7 @@ function skillStatusClass(skill: SkillStatusEntry): string {
 }
 
 export function renderSkills(props: SkillsProps) {
-  const skills = props.report?.skills ?? [];
+  const skills = (props.report?.skills ?? []).filter(isUserVisibleSkill);
 
   const statusCounts: Record<SkillsStatusFilter, number> = {
     all: skills.length,

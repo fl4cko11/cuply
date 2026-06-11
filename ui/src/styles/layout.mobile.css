@@ -281,6 +281,10 @@
     flex: 1;
   }
 
+  .topbar-search--icon {
+    flex: 0 0 40px;
+  }
+
   .topbar-theme-mode {
     display: none;
   }
@@ -407,6 +411,25 @@
   .content {
     padding: 4px 4px 16px;
     gap: 12px;
+  }
+
+  .profile-menu__panel {
+    top: 70px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+
+  .agent-files-graph {
+    padding: 16px;
+  }
+
+  .agent-files-graph__head {
+    flex-direction: column;
+  }
+
+  .agent-files-graph__svg {
+    min-width: 620px;
   }
 
   /* Cards */

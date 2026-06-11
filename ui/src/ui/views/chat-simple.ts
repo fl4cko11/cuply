@@ -26,6 +26,8 @@ marked.use({ async: false, breaks: true, gfm: true });
 let _logPanelOpen = false;
 let _searchQuery = "";
 let _chatSettingsOpen = false;
+let _terminalOpen = false;
+let _terminalDraft = "";
 const _collapsedActivityEntryIds = new Set<string>();
 
 // Ephemeral slash-menu state — mirrors the original chat view.
@@ -336,44 +338,6 @@ function highlightMatches(html: string, query: string): string {
   );
 }
 
-function formatCredits(value: number | null | undefined): string {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    return "—";
-  }
-  return value.toLocaleString();
-}
-
-function renderCreditsCard(props: ChatProps, compact = false): TemplateResult {
-  const hasBalance = typeof props.billingCreditsAvailable === "number";
-  const hasLastRequest = typeof props.billingLastRequestCredits === "number";
-  const isLoading = Boolean(props.billingLoading) && !hasBalance && !hasLastRequest;
-  const showError = Boolean(props.billingError) && !hasBalance && !hasLastRequest;
-  const creditsLabel = isLoading
-    ? "Loading…"
-    : showError
-      ? "Unavailable"
-      : formatCredits(props.billingCreditsAvailable);
-  const lastRequestLabel = isLoading
-    ? "…"
-    : showError
-      ? "—"
-      : formatCredits(props.billingLastRequestCredits);
-
-  return html`
-    <div class="chs-credits-card ${compact ? "chs-credits-card--compact" : ""}" aria-live="polite">
-      <div class="chs-credits-metric">
-        <span class="chs-credits-label">Credits</span>
-        <strong class="chs-credits-value">${creditsLabel}</strong>
-      </div>
-      <div class="chs-credits-divider" aria-hidden="true"></div>
-      <div class="chs-credits-metric">
-        <span class="chs-credits-label">Last request</span>
-        <span class="chs-credits-subvalue">${lastRequestLabel}</span>
-      </div>
-    </div>
-  `;
-}
-
 function renderCronToggleIcon(hiddenCount: number): TemplateResult {
   return html`
     <span class="chs-settings-toggle-icon">
@@ -571,10 +535,7 @@ export function renderChatSimpleTopbar(props: ChatProps): TemplateResult {
 
   return html`
     <div class="chs-topbar-tools">
-      <div class="chs-topbar-island chs-topbar-island--center">
-        ${renderSearchField(requestUpdate)}
-        ${renderCreditsCard(props, true)}
-      </div>
+      <div class="chs-topbar-island chs-topbar-island--center">${renderSearchField(requestUpdate)}</div>
       <div class="chs-topbar-island chs-topbar-island--actions">
         <button
           class="chs-icon-btn ${_logPanelOpen ? "chs-icon-btn--active" : ""}"
@@ -743,6 +704,68 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
 
           <!-- Input -->
           <div class="chs-input-area">
+            ${_terminalOpen
+              ? html`
+                  <div class="chs-terminal-panel">
+                    <div class="chs-terminal-panel__head">
+                      <div>
+                        <div class="chs-terminal-panel__eyebrow">Container terminal</div>
+                        <div class="chs-terminal-panel__title">Run an OpenClaw command</div>
+                      </div>
+                      <button
+                        type="button"
+                        class="chs-terminal-panel__close"
+                        @click=${() => {
+                          _terminalOpen = false;
+                          requestUpdate();
+                        }}
+                      >
+                        ${icons.x}
+                      </button>
+                    </div>
+                    <div class="chs-terminal-panel__body">
+                      <textarea
+                        class="chs-terminal-panel__input"
+                        placeholder="openclaw channels status --probe"
+                        .value=${_terminalDraft}
+                        @input=${(e: Event) => {
+                          _terminalDraft = (e.target as HTMLTextAreaElement).value;
+                          requestUpdate();
+                        }}
+                      ></textarea>
+                      <div class="chs-terminal-panel__hint">
+                        Команда будет отправлена в чат как <span class="mono">/bash ...</span>.
+                      </div>
+                      <div class="chs-terminal-panel__actions">
+                        <button
+                          type="button"
+                          class="btn btn--sm"
+                          @click=${() => {
+                            _terminalDraft = "";
+                            _terminalOpen = false;
+                            requestUpdate();
+                          }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn--sm primary"
+                          ?disabled=${!props.canSend || !_terminalDraft.trim()}
+                          @click=${() => {
+                            sendCmd(props, `/bash ${_terminalDraft.trim()}`);
+                            _terminalDraft = "";
+                            _terminalOpen = false;
+                            requestUpdate();
+                          }}
+                        >
+                          Run command
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `
+              : nothing}
             <div class="chs-input-box">
               ${renderSlashMenu(requestUpdate, props)}
               <textarea
@@ -857,6 +880,19 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                 }}
               ></textarea>
               <div class="chs-input-btn-wrap">
+                <button
+                  type="button"
+                  class="chs-terminal-btn ${_terminalOpen ? "is-active" : ""}"
+                  ?disabled=${settingsDisabled}
+                  title="Open terminal command runner"
+                  @click=${() => {
+                    _terminalOpen = !_terminalOpen;
+                    requestUpdate();
+                  }}
+                >
+                  <span class="chs-terminal-btn__glyph">${icons.terminal}</span>
+                  <span class="chs-terminal-btn__label">Terminal</span>
+                </button>
                 <div class="chs-chat-settings">
                   <button
                     class="chs-settings-btn"

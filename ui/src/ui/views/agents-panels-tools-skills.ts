@@ -24,7 +24,7 @@ import {
   resolveToolProfile,
   resolveToolSections,
 } from "./agents-utils.ts";
-import { computeSkillMissing, computeSkillReasons } from "./skills-shared.ts";
+import { computeSkillMissing, computeSkillReasons, isUserVisibleSkill } from "./skills-shared.ts";
 
 function toolTypeLabel(section: AgentToolSection, tool: AgentToolEntry): {
   label: string;
@@ -375,7 +375,7 @@ export function renderAgentSkills(params: {
   const allowSet = new Set((allowlist ?? []).map((name) => name.trim()).filter(Boolean));
   const usingAllowlist = allowlist !== undefined;
   const reportReady = Boolean(params.report && params.activeAgentId === params.agentId);
-  const rawSkills = reportReady ? (params.report?.skills ?? []) : [];
+  const rawSkills = reportReady ? (params.report?.skills ?? []).filter(isUserVisibleSkill) : [];
   const filter = normalizeLowercaseStringOrEmpty(params.filter);
   const filtered = filter
     ? rawSkills.filter((skill) =>

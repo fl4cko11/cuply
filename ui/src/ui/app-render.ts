@@ -32,7 +32,12 @@ import {
 } from "./app-render.helpers.ts";
 import { warnQueryToken } from "./app-settings.ts";
 import type { AppViewState } from "./app-view-state.ts";
-import { loadAgentFileContent, loadAgentFiles, saveAgentFile } from "./controllers/agent-files.ts";
+import {
+  appendAgentMemoryFact,
+  loadAgentFileContent,
+  loadAgentFiles,
+  saveAgentFile,
+} from "./controllers/agent-files.ts";
 import { loadAgentIdentities, loadAgentIdentity } from "./controllers/agent-identity.ts";
 import { loadAgentSkills } from "./controllers/agent-skills.ts";
 import {
@@ -165,6 +170,7 @@ import { renderGatewayUrlConfirmation } from "./views/gateway-url-confirmation.t
 import { renderLoginGate } from "./views/login-gate.ts";
 import { renderOverview } from "./views/overview.ts";
 import { renderAgentCreateDialog } from "./views/agents-create-dialog.ts";
+import { renderProfileMenu } from "./views/profile-menu.ts";
 
 // Lazy-loaded view modules – deferred so the initial bundle stays small.
 // Each loader resolves once; subsequent calls return the cached module.
@@ -646,6 +652,33 @@ export function renderApp(state: AppViewState) {
     : 0;
   const assistantAvatarUrl = resolveAssistantAvatarUrl(state);
   const chatAvatarUrl = state.chatAvatarUrl ?? assistantAvatarUrl ?? null;
+  const canNavigateBack =
+    Boolean(state.agentsSelectedId) ||
+    state.chatSidebarOpen ||
+    state.profileMenuOpen ||
+    state.tab !== "chat";
+  const handleTopbarBack = () => {
+    if (state.profileMenuOpen) {
+      state.profileMenuOpen = false;
+      return;
+    }
+    if (state.chatSidebarOpen) {
+      state.chatSidebarOpen = false;
+      state.chatSidebarContent = null;
+      return;
+    }
+    if (state.tab === "agents" && state.agentsSelectedId) {
+      state.agentsSelectedId = null;
+      return;
+    }
+    if (window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+    if (state.tab !== "chat") {
+      state.setTab("chat" as import("./navigation.ts").Tab);
+    }
+  };
   const configValue =
     state.configForm ?? (state.configSnapshot?.config as Record<string, unknown> | null);
   const configuredDreaming = resolveConfiguredDreaming(configValue);
@@ -1241,8 +1274,6 @@ export function renderApp(state: AppViewState) {
     }
     await addCronJob(state);
   };
-  const floatingNavTabs = ["chat", "overview", "automation", "agents"] as const;
-
   return html`
     ${renderCommandPalette({
       open: state.paletteOpen,
@@ -1472,6 +1503,15 @@ export function renderApp(state: AppViewState) {
           <div class="topnav-shell__actions">
             <button
               class="topbar-search topbar-search--icon"
+              ?disabled=${!canNavigateBack}
+              @click=${handleTopbarBack}
+              title="Go back"
+              aria-label="Go back"
+            >
+              <span class="topbar-search__icon" aria-hidden="true">${icons.arrowLeft}</span>
+            </button>
+            <button
+              class="topbar-search topbar-search--icon"
               @click=${() => {
                 state.paletteOpen = !state.paletteOpen;
               }}
@@ -1480,9 +1520,33 @@ export function renderApp(state: AppViewState) {
             >
               <span class="topbar-search__icon" aria-hidden="true">${icons.search}</span>
             </button>
+            <button
+              class="topbar-search topbar-search--icon topbar-profile-trigger"
+              @click=${() => {
+                state.profileMenuOpen = !state.profileMenuOpen;
+              }}
+              title="Open profile menu"
+              aria-label="Open profile menu"
+              aria-expanded=${state.profileMenuOpen}
+            >
+              ${chatAvatarUrl
+                ? html`<img class="topbar-profile-trigger__avatar" src=${chatAvatarUrl} alt="" />`
+                : html`<span class="topbar-profile-trigger__icon">${icons.user}</span>`}
+            </button>
           </div>
         </div>
       </header>
+      ${renderProfileMenu({
+        open: state.profileMenuOpen,
+        assistantName: state.chatAssistantName || "Lumeris",
+        assistantAvatarUrl: chatAvatarUrl,
+        subtitle: parseAgentSessionKey(state.sessionKey)?.agentId ?? "Workspace profile",
+        billingCreditsAvailable: creditsAvailable,
+        billingLastRequestCredits: state.billingLastRequestCredits,
+        onClose: () => {
+          state.profileMenuOpen = false;
+        },
+      })}
       <div class="shell-nav">
         <aside class="sidebar ${navCollapsed ? "sidebar--collapsed" : ""}">
           <div class="sidebar-shell">
@@ -2410,6 +2474,12 @@ export function renderApp(state: AppViewState) {
                     await saveAgentFile(state, resolvedAgentId, name, content);
                   })();
                 },
+                onMemoryFactAdd: (fact) => {
+                  if (!resolvedAgentId) {
+                    return;
+                  }
+                  void appendAgentMemoryFact(state, resolvedAgentId, fact);
+                },
                 onToolsProfileChange: (agentId, profile, clearAllow) => {
                   const basePath = resolveAgentToolsPath(agentId, Boolean(profile || clearAllow));
                   if (!basePath) {
@@ -2633,6 +2703,7 @@ export function renderApp(state: AppViewState) {
                   state.agentCreateError = null;
                   state.agentCreateBusy = false;
                   state.agentCreateName = "";
+                  state.agentCreateDescription = "";
                   state.agentCreatePreset = "blank";
                 },
               }),
@@ -2643,14 +2714,22 @@ export function renderApp(state: AppViewState) {
           busy: state.agentCreateBusy,
           error: state.agentCreateError,
           name: state.agentCreateName,
+          description: state.agentCreateDescription,
           preset: state.agentCreatePreset,
           onClose: () => {
             state.agentCreateDialogOpen = false;
             state.agentCreateBusy = false;
             state.agentCreateError = null;
+            state.agentCreateDescription = "";
           },
           onNameChange: (next) => {
             state.agentCreateName = next;
+            if (state.agentCreateError) {
+              state.agentCreateError = null;
+            }
+          },
+          onDescriptionChange: (next) => {
+            state.agentCreateDescription = next;
             if (state.agentCreateError) {
               state.agentCreateError = null;
             }
@@ -2666,8 +2745,13 @@ export function renderApp(state: AppViewState) {
               return;
             }
             const name = state.agentCreateName.trim();
+            const description = state.agentCreateDescription.trim();
             if (!name) {
               state.agentCreateError = "Agent name is required.";
+              return;
+            }
+            if (!description) {
+              state.agentCreateError = "Agent description is required.";
               return;
             }
             state.agentCreateBusy = true;
@@ -2678,8 +2762,18 @@ export function renderApp(state: AppViewState) {
                 presetId:
                   state.agentCreatePreset === "blank" ? null : state.agentCreatePreset,
               });
+              const entryIndex = ensureAgentConfigEntry(state, result.agentId);
+              if (entryIndex >= 0) {
+                updateConfigFormValue(
+                  state,
+                  ["agents", "list", entryIndex, "description"],
+                  description,
+                );
+                await saveAgentsConfig(state);
+              }
               state.agentCreateDialogOpen = false;
               state.agentCreateName = "";
+              state.agentCreateDescription = "";
               state.agentCreatePreset = "blank";
               state.agentsSelectedId = result.agentId;
               state.agentsPanel = "files";
@@ -3057,31 +3151,6 @@ export function renderApp(state: AppViewState) {
             })
           : nothing}
       </main>
-      <div class="nav-launcher ${navDrawerOpen ? "nav-launcher--open" : ""}">
-        <button
-          type="button"
-          class="nav-launcher__button"
-          aria-label="Open navigation"
-          aria-expanded=${navDrawerOpen}
-          @click=${() => {
-            state.navDrawerOpen = !navDrawerOpen;
-          }}
-        >
-          <img class="nav-launcher__logo" src="${agentLogoUrl(basePath)}" alt="Lumeris" />
-        </button>
-        <div class="nav-launcher__panel" aria-hidden=${navDrawerOpen ? "false" : "true"}>
-          <div class="nav-launcher__stack">
-            ${floatingNavTabs.map(
-              (tab, index) => html`
-                <div class="nav-launcher__fan-item" style=${`--fan-index:${index};`}>
-                  ${renderTab(state, tab, { variant: "launcher" })}
-                </div>
-              `,
-            )}
-          </div>
-          <div class="nav-launcher__meta">${renderSidebarConnectionStatus(state)}</div>
-        </div>
-      </div>
       ${renderExecApprovalPrompt(state)} ${renderGatewayUrlConfirmation(state)} ${nothing}
     </div>
   `;

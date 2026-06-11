@@ -291,8 +291,8 @@ export function setThemeMode(
 ) {
   applyThemeTransition(
     host,
-    resolveTheme(host.theme, next),
-    () => applySettings(host, { ...host.settings, themeMode: next }),
+    resolveTheme(host.theme, "dark"),
+    () => applySettings(host, { ...host.settings, themeMode: "dark" }),
     context,
   );
 }
@@ -409,7 +409,7 @@ export function inferBasePath() {
 
 export function syncThemeWithSettings(host: SettingsHost) {
   host.theme = host.settings.theme ?? "claw";
-  host.themeMode = host.settings.themeMode ?? "system";
+  host.themeMode = "dark";
   applyResolvedTheme(host, resolveTheme(host.theme, host.themeMode));
   applyBorderRadius(host.settings.borderRadius ?? 50);
   syncSystemThemeListener(host);
@@ -442,7 +442,7 @@ export function applyResolvedTheme(host: SettingsHost, resolved: ResolvedTheme) 
     return;
   }
   const root = document.documentElement;
-  const themeMode = resolved.endsWith("light") ? "light" : "dark";
+  const themeMode = "dark";
   root.dataset.theme = resolved;
   root.dataset.themeMode = themeMode;
   root.style.colorScheme = themeMode;

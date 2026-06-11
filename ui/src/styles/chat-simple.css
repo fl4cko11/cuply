@@ -757,8 +757,137 @@ img.chs-av--bot { object-fit: cover; }
   padding-bottom: 1px;
 }
 
+.chs-terminal-btn {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--cbr) 72%, transparent);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.04), rgba(18, 12, 8, 0.16)),
+    color-mix(in srgb, var(--glass-soft) 90%, transparent);
+  color: var(--cm);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.chs-terminal-btn:hover:not(:disabled),
+.chs-terminal-btn.is-active {
+  border-color: color-mix(in srgb, var(--ca) 36%, transparent);
+  background: var(--ca-wash);
+  color: var(--ca-text);
+}
+
+.chs-terminal-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.chs-terminal-btn__glyph,
+.chs-terminal-btn__label {
+  display: inline-flex;
+  align-items: center;
+}
+
+.chs-terminal-btn__glyph {
+  width: 16px;
+  height: 16px;
+}
+
+.chs-terminal-btn__glyph svg {
+  width: 16px;
+  height: 16px;
+}
+
+.chs-terminal-btn__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .chs-chat-settings {
   position: relative;
+}
+
+.chs-terminal-panel {
+  display: grid;
+  gap: 14px;
+  max-width: 1120px;
+  margin: 0 auto 14px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--cbr) 76%, transparent);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.06), rgba(18, 12, 8, 0.18)),
+    color-mix(in srgb, var(--cs) 96%, transparent);
+  backdrop-filter: blur(28px) saturate(155%);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.08),
+    0 28px 60px rgba(0, 0, 0, 0.18);
+}
+
+.chs-terminal-panel__head,
+.chs-terminal-panel__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chs-terminal-panel__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cm2);
+}
+
+.chs-terminal-panel__title {
+  margin-top: 4px;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--ct);
+}
+
+.chs-terminal-panel__body {
+  display: grid;
+  gap: 12px;
+}
+
+.chs-terminal-panel__input {
+  width: 100%;
+  min-height: 122px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--cbr) 72%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--glass-soft) 82%, transparent);
+  color: var(--ct);
+  resize: vertical;
+  font: 500 14px/1.55 var(--mono, "JetBrains Mono", monospace);
+}
+
+.chs-terminal-panel__hint {
+  font-size: 12px;
+  color: var(--cm2);
+}
+
+.chs-terminal-panel__close {
+  width: 36px;
+  height: 36px;
+  border: 1px solid color-mix(in srgb, var(--cbr) 72%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--glass-soft) 82%, transparent);
+  color: var(--cm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chs-terminal-panel__close svg {
+  width: 16px;
+  height: 16px;
 }
 
 .chs-settings-btn {

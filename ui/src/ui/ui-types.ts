@@ -38,6 +38,12 @@ import type { AgentWorkspacePresetId } from "../../../src/shared/agent-presets.j
 
 export type AgentCreatePresetChoice = AgentWorkspacePresetId | "blank";
 
+export type AgentCreateFormState = {
+  name: string;
+  description: string;
+  preset: AgentCreatePresetChoice;
+};
+
 export type CronFormState = {
   name: string;
   description: string;

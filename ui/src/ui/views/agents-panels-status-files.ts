@@ -4,7 +4,6 @@ import { html, nothing } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { marked } from "marked";
 import { t } from "../../i18n/index.ts";
-import { formatRelativeTimestamp } from "../format.ts";
 import { icons } from "../icons.ts";
 import type { AgentsFilesListResult } from "../types.ts";
 import {
@@ -13,7 +12,7 @@ import {
   resolveChannelOrder,
 } from "./channels.ts";
 import type { ChannelsProps } from "./channels.types.ts";
-import { formatBytes } from "./agents-utils.ts";
+import { agentLogoUrl, formatBytes } from "./agents-utils.ts";
 
 export function renderAgentChannels(params: {
   channelsProps: ChannelsProps;
@@ -174,9 +173,8 @@ export function renderAgentChannels(params: {
   `;
 }
 
-function fileIcon() {
-  return icons.fileText;
-}
+const MEMORY_FILE_NAME = "MEMORY.md";
+const MEMORY_FACTS_HEADING = "## Memory Graph Facts";
 
 type WorkspaceFileGuide = {
   summary: string;
@@ -236,8 +234,23 @@ function describeWorkspaceFile(name: string): WorkspaceFileGuide {
   );
 }
 
+function parseMemoryFacts(content: string): string[] {
+  const headingIndex = content.indexOf(MEMORY_FACTS_HEADING);
+  if (headingIndex < 0) {
+    return [];
+  }
+  return content
+    .slice(headingIndex + MEMORY_FACTS_HEADING.length)
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("- "))
+    .map((line) => line.slice(2).trim())
+    .filter(Boolean);
+}
+
 export function renderAgentFiles(params: {
   agentId: string;
+  basePath: string;
   automationLocked: boolean;
   agentFilesList: AgentsFilesListResult | null;
   agentFilesLoading: boolean;
@@ -251,6 +264,7 @@ export function renderAgentFiles(params: {
   onFileDraftChange: (name: string, content: string) => void;
   onFileReset: (name: string) => void;
   onFileSave: (name: string) => void;
+  onMemoryFactAdd: (fact: string) => void;
 }) {
   const list = params.agentFilesList?.agentId === params.agentId ? params.agentFilesList : null;
   const files = list?.files ?? [];
@@ -260,6 +274,12 @@ export function renderAgentFiles(params: {
   const draft = active ? (params.agentFileDrafts[active] ?? baseContent) : "";
   const isDirty = active ? draft !== baseContent : false;
   const activeFileLocked = params.automationLocked && active === "HEARTBEAT.md";
+  const memoryContent =
+    params.agentFileDrafts[MEMORY_FILE_NAME] ?? params.agentFileContents[MEMORY_FILE_NAME] ?? "";
+  const memoryFacts = parseMemoryFacts(memoryContent);
+  const orbitRadius = 152;
+  const rootX = 190;
+  const rootY = 196;
 
   return html`
     <section class="ov-panel">
@@ -292,39 +312,168 @@ export function renderAgentFiles(params: {
         : files.length === 0
           ? html`<div class="ov-panel__empty muted">No files found.</div>`
           : html`
-              <div class="agent-files-split">
-                <aside class="agent-files-sidebar">
-                  <div class="agent-files-sidebar__title">Files</div>
-                  <div class="agent-files-list">
-                    ${files.map((file) => {
-                      const isActive = active === file.name;
-                      const sizeLabel = file.missing
-                        ? "missing"
-                        : file.size != null
-                          ? formatBytes(file.size)
-                          : "";
-                      return html`
+              <div class="agent-files-stack">
+                <section class="agent-files-graph card">
+                  <div class="agent-files-graph__head">
+                    <div>
+                      <div class="agent-files-graph__eyebrow">Workspace graph</div>
+                      <h4 class="agent-files-graph__title">Obsidian-style memory map</h4>
+                      <p class="agent-files-graph__sub">
+                        Core files orbit around Lumeris, while memory facts become durable nodes in
+                        <span class="mono">${MEMORY_FILE_NAME}</span>.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn--sm"
+                      @click=${(event: Event) => {
+                        const dialog = (event.currentTarget as HTMLElement)
+                          .closest(".agent-files-graph")
+                          ?.querySelector<HTMLDialogElement>(".memory-node-dialog");
+                        dialog?.showModal();
+                      }}
+                    >
+                      ${icons.plus} Add node
+                    </button>
+                  </div>
+                  <div class="agent-files-graph__canvas">
+                    <svg
+                      class="agent-files-graph__svg"
+                      viewBox="0 0 680 380"
+                      role="img"
+                      aria-label="Assistant workspace graph"
+                    >
+                      ${files.map((file, index) => {
+                        const angle = (Math.PI * 2 * index) / Math.max(files.length, 1) - Math.PI / 2;
+                        const x = rootX + orbitRadius * Math.cos(angle);
+                        const y = rootY + orbitRadius * Math.sin(angle);
+                        const isActive = active === file.name;
+                        const sizeLabel = file.missing
+                          ? "missing"
+                          : file.size != null
+                            ? formatBytes(file.size)
+                            : describeWorkspaceFile(file.name).summary;
+                        return html`
+                          <line
+                            class="agent-files-graph__edge"
+                            x1=${rootX}
+                            y1=${rootY}
+                            x2=${x}
+                            y2=${y}
+                          ></line>
+                          <g class="agent-files-graph__node ${isActive ? "is-active" : ""}">
+                            <circle class="agent-files-graph__node-dot" cx=${x} cy=${y} r="12"></circle>
+                            <foreignObject x=${x - 70} y=${y + 16} width="140" height="72">
+                              <button
+                                type="button"
+                                class="agent-files-graph__label"
+                                title=${file.path}
+                                @click=${() => params.onSelectFile(file.name)}
+                              >
+                                <span class="agent-files-graph__label-name">${file.name}</span>
+                                <span class="agent-files-graph__label-meta">${sizeLabel}</span>
+                              </button>
+                            </foreignObject>
+                          </g>
+                        `;
+                      })}
+                      ${memoryFacts.map((fact, index) => {
+                        const x = 462;
+                        const y = 74 + index * 62;
+                        return html`
+                          <line
+                            class="agent-files-graph__edge agent-files-graph__edge--memory"
+                            x1=${rootX}
+                            y1=${rootY}
+                            x2=${x}
+                            y2=${y}
+                          ></line>
+                          <g class="agent-files-graph__node agent-files-graph__node--memory">
+                            <circle class="agent-files-graph__node-dot" cx=${x} cy=${y} r="9"></circle>
+                            <foreignObject x=${x + 16} y=${y - 18} width="188" height="42">
+                              <div class="agent-files-graph__memory-chip">${fact}</div>
+                            </foreignObject>
+                          </g>
+                        `;
+                      })}
+                      <foreignObject x=${rootX - 52} y=${rootY - 52} width="104" height="104">
                         <button
                           type="button"
-                          class="agent-files-row ${isActive ? "is-active" : ""} ${file.missing
-                            ? "is-missing"
-                            : ""}"
-                          @click=${() => params.onSelectFile(file.name)}
-                          title=${file.path}
+                          class="agent-files-graph__root"
+                          @click=${() => params.onSelectFile(MEMORY_FILE_NAME)}
                         >
-                          <span class="agent-files-row__icon">${fileIcon()}</span>
-                          <span class="agent-files-row__body">
-                            <span class="agent-files-row__name">${file.name}</span>
-                            <span class="agent-files-row__desc"
-                              >${describeWorkspaceFile(file.name).summary}</span
-                            >
-                          </span>
-                          <span class="agent-files-row__meta">${sizeLabel}</span>
+                          <img
+                            class="agent-files-graph__root-logo"
+                            src="${agentLogoUrl(params.basePath)}"
+                            alt="Lumeris"
+                          />
+                          <span class="agent-files-graph__root-label">Lumeris</span>
                         </button>
-                      `;
-                    })}
+                      </foreignObject>
+                    </svg>
                   </div>
-                </aside>
+                  <dialog
+                    class="md-preview-dialog memory-node-dialog"
+                    @click=${(e: Event) => {
+                      const dialog = e.currentTarget as HTMLDialogElement;
+                      if (e.target === dialog) {
+                        dialog.close();
+                      }
+                    }}
+                  >
+                    <div class="md-preview-dialog__panel memory-node-dialog__panel">
+                      <div class="md-preview-dialog__header">
+                        <div>
+                          <div class="md-preview-dialog__title">Add memory node</div>
+                          <div class="agent-files-graph__dialog-sub">
+                            This fact will be saved into <span class="mono">${MEMORY_FILE_NAME}</span>
+                            and included in future chats.
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          class="btn btn--sm"
+                          @click=${(e: Event) => {
+                            (e.currentTarget as HTMLElement).closest("dialog")?.close();
+                          }}
+                        >
+                          ${icons.x} Close
+                        </button>
+                      </div>
+                      <div class="memory-node-dialog__body">
+                        <textarea
+                          class="agent-files-textarea memory-node-dialog__input"
+                          placeholder="Опишите факт, который Lumeris должен помнить всегда."
+                        ></textarea>
+                        <div class="memory-node-dialog__actions">
+                          <button
+                            type="button"
+                            class="btn btn--sm primary"
+                            @click=${(event: Event) => {
+                              const dialog = (event.currentTarget as HTMLElement).closest("dialog");
+                              const textarea =
+                                dialog?.querySelector<HTMLTextAreaElement>(
+                                  ".memory-node-dialog__input",
+                                ) ?? null;
+                              const value = textarea?.value.trim() ?? "";
+                              if (!value) {
+                                textarea?.focus();
+                                return;
+                              }
+                              params.onMemoryFactAdd(value);
+                              if (textarea) {
+                                textarea.value = "";
+                              }
+                              dialog?.close();
+                            }}
+                          >
+                            Save node
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </dialog>
+                </section>
                 <div class="agent-files-main">
                   ${!activeEntry
                     ? html`<div class="ov-panel__empty muted">Select a file to edit.</div>`

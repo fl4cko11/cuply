@@ -19,6 +19,7 @@ import {
 export type { AgentsPanel } from "./agents.types.ts";
 import { renderAgentTools, renderAgentSkills } from "./agents-panels-tools-skills.ts";
 import type { ChannelsProps } from "./channels.types.ts";
+import { isUserVisibleSkill } from "./skills-shared.ts";
 import {
   agentAvatarHue,
   normalizeAgentLabel,
@@ -110,6 +111,7 @@ export type AgentsProps = {
   onFileDraftChange: (name: string, content: string) => void;
   onFileReset: (name: string) => void;
   onFileSave: (name: string) => void;
+  onMemoryFactAdd: (fact: string) => void;
   onToolsProfileChange: (agentId: string, profile: string | null, clearAllow: boolean) => void;
   onToolsOverridesChange: (agentId: string, alsoAllow: string[], deny: string[]) => void;
   onConfigReload: () => void;
@@ -173,7 +175,7 @@ export function renderAgents(props: AgentsProps) {
 
   const selectedSkillCount =
     props.agentSkills.agentId === selectedAgent.id
-      ? (props.agentSkills.report?.skills?.length ?? null)
+      ? (props.agentSkills.report?.skills?.filter(isUserVisibleSkill).length ?? null)
       : null;
   const channelEntryCount = props.channels.snapshot
     ? Object.keys(props.channels.snapshot.channelAccounts ?? {}).length
@@ -210,6 +212,8 @@ export function renderAgents(props: AgentsProps) {
                     onFileDraftChange: props.onFileDraftChange,
                     onFileReset: props.onFileReset,
                     onFileSave: props.onFileSave,
+                    onMemoryFactAdd: props.onMemoryFactAdd,
+                    basePath: props.basePath,
                   })
                 : nothing}
               ${props.activePanel === "tools"
@@ -547,18 +551,6 @@ function renderAgentDetailHeader(
   const tools = cfgTools.slice(0, 6);
 
   return html`
-    <nav class="agents-detail-back">
-      <button
-        type="button"
-        class="agents-detail-back__btn"
-        @click=${() => props.onClearAgentSelection?.()}
-      >
-        <span class="agents-detail-back__chevron" aria-hidden="true">‹</span>
-        <span>Your agents</span>
-      </button>
-      <span class="agents-detail-back__sep">›</span>
-      <span class="agents-detail-back__current">${normalizeAgentLabel(agent)}</span>
-    </nav>
     <section class="agents-detail-header">
       <div class="agents-detail-header__main">
         ${renderAgentAvatar(agent, identity, "lg")}

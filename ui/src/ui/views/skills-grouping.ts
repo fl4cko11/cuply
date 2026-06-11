@@ -1,4 +1,5 @@
 import type { SkillStatusEntry } from "../types.ts";
+import { isUserVisibleSkill } from "./skills-shared.ts";
 
 export type SkillGroup = {
   id: string;
@@ -14,13 +15,14 @@ const SKILL_SOURCE_GROUPS: Array<{ id: string; label: string; sources: string[] 
 ];
 
 export function groupSkills(skills: SkillStatusEntry[]): SkillGroup[] {
+  const visibleSkills = skills.filter(isUserVisibleSkill);
   const groups = new Map<string, SkillGroup>();
   for (const def of SKILL_SOURCE_GROUPS) {
     groups.set(def.id, { id: def.id, label: def.label, skills: [] });
   }
   const builtInGroup = SKILL_SOURCE_GROUPS.find((group) => group.id === "built-in");
   const other: SkillGroup = { id: "other", label: "Other Skills", skills: [] };
-  for (const skill of skills) {
+  for (const skill of visibleSkills) {
     const match = skill.bundled
       ? builtInGroup
       : SKILL_SOURCE_GROUPS.find((group) => group.sources.includes(skill.source));

@@ -270,6 +270,12 @@ export const icons = {
       <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   `,
+  arrowLeft: html`
+    <svg viewBox="0 0 24 24">
+      <path d="M19 12H5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="m12 19-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  `,
   externalLink: html`
     <svg viewBox="0 0 24 24">
       <path
@@ -326,6 +332,26 @@ export const icons = {
       <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33" />
       <path d="M9 9v3a3 3 0 0 0 5.12 2.12" />
       <line x1="12" x2="12" y1="19" y2="22" />
+    </svg>
+  `,
+  user: html`
+    <svg viewBox="0 0 24 24">
+      <path d="M19 21a7 7 0 0 0-14 0" />
+      <circle cx="12" cy="8" r="4" />
+    </svg>
+  `,
+  wallet: html`
+    <svg viewBox="0 0 24 24">
+      <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+      <path d="M3 7h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H3" />
+      <circle cx="16" cy="12" r="1" />
+    </svg>
+  `,
+  logOut: html`
+    <svg viewBox="0 0 24 24">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="m16 17 5-5-5-5" />
+      <path d="M21 12H9" />
     </svg>
   `,
   volume2: html`

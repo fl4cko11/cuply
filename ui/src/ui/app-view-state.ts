@@ -107,6 +107,7 @@ export type AppViewState = {
   billingCreditsUsedToday: number | null;
   billingLastRequestCredits: number | null;
   billingLastRequestAt: string | null;
+  profileMenuOpen: boolean;
   automationDailyNewsSources: AutomationDailyNewsSourcesFormState;
   automationMessageSummary: AutomationMessageSummaryFormState;
   automationCalendarAssistant: AutomationCalendarAssistantFormState;
@@ -212,6 +213,7 @@ export type AppViewState = {
   agentCreateDialogOpen: boolean;
   agentCreateBusy: boolean;
   agentCreateName: string;
+  agentCreateDescription: string;
   agentCreatePreset: AgentCreatePresetChoice;
   agentCreateError: string | null;
   toolsCatalogLoading: boolean;

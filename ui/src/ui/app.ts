@@ -206,6 +206,7 @@ export class OpenClawApp extends LitElement {
   @state() billingCreditsUsedToday: number | null = null;
   @state() billingLastRequestCredits: number | null = null;
   @state() billingLastRequestAt: string | null = null;
+  @state() profileMenuOpen = false;
   @state() navDrawerOpen = false;
 
   onSlashAction?: (action: string) => void;
@@ -314,6 +315,7 @@ export class OpenClawApp extends LitElement {
   @state() agentCreateDialogOpen = false;
   @state() agentCreateBusy = false;
   @state() agentCreateName = "";
+  @state() agentCreateDescription = "";
   @state() agentCreatePreset: AgentCreatePresetChoice = "blank";
   @state() agentCreateError: string | null = null;
   @state() toolsCatalogLoading = false;
