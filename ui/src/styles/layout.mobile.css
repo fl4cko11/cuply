@@ -6,15 +6,8 @@
 @media (max-width: 1100px) {
   .shell,
   .shell--nav-collapsed {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--shell-topbar-height) minmax(0, 1fr);
-    grid-template-areas:
-      "topbar"
-      "content";
-  }
-
-  .shell--chat-focus {
-    grid-template-rows: var(--shell-topbar-height) minmax(0, 1fr);
+    --shell-content-offset-left: 24px;
+    --shell-content-offset-top: 96px;
   }
 
   .shell-nav,
@@ -35,14 +28,6 @@
       transform var(--shell-focus-duration) var(--shell-focus-ease),
       opacity var(--shell-focus-duration) var(--shell-focus-ease),
       box-shadow var(--shell-focus-duration) var(--shell-focus-ease);
-  }
-
-  .shell--nav-collapsed:not(.shell--nav-drawer-open) .shell-nav {
-    width: var(--shell-nav-rail-width);
-    transform: translateX(0);
-    opacity: 1;
-    pointer-events: auto;
-    box-shadow: none;
   }
 
   .shell--nav-drawer-open .shell-nav,
@@ -102,11 +87,6 @@
     border-radius: 0;
   }
 
-  .shell--nav-collapsed:not(.shell--nav-drawer-open) .sidebar-shell,
-  .shell--nav-collapsed:not(.shell--nav-drawer-open) .sidebar--collapsed .sidebar-shell {
-    padding: 12px 8px 10px;
-  }
-
   .sidebar-shell__header {
     min-height: 0;
     padding: 0 4px 16px;
@@ -114,13 +94,6 @@
 
   .sidebar-shell__header .nav-collapse-toggle {
     display: none;
-  }
-
-  .shell--nav-collapsed:not(.shell--nav-drawer-open) .sidebar-shell__header {
-    justify-content: center;
-    align-items: center;
-    gap: 0;
-    padding: 0 2px 16px;
   }
 
   .sidebar-nav,
@@ -229,30 +202,25 @@
   .shell {
     --shell-pad: 8px;
     --shell-gap: 8px;
+    --shell-content-offset-left: 12px;
+    --shell-content-offset-top: 84px;
   }
 
-  /* Topbar */
-  .topbar {
-    padding: 10px 12px;
-    min-height: auto;
+  .shell-islands {
+    inset: 12px 12px auto 12px;
   }
 
-  .topnav-shell {
-    flex-wrap: wrap;
-    gap: 10px;
+  .shell-island--left {
+    margin-left: 0;
+    max-width: calc(100vw - 150px);
   }
 
-  .topnav-shell__actions {
-    min-width: 0;
-    flex: 1 1 auto;
-    justify-content: space-between;
-    gap: 10px;
-    align-items: stretch;
-  }
-
-  .topnav-shell__content {
+  .shell-island--center {
     display: none;
-    width: 100%;
+  }
+
+  .shell-island--page {
+    max-width: calc(100vw - 150px);
   }
 
   .topbar-nav-toggle {
@@ -316,10 +284,6 @@
   .shell-nav,
   .shell--nav-collapsed .shell-nav {
     width: min(92vw, 320px);
-  }
-
-  .shell--nav-collapsed:not(.shell--nav-drawer-open) .shell-nav {
-    width: 78px;
   }
 
   .sidebar-shell,
@@ -428,8 +392,31 @@
     flex-direction: column;
   }
 
-  .agent-files-graph__svg {
-    min-width: 620px;
+  .agent-files-graph {
+    min-height: 760px;
+  }
+
+  .agent-files-graph__canvas,
+  .agent-files-graph__field {
+    min-height: 600px;
+  }
+
+  .agent-files-graph__composer {
+    width: calc(100% - 28px);
+    grid-template-columns: 1fr auto;
+  }
+
+  .agent-files-graph__composer-label {
+    grid-column: 1 / -1;
+  }
+
+  .agent-files-graph__floating--file {
+    min-width: 112px;
+    max-width: 132px;
+  }
+
+  .agent-files-graph__floating-fact {
+    max-width: 120px;
   }
 
   /* Cards */

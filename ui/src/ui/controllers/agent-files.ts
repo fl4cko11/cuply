@@ -167,6 +167,5 @@ export async function appendAgentMemoryFact(
   const baseContent =
     state.agentFileDrafts[MEMORY_FILE_NAME] ?? state.agentFileContents[MEMORY_FILE_NAME] ?? "";
   const nextContent = appendMemoryGraphFact(baseContent, normalizedFact);
-  state.agentFileActive = MEMORY_FILE_NAME;
   await saveAgentFile(state, agentId, MEMORY_FILE_NAME, nextContent);
 }

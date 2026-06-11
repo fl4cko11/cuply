@@ -138,7 +138,6 @@ import {
   updateSkillEdit,
   updateSkillEnabled,
 } from "./controllers/skills.ts";
-import "./components/dashboard-header.ts";
 import { icons } from "./icons.ts";
 import { normalizeBasePath, TAB_GROUPS, subtitleForTab, titleForTab } from "./navigation.ts";
 import { isPluginEnabledInConfigSnapshot } from "./plugin-activation.ts";
@@ -1311,11 +1310,11 @@ export function renderApp(state: AppViewState) {
           state.navDrawerOpen = false;
         }}
       ></button>
-      <header class="topbar">
-        <div class="topnav-shell">
+      <div class="shell-islands">
+        <div class="shell-island shell-island--left">
           <button
             type="button"
-            class="topbar-nav-toggle ${chatFocus ? "topbar-nav-toggle--focus-exit" : ""}"
+            class="topbar-nav-toggle shell-island__menu ${chatFocus ? "topbar-nav-toggle--focus-exit" : ""}"
             @click=${() => {
               if (chatFocus && !state.onboarding) {
                 state.applySettings({
@@ -1340,167 +1339,171 @@ export function renderApp(state: AppViewState) {
           >
             <span class="nav-collapse-toggle__icon" aria-hidden="true">${icons.menu}</span>
           </button>
-          <div class="topnav-shell__content">
-            <dashboard-header
-              .tab=${state.tab}
-              .actions=${isChat
-                ? html`<div class="dashboard-header__chat-controls">
-                    <div class="topnav-cluster topnav-cluster--session">
-                      ${renderChatSessionSelect(state)}
-                      ${renderChatModelSettings(state)}
-                      ${renderChatControls(state)}
-                    </div>
-                    <div class="topnav-cluster topnav-cluster--center">
-                      ${renderChatSimpleTopbar({
-                        sessionKey: state.sessionKey,
-                        onSessionKeyChange: (next) => {
-                          switchChatSession(state, next);
-                        },
-                        thinkingLevel: state.chatThinkingLevel,
-                        showThinking,
-                        showToolCalls,
-                        hideCronSessions,
-                        hiddenCronSessionCount,
-                        loading: state.chatLoading,
-                        sending: state.chatSending,
-                        compactionStatus: state.compactionStatus,
-                        fallbackStatus: state.fallbackStatus,
-                        assistantAvatarUrl: chatAvatarUrl,
-                        messages: state.chatMessages,
-                        sideResult: state.chatSideResult,
-                        toolMessages: state.chatToolMessages,
-                        thinkingStream: state.chatThinkingStream,
-                        reasoningEntries: state.chatReasoningEntries,
-                        streamSegments: state.chatStreamSegments,
-                        stream: state.chatStream,
-                        streamStartedAt: state.chatStreamStartedAt,
-                        draft: state.chatMessage,
-                        queue: state.chatQueue,
-                        connected: state.connected,
-                        canSend: state.connected && !isBillingLocked,
-                        disabledReason: chatDisabledReason,
-                        error: state.lastError,
-                        billingLoading: state.billingLoading,
-                        billingError: state.billingError,
-                        billingCreditsAvailable: creditsAvailable,
-                        billingCreditsUsedCurrentPeriod:
-                          state.billingBalance?.credits_used_current_period ?? null,
-                        billingLastRequestCredits: state.billingLastRequestCredits,
-                        sessions: state.sessionsResult,
-                        focusMode: chatFocus,
-                        autoExpandToolCalls: false,
-                        onRefresh: () => {
-                          state.chatSideResult = null;
-                          state.resetToolStream();
-                          return Promise.all([loadChatHistory(state), refreshChatAvatar(state)]);
-                        },
-                        onToggleFocusMode: () => {
-                          if (state.onboarding) {
-                            return;
-                          }
-                          state.applySettings({
-                            ...state.settings,
-                            chatFocusMode: !state.settings.chatFocusMode,
-                          });
-                        },
-                        onToggleShowThinking: () => {
-                          if (state.onboarding) {
-                            return;
-                          }
-                          state.applySettings({
-                            ...state.settings,
-                            chatShowThinking: !state.settings.chatShowThinking,
-                          });
-                        },
-                        onToggleShowToolCalls: () => {
-                          if (state.onboarding) {
-                            return;
-                          }
-                          state.applySettings({
-                            ...state.settings,
-                            chatShowToolCalls: !state.settings.chatShowToolCalls,
-                          });
-                        },
-                        onToggleHideCronSessions: () => {
-                          state.sessionsHideCron = !hideCronSessions;
-                        },
-                        onChatScroll: (event) => state.handleChatScroll(event),
-                        getDraft: () => state.chatMessage,
-                        onDraftChange: (next) => (state.chatMessage = next),
-                        onRequestUpdate: requestHostUpdate,
-                        attachments: state.chatAttachments,
-                        onAttachmentsChange: (next) => (state.chatAttachments = next),
-                        onSend: () => state.handleSendChat(),
-                        canAbort: Boolean(state.chatRunId),
-                        onAbort: () => void state.handleAbortChat(),
-                        onQueueRemove: (id) => state.removeQueuedMessage(id),
-                        onDismissSideResult: () => {
-                          state.chatSideResult = null;
-                        },
-                        onNewSession: () => state.handleSendChat("/new", { restoreDraft: true }),
-                        onClearHistory: async () => {
-                          if (!state.client || !state.connected) {
-                            return;
-                          }
-                          try {
-                            await state.client.request("sessions.reset", { key: state.sessionKey });
-                            state.chatMessage = "";
-                            await loadChatHistory(state);
-                            state.resetToolStream();
-                          } catch (error) {
-                            state.lastError =
-                              error instanceof Error ? error.message : "Failed to clear history";
-                          }
-                        },
-                        agentsList: state.agentsList,
-                        currentAgentId:
-                          parseAgentSessionKey(state.sessionKey)?.agentId ??
-                          state.agentsList?.defaultId ??
-                          "",
-                        onAgentChange: (agentId) => {
-                          const sessionKey = buildAgentMainSessionKey(agentId);
-                          switchChatSession(state, sessionKey);
-                        },
-                        onNavigateToAgent: () => {
-                          state.agentsSelectedId =
-                            parseAgentSessionKey(state.sessionKey)?.agentId ??
-                            state.agentsList?.defaultId ??
-                            null;
-                          state.setTab("agents");
-                        },
-                        onSessionSelect: (sessionKey) => {
-                          switchChatSession(state, sessionKey);
-                        },
-                        onOpenSidebar: (content) => {
-                          state.chatSidebarOpen = true;
-                          state.chatSidebarContent = content;
-                        },
-                        onCloseSidebar: () => {
-                          state.chatSidebarOpen = false;
-                          state.chatSidebarContent = null;
-                        },
-                        onSplitRatioChange: (ratio) => {
-                          state.chatSidebarSplitRatio = ratio;
-                        },
-                        sidebarOpen: state.chatSidebarOpen,
-                        sidebarContent: state.chatSidebarContent,
-                        sidebarError: state.chatSidebarError,
-                        splitRatio: state.chatSidebarSplitRatio,
-                        canvasHostUrl: state.canvasHostUrl,
-                        embedSandboxMode: state.settings.embedSandboxMode,
-                        allowExternalEmbedUrls: state.settings.allowExternalEmbedUrls,
-                        assistantName: state.chatAssistantName,
-                        assistantAvatar: state.chatAssistantAvatar,
-                        localMediaPreviewRoots: state.localMediaPreviewRoots,
-                        assistantAttachmentAuthToken: resolveAssistantAttachmentAuthToken(state),
-                        basePath,
-                      })}
-                    </div>
-                  </div>`
-                : nothing}
-            ></dashboard-header>
-          </div>
-          <div class="topnav-shell__actions">
+          ${isChat
+            ? html`
+                <div class="shell-island shell-island--session">
+                  ${renderChatSessionSelect(state)} ${renderChatModelSettings(state)}
+                  ${renderChatControls(state)}
+                </div>
+              `
+            : html`
+                <div class="shell-island shell-island--page">
+                  <span class="shell-island__eyebrow">${titleForTab(state.tab)}</span>
+                  <span class="shell-island__title">${subtitleForTab(state.tab)}</span>
+                </div>
+              `}
+        </div>
+        ${isChat
+          ? html`
+              <div class="shell-island shell-island--center">
+                ${renderChatSimpleTopbar({
+                  sessionKey: state.sessionKey,
+                  onSessionKeyChange: (next) => {
+                    switchChatSession(state, next);
+                  },
+                  thinkingLevel: state.chatThinkingLevel,
+                  showThinking,
+                  showToolCalls,
+                  hideCronSessions,
+                  hiddenCronSessionCount,
+                  loading: state.chatLoading,
+                  sending: state.chatSending,
+                  compactionStatus: state.compactionStatus,
+                  fallbackStatus: state.fallbackStatus,
+                  assistantAvatarUrl: chatAvatarUrl,
+                  messages: state.chatMessages,
+                  sideResult: state.chatSideResult,
+                  toolMessages: state.chatToolMessages,
+                  thinkingStream: state.chatThinkingStream,
+                  reasoningEntries: state.chatReasoningEntries,
+                  streamSegments: state.chatStreamSegments,
+                  stream: state.chatStream,
+                  streamStartedAt: state.chatStreamStartedAt,
+                  draft: state.chatMessage,
+                  queue: state.chatQueue,
+                  connected: state.connected,
+                  canSend: state.connected && !isBillingLocked,
+                  disabledReason: chatDisabledReason,
+                  error: state.lastError,
+                  billingLoading: state.billingLoading,
+                  billingError: state.billingError,
+                  billingCreditsAvailable: creditsAvailable,
+                  billingCreditsUsedCurrentPeriod:
+                    state.billingBalance?.credits_used_current_period ?? null,
+                  billingLastRequestCredits: state.billingLastRequestCredits,
+                  sessions: state.sessionsResult,
+                  focusMode: chatFocus,
+                  autoExpandToolCalls: false,
+                  onRefresh: () => {
+                    state.chatSideResult = null;
+                    state.resetToolStream();
+                    return Promise.all([loadChatHistory(state), refreshChatAvatar(state)]);
+                  },
+                  onToggleFocusMode: () => {
+                    if (state.onboarding) {
+                      return;
+                    }
+                    state.applySettings({
+                      ...state.settings,
+                      chatFocusMode: !state.settings.chatFocusMode,
+                    });
+                  },
+                  onToggleShowThinking: () => {
+                    if (state.onboarding) {
+                      return;
+                    }
+                    state.applySettings({
+                      ...state.settings,
+                      chatShowThinking: !state.settings.chatShowThinking,
+                    });
+                  },
+                  onToggleShowToolCalls: () => {
+                    if (state.onboarding) {
+                      return;
+                    }
+                    state.applySettings({
+                      ...state.settings,
+                      chatShowToolCalls: !state.settings.chatShowToolCalls,
+                    });
+                  },
+                  onToggleHideCronSessions: () => {
+                    state.sessionsHideCron = !hideCronSessions;
+                  },
+                  onChatScroll: (event) => state.handleChatScroll(event),
+                  getDraft: () => state.chatMessage,
+                  onDraftChange: (next) => (state.chatMessage = next),
+                  onRequestUpdate: requestHostUpdate,
+                  attachments: state.chatAttachments,
+                  onAttachmentsChange: (next) => (state.chatAttachments = next),
+                  onSend: () => state.handleSendChat(),
+                  canAbort: Boolean(state.chatRunId),
+                  onAbort: () => void state.handleAbortChat(),
+                  onQueueRemove: (id) => state.removeQueuedMessage(id),
+                  onDismissSideResult: () => {
+                    state.chatSideResult = null;
+                  },
+                  onNewSession: () => state.handleSendChat("/new", { restoreDraft: true }),
+                  onClearHistory: async () => {
+                    if (!state.client || !state.connected) {
+                      return;
+                    }
+                    try {
+                      await state.client.request("sessions.reset", { key: state.sessionKey });
+                      state.chatMessage = "";
+                      await loadChatHistory(state);
+                      state.resetToolStream();
+                    } catch (error) {
+                      state.lastError =
+                        error instanceof Error ? error.message : "Failed to clear history";
+                    }
+                  },
+                  agentsList: state.agentsList,
+                  currentAgentId:
+                    parseAgentSessionKey(state.sessionKey)?.agentId ??
+                    state.agentsList?.defaultId ??
+                    "",
+                  onAgentChange: (agentId) => {
+                    const sessionKey = buildAgentMainSessionKey(agentId);
+                    switchChatSession(state, sessionKey);
+                  },
+                  onNavigateToAgent: () => {
+                    state.agentsSelectedId =
+                      parseAgentSessionKey(state.sessionKey)?.agentId ??
+                      state.agentsList?.defaultId ??
+                      null;
+                    state.setTab("agents");
+                  },
+                  onSessionSelect: (sessionKey) => {
+                    switchChatSession(state, sessionKey);
+                  },
+                  onOpenSidebar: (content) => {
+                    state.chatSidebarOpen = true;
+                    state.chatSidebarContent = content;
+                  },
+                  onCloseSidebar: () => {
+                    state.chatSidebarOpen = false;
+                    state.chatSidebarContent = null;
+                  },
+                  onSplitRatioChange: (ratio) => {
+                    state.chatSidebarSplitRatio = ratio;
+                  },
+                  sidebarOpen: state.chatSidebarOpen,
+                  sidebarContent: state.chatSidebarContent,
+                  sidebarError: state.chatSidebarError,
+                  splitRatio: state.chatSidebarSplitRatio,
+                  canvasHostUrl: state.canvasHostUrl,
+                  embedSandboxMode: state.settings.embedSandboxMode,
+                  allowExternalEmbedUrls: state.settings.allowExternalEmbedUrls,
+                  assistantName: state.chatAssistantName,
+                  assistantAvatar: state.chatAssistantAvatar,
+                  localMediaPreviewRoots: state.localMediaPreviewRoots,
+                  assistantAttachmentAuthToken: resolveAssistantAttachmentAuthToken(state),
+                  basePath,
+                })}
+              </div>
+            `
+          : nothing}
+        <div class="shell-island shell-island--right">
             <button
               class="topbar-search topbar-search--icon"
               ?disabled=${!canNavigateBack}
@@ -1533,9 +1536,8 @@ export function renderApp(state: AppViewState) {
                 ? html`<img class="topbar-profile-trigger__avatar" src=${chatAvatarUrl} alt="" />`
                 : html`<span class="topbar-profile-trigger__icon">${icons.user}</span>`}
             </button>
-          </div>
         </div>
-      </header>
+      </div>
       ${renderProfileMenu({
         open: state.profileMenuOpen,
         assistantName: state.chatAssistantName || "Lumeris",
