@@ -71,7 +71,7 @@
   inset: var(--shell-islands-top) 24px auto 24px;
   z-index: 55;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px) minmax(0, 1fr);
+  grid-template-columns: max-content minmax(260px, 1fr) max-content;
   align-items: start;
   gap: 16px;
   pointer-events: none;
@@ -100,14 +100,15 @@
 .shell-island--left {
   justify-self: start;
   margin-left: var(--shell-content-offset-left);
-  max-width: min(500px, calc(100vw - 860px));
+  max-width: min(420px, calc(100vw - 980px));
   min-width: 0;
 }
 
 .shell-island--center {
-  justify-self: center;
-  width: min(420px, calc(100vw - 920px));
-  min-width: 280px;
+  justify-self: start;
+  width: min(360px, calc(100vw - 980px));
+  min-width: 260px;
+  margin-left: clamp(12px, 2vw, 28px);
 }
 
 .shell-island--right {
@@ -155,7 +156,7 @@
   min-width: 0;
   flex-wrap: nowrap;
   overflow: visible;
-  padding: 6px;
+  padding: 4px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
   background:
@@ -172,13 +173,13 @@
 .shell-island--session .chat-controls__model {
   min-width: 0;
   flex: 1 1 0;
-  max-width: 220px;
+  max-width: 170px;
 }
 
 .shell-island--session .chat-controls__thinking-select {
-  flex: 0 1 132px;
-  min-width: 110px;
-  max-width: 132px;
+  flex: 0 1 110px;
+  min-width: 96px;
+  max-width: 110px;
 }
 
 .shell-island--session .chat-model-panel {
@@ -309,12 +310,12 @@
 }
 
 .shell-island--center .chs-search-wrap--topbar {
-  width: 200px;
-  min-width: 180px;
+  width: 220px;
+  min-width: 220px;
 }
 
 .shell-island--center .chs-credits-card--compact {
-  min-width: 220px;
+  min-width: 92px;
 }
 
 .shell-island--session .chat-controls__session select,
@@ -488,6 +489,11 @@
 .topbar-profile-trigger__icon svg {
   width: 18px;
   height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .topbar-profile-trigger__icon svg [stroke]:not([stroke="none"]) {
@@ -617,6 +623,11 @@
 .profile-menu__link-icon svg {
   width: 18px;
   height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .profile-menu__metric-icon svg [stroke]:not([stroke="none"]),
@@ -1473,6 +1484,19 @@
   stroke-dasharray: 6 10;
 }
 
+.agent-files-graph__node {
+  cursor: pointer;
+}
+
+.agent-files-graph__node text {
+  user-select: none;
+  pointer-events: none;
+}
+
+.agent-files-graph__node--root {
+  cursor: default;
+}
+
 .agent-files-graph__root-halo {
   fill: rgba(248, 241, 228, 0.14);
   stroke: rgba(143, 184, 223, 0.2);
@@ -1488,10 +1512,6 @@
 
 .agent-files-graph__root-icon,
 .agent-files-graph__file-node-icon {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
   color: var(--text-strong);
 }
 
@@ -1501,48 +1521,61 @@
   height: 22px;
 }
 
-.agent-files-graph__file-node {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  gap: 8px;
-  padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
-  border-radius: 24px;
-  background:
-    linear-gradient(180deg, rgba(255, 248, 238, 0.08), rgba(16, 10, 7, 0.3)),
-    rgba(17, 12, 9, 0.62);
-  color: color-mix(in srgb, var(--text) 92%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(246, 238, 220, 0.06),
-    0 14px 32px rgba(0, 0, 0, 0.16);
-  transition:
-    transform var(--duration-fast) ease,
-    border-color var(--duration-fast) ease,
-    box-shadow var(--duration-fast) ease,
-    background var(--duration-fast) ease;
+.agent-files-graph__root-icon svg [stroke]:not([stroke="none"]),
+.agent-files-graph__file-node-icon svg [stroke]:not([stroke="none"]) {
+  stroke: currentColor;
 }
 
-.agent-files-graph__file-node:hover,
-.agent-files-graph__file-node.is-active {
-  border-color: rgba(120, 191, 234, 0.4);
-  background:
-    linear-gradient(180deg, rgba(255, 248, 238, 0.12), rgba(19, 13, 10, 0.38)),
-    rgba(20, 15, 11, 0.82);
-  box-shadow:
-    inset 0 1px 0 rgba(246, 238, 220, 0.08),
-    0 18px 36px rgba(0, 0, 0, 0.22),
-    0 0 0 1px rgba(120, 191, 234, 0.14);
-  transform: translateY(-2px);
+.agent-files-graph__root-icon svg [fill]:not([fill="none"]),
+.agent-files-graph__file-node-icon svg [fill]:not([fill="none"]) {
+  fill: currentColor;
+}
+
+.agent-files-graph__root-label {
+  fill: rgba(245, 238, 226, 0.9);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+
+.agent-files-graph__file-card {
+  fill: rgba(18, 13, 10, 0.78);
+  stroke: rgba(120, 191, 234, 0.16);
+  stroke-width: 1.2;
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.18));
+  transition:
+    fill var(--duration-fast) ease,
+    stroke var(--duration-fast) ease;
+}
+
+.agent-files-graph__file-icon-disc {
+  fill: rgba(255, 247, 232, 0.08);
+  stroke: rgba(120, 191, 234, 0.16);
+  stroke-width: 1;
+}
+
+.agent-files-graph__node--file:hover .agent-files-graph__file-card,
+.agent-files-graph__node--file.is-active .agent-files-graph__file-card {
+  fill: rgba(23, 18, 14, 0.92);
+  stroke: rgba(120, 191, 234, 0.42);
+}
+
+.agent-files-graph__node--file:hover .agent-files-graph__file-icon-disc,
+.agent-files-graph__node--file.is-active .agent-files-graph__file-icon-disc {
+  fill: rgba(120, 191, 234, 0.14);
+  stroke: rgba(120, 191, 234, 0.34);
 }
 
 .agent-files-graph__file-node-label {
+  fill: rgba(245, 238, 226, 0.92);
   font-size: 12px;
   line-height: 1;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  text-anchor: middle;
 }
 
 .agent-files-graph__fact-dot {
@@ -1551,29 +1584,29 @@
   stroke-width: 1;
 }
 
-.agent-files-graph__fact-pill {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 999px;
-  background: rgba(20, 16, 12, 0.56);
-  color: rgba(244, 232, 214, 0.58);
-  font-size: 12px;
-  line-height: 1.35;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.agent-files-graph__fact-pill-shape {
+  fill: rgba(20, 16, 12, 0.64);
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 1;
   transition:
     border-color var(--duration-fast) ease,
     color var(--duration-fast) ease,
     background var(--duration-fast) ease;
 }
 
-.agent-files-graph__fact-pill:hover {
-  border-color: rgba(120, 191, 234, 0.2);
-  color: rgba(244, 232, 214, 0.82);
-  background: rgba(23, 18, 14, 0.76);
+.agent-files-graph__fact-pill-text {
+  fill: rgba(244, 232, 214, 0.72);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.agent-files-graph__node--fact:hover .agent-files-graph__fact-pill-shape {
+  fill: rgba(23, 18, 14, 0.82);
+  stroke: rgba(120, 191, 234, 0.22);
+}
+
+.agent-files-graph__node--fact:hover .agent-files-graph__fact-pill-text {
+  fill: rgba(244, 232, 214, 0.88);
 }
 
 .agent-files-graph-dialog {

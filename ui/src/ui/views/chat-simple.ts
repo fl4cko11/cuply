@@ -383,13 +383,27 @@ function renderSearchField(requestUpdate: () => void): TemplateResult {
 
 function avatarTpl(role: string, props: ChatProps): TemplateResult {
   if (isUserRole(role)) {
-    return html`<div class="chs-av chs-av--user">You</div>`;
+    return html`
+      <div class="chs-av chs-av--user" aria-label="You">
+        <span class="chs-av__ring"></span>
+        <span class="chs-av__glyph">${icons.user}</span>
+      </div>
+    `;
   }
   if (props.assistantAvatarUrl) {
-    return html`<img class="chs-av chs-av--bot" src=${props.assistantAvatarUrl} alt="" />`;
+    return html`
+      <div class="chs-av chs-av--bot chs-av--bot-image" aria-label=${props.assistantName ?? "Assistant"}>
+        <span class="chs-av__ring"></span>
+        <img class="chs-av__image" src=${props.assistantAvatarUrl} alt="" />
+      </div>
+    `;
   }
-  const letter = (props.assistantName ?? "A")[0]?.toUpperCase() ?? "A";
-  return html`<div class="chs-av chs-av--bot">${letter}</div>`;
+  return html`
+    <div class="chs-av chs-av--bot" aria-label=${props.assistantName ?? "Assistant"}>
+      <span class="chs-av__ring"></span>
+      <span class="chs-av__glyph">${icons.spark}</span>
+    </div>
+  `;
 }
 
 function extractAttachmentSummary(msg: unknown): string {

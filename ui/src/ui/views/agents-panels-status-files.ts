@@ -408,6 +408,10 @@ function getNodeCoords(node: GraphNode) {
   };
 }
 
+function truncateGraphLabel(value: string, max = 22): string {
+  return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
+}
+
 function openGraphFileDialog(
   fileName: string,
   content: string,
@@ -546,58 +550,60 @@ export function renderAgentFiles(params: {
                         const coords = getNodeCoords(node);
                         if (node.kind === "root") {
                           return html`
-                            <g transform=${`translate(${coords.x}, ${coords.y})`}>
+                            <g class="agent-files-graph__node agent-files-graph__node--root" transform=${`translate(${coords.x}, ${coords.y})`}>
                               <circle class="agent-files-graph__root-halo" r="74"></circle>
                               <circle class="agent-files-graph__root-core" r="46"></circle>
-                              <foreignObject x="-18" y="-18" width="36" height="36">
-                                <div class="agent-files-graph__root-icon">${node.icon}</div>
-                              </foreignObject>
+                              <g class="agent-files-graph__root-icon" transform="translate(-11 -11)">
+                                ${node.icon}
+                              </g>
+                              <text class="agent-files-graph__root-label" x="0" y="78">Lumeris</text>
                             </g>
                           `;
                         }
                         if (node.kind === "fact") {
                           return html`
-                            <g transform=${`translate(${coords.x}, ${coords.y})`}>
+                            <g
+                              class="agent-files-graph__node agent-files-graph__node--fact"
+                              transform=${`translate(${coords.x}, ${coords.y})`}
+                              @click=${() =>
+                                openGraphFileDialog(
+                                  MEMORY_FILE_NAME,
+                                  memoryContent,
+                                  params.onRequestUpdate,
+                                )}
+                            >
                               <circle class="agent-files-graph__fact-dot" r="6"></circle>
-                              <foreignObject x="16" y="-22" width="190" height="44">
-                                <button
-                                  type="button"
-                                  class="agent-files-graph__fact-pill"
-                                  @click=${() =>
-                                    openGraphFileDialog(
-                                      MEMORY_FILE_NAME,
-                                      memoryContent,
-                                      params.onRequestUpdate,
-                                    )}
-                                >
-                                  ${node.label}
-                                </button>
-                              </foreignObject>
+                              <rect class="agent-files-graph__fact-pill-shape" x="16" y="-22" width="190" height="44" rx="22"></rect>
+                              <text class="agent-files-graph__fact-pill-text" x="30" y="5">
+                                ${truncateGraphLabel(node.label, 24)}
+                              </text>
                             </g>
                           `;
                         }
                         return html`
-                          <g transform=${`translate(${coords.x}, ${coords.y})`}>
-                            <foreignObject x="-64" y="-44" width="128" height="88">
-                              <button
-                                type="button"
-                                class="agent-files-graph__file-node ${active === node.fileName ? "is-active" : ""}"
-                                @click=${() => {
-                                  if (!node.fileName) {
-                                    return;
-                                  }
-                                  params.onSelectFile(node.fileName);
-                                  const nextContent =
-                                    params.agentFileDrafts[node.fileName] ??
-                                    params.agentFileContents[node.fileName] ??
-                                    "";
-                                  openGraphFileDialog(node.fileName, nextContent, params.onRequestUpdate);
-                                }}
-                              >
-                                <span class="agent-files-graph__file-node-icon">${node.icon}</span>
-                                <span class="agent-files-graph__file-node-label">${node.label}</span>
-                              </button>
-                            </foreignObject>
+                          <g
+                            class="agent-files-graph__node agent-files-graph__node--file ${active === node.fileName ? "is-active" : ""}"
+                            transform=${`translate(${coords.x}, ${coords.y})`}
+                            @click=${() => {
+                              if (!node.fileName) {
+                                return;
+                              }
+                              params.onSelectFile(node.fileName);
+                              const nextContent =
+                                params.agentFileDrafts[node.fileName] ??
+                                params.agentFileContents[node.fileName] ??
+                                "";
+                              openGraphFileDialog(node.fileName, nextContent, params.onRequestUpdate);
+                            }}
+                          >
+                            <rect class="agent-files-graph__file-card" x="-72" y="-44" width="144" height="88" rx="24"></rect>
+                            <circle class="agent-files-graph__file-icon-disc" cx="0" cy="-12" r="16"></circle>
+                            <g class="agent-files-graph__file-node-icon" transform="translate(-10 -22)">
+                              ${node.icon}
+                            </g>
+                            <text class="agent-files-graph__file-node-label" x="0" y="24">
+                              ${node.label}
+                            </text>
                           </g>
                         `;
                       })}

@@ -1303,21 +1303,16 @@ export function renderApp(state: AppViewState) {
         : ""} ${state.onboarding ? "shell--onboarding" : ""}"
     >
       <div class="shell-islands">
-        <div class="shell-island shell-island--left">
-          ${isChat
-            ? html`
+        ${isChat
+          ? html`
+              <div class="shell-island shell-island--left">
                 <div class="shell-island shell-island--session">
                   ${renderChatSessionSelect(state)} ${renderChatModelSettings(state)}
                   ${renderChatControls(state)}
                 </div>
-              `
-            : html`
-                <div class="shell-island shell-island--page">
-                  <span class="shell-island__eyebrow">${titleForTab(state.tab)}</span>
-                  <span class="shell-island__title">${subtitleForTab(state.tab)}</span>
-                </div>
-              `}
-        </div>
+              </div>
+            `
+          : nothing}
         ${isChat
           ? html`
               <div class="shell-island shell-island--center">
