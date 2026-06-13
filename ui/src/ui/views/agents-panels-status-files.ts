@@ -526,7 +526,7 @@ export function renderAgentFiles(params: {
                     </button>
                   </div>
                   <div class="agent-files-graph__canvas" role="img" aria-label="Assistant memory graph">
-                    <svg class="agent-files-graph__svg" viewBox={`0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}`}>
+                    <svg class="agent-files-graph__svg" viewBox=${`0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}`}>
                       ${graph.links.map((link) => {
                         const source = link.source as GraphNode;
                         const target = link.target as GraphNode;
