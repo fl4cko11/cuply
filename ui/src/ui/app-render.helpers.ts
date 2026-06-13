@@ -221,7 +221,7 @@ export function renderChatControls(state: AppViewState) {
         }}
         title=${t("chat.refreshTitle")}
       >
-        <span aria-hidden="true">🔄</span>
+        <span class="topbar-search__icon" aria-hidden="true">${icons.refresh}</span>
       </button>
     </div>
   `;

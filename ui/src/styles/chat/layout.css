@@ -1043,6 +1043,23 @@
 .chat-session-picker__create svg {
   width: 14px;
   height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chat-session-picker__edit svg [stroke]:not([stroke="none"]),
+.chat-session-picker__delete svg [stroke]:not([stroke="none"]),
+.chat-session-picker__create svg [stroke]:not([stroke="none"]) {
+  stroke: currentColor;
+}
+
+.chat-session-picker__edit svg [fill]:not([fill="none"]),
+.chat-session-picker__delete svg [fill]:not([fill="none"]),
+.chat-session-picker__create svg [fill]:not([fill="none"]) {
+  fill: currentColor;
 }
 
 .chat-session-picker__create {

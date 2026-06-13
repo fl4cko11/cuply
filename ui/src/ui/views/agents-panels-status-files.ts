@@ -1,8 +1,13 @@
-import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation } from "d3-force";
 import { html, nothing } from "lit";
 import { t } from "../../i18n/index.ts";
 import { icons } from "../icons.ts";
 import type { AgentsFilesListResult } from "../types.ts";
+import "../components/agent-files-force-graph.ts";
+import type {
+  AgentFilesForceGraphCategory,
+  AgentFilesForceGraphLink,
+  AgentFilesForceGraphNode,
+} from "../components/agent-files-force-graph.ts";
 import {
   renderChannelDetail,
   resolveChannelLabel,
@@ -172,8 +177,6 @@ export function renderAgentChannels(params: {
 
 const MEMORY_FILE_NAME = "MEMORY.md";
 const MEMORY_FACTS_HEADING = "## Memory Graph Facts";
-const GRAPH_WIDTH = 1240;
-const GRAPH_HEIGHT = 760;
 
 let graphDialogMode: "closed" | "file" | "memory" = "closed";
 let graphDialogFileName: string | null = null;
@@ -261,151 +264,79 @@ function parseMemoryFacts(content: string): string[] {
     .filter(Boolean);
 }
 
-type GraphNodeKind = "root" | "file" | "fact";
-
-type GraphNode = {
-  id: string;
-  kind: GraphNodeKind;
-  label: string;
-  subtitle: string;
-  icon: unknown;
-  color: string;
-  radius: number;
-  fileName?: string;
-  fact?: string;
-  fx?: number;
-  fy?: number;
-  x?: number;
-  y?: number;
-  vx?: number;
-  vy?: number;
-};
-
-type GraphLink = {
-  source: string | GraphNode;
-  target: string | GraphNode;
-};
-
-function iconForFile(name: string) {
-  switch (name) {
-    case "AGENTS.md":
-      return icons.scrollText;
-    case "SOUL.md":
-      return icons.brain;
-    case "TOOLS.md":
-      return icons.wrench;
-    case "IDENTITY.md":
-      return icons.user;
-    case "USER.md":
-      return icons.messageSquare;
-    case "HEARTBEAT.md":
-      return icons.radio;
-    case "BOOTSTRAP.md":
-      return icons.zap;
-    default:
-      return icons.fileText;
-  }
-}
-
-function buildGraphLayout(
+function buildRelationGraph(
   files: Array<{ name: string; size?: number | null; missing?: boolean }>,
   memoryFacts: string[],
 ) {
-  const centerX = GRAPH_WIDTH / 2;
-  const centerY = GRAPH_HEIGHT / 2 - 24;
-  const nodes: GraphNode[] = [
+  const categories: AgentFilesForceGraphCategory[] = [
+    { name: "Workspace" },
+    { name: "Files" },
+    { name: "Memory" },
+  ];
+  const nodes: AgentFilesForceGraphNode[] = [
     {
       id: "root:lumeris",
+      name: "Lumeris",
+      category: 0,
+      symbol: "circle",
+      symbolSize: 92,
       kind: "root",
-      label: "Lumeris",
-      subtitle: "Workspace core",
-      icon: icons.spark,
-      color: "#8fb8df",
-      radius: 56,
-      fx: centerX,
-      fy: centerY,
-      x: centerX,
-      y: centerY,
+      value: "Workspace core",
+      itemStyle: {
+        color: "#f3ebdd",
+        borderColor: "#8ebfe0",
+        borderWidth: 3,
+      },
+      label: { color: "#f5eee2" },
     },
   ];
-  const links: GraphLink[] = [];
+  const links: AgentFilesForceGraphLink[] = [];
 
-  files.forEach((file, index) => {
-    const angle = (Math.PI * 2 * index) / Math.max(files.length, 1);
-    const startRadius = 220 + (index % 3) * 24;
-    const x = centerX + Math.cos(angle) * startRadius;
-    const y = centerY + Math.sin(angle) * startRadius;
+  files.forEach((file) => {
     nodes.push({
       id: `file:${file.name}`,
+      name: describeWorkspaceFile(file.name).label,
+      category: 1,
+      symbol: "roundRect",
+      symbolSize: 44,
       kind: "file",
-      label: describeWorkspaceFile(file.name).label,
-      subtitle: file.missing
+      value: file.missing
         ? "missing"
         : file.size != null
           ? formatBytes(file.size)
           : describeWorkspaceFile(file.name).summary,
-      icon: iconForFile(file.name),
-      color: "#78a8d7",
-      radius: 28,
       fileName: file.name,
-      x,
-      y,
+      itemStyle: {
+        color: "#223244",
+        borderColor: "#84b5d6",
+        borderWidth: 2,
+      },
+      label: { color: "#f5eee2" },
     });
     links.push({ source: "root:lumeris", target: `file:${file.name}` });
   });
 
   memoryFacts.slice(0, 10).forEach((fact, index) => {
-    const angle = (Math.PI * 2 * index) / Math.max(memoryFacts.length, 1) + Math.PI / 8;
-    const startRadius = 320 + (index % 2) * 26;
-    const x = centerX + Math.cos(angle) * startRadius;
-    const y = centerY + Math.sin(angle) * startRadius;
     nodes.push({
       id: `fact:${index}`,
+      name: truncateGraphLabel(fact, 22),
+      category: 2,
+      symbol: "diamond",
+      symbolSize: 28,
       kind: "fact",
-      label: fact,
-      subtitle: "Memory fact",
-      icon: icons.spark,
-      color: "#c7d2de",
-      radius: 12,
-      fact,
+      value: fact,
       fileName: MEMORY_FILE_NAME,
-      x,
-      y,
+      itemStyle: {
+        color: "#3a2a21",
+        borderColor: "#dbc6aa",
+        borderWidth: 1.6,
+      },
+      label: { color: "rgba(244, 232, 214, 0.86)" },
     });
     links.push({ source: "root:lumeris", target: `fact:${index}` });
   });
 
-  const simulation = forceSimulation(nodes)
-    .force("charge", forceManyBody<GraphNode>().strength((node) => (node.kind === "root" ? -220 : -130)))
-    .force("center", forceCenter(centerX, centerY))
-    .force(
-      "link",
-      forceLink<GraphNode, GraphLink>(links)
-        .id((node) => node.id)
-        .distance((link) => {
-          const target = typeof link.target === "string" ? null : link.target;
-          return target?.kind === "fact" ? 250 : 210;
-        })
-        .strength((link) => {
-          const target = typeof link.target === "string" ? null : link.target;
-          return target?.kind === "fact" ? 0.26 : 0.42;
-        }),
-    )
-    .force("collide", forceCollide<GraphNode>().radius((node) => node.radius + (node.kind === "fact" ? 48 : 74)))
-    .stop();
-
-  for (let i = 0; i < 220; i += 1) {
-    simulation.tick();
-  }
-
-  return { nodes, links };
-}
-
-function getNodeCoords(node: GraphNode) {
-  return {
-    x: Math.max(88, Math.min(GRAPH_WIDTH - 88, node.x ?? GRAPH_WIDTH / 2)),
-    y: Math.max(72, Math.min(GRAPH_HEIGHT - 72, node.y ?? GRAPH_HEIGHT / 2)),
-  };
+  return { nodes, links, categories };
 }
 
 function truncateGraphLabel(value: string, max = 22): string {
@@ -465,7 +396,7 @@ export function renderAgentFiles(params: {
   const memoryFacts = parseMemoryFacts(memoryContent);
   const graphFacts = memoryFacts.slice(0, 12);
   const graphFiles = visibleFiles.slice(0, 10);
-  const graph = buildGraphLayout(
+  const graph = buildRelationGraph(
     graphFiles.map((file) => ({
       name: file.name,
       size: file.size,
@@ -530,84 +461,30 @@ export function renderAgentFiles(params: {
                     </button>
                   </div>
                   <div class="agent-files-graph__canvas" role="img" aria-label="Assistant memory graph">
-                    <svg class="agent-files-graph__svg" viewBox=${`0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}`}>
-                      ${graph.links.map((link) => {
-                        const source = link.source as GraphNode;
-                        const target = link.target as GraphNode;
-                        const a = getNodeCoords(source);
-                        const b = getNodeCoords(target);
-                        return html`
-                          <line
-                            class="agent-files-graph__edge agent-files-graph__edge--${target.kind}"
-                            x1=${a.x}
-                            y1=${a.y}
-                            x2=${b.x}
-                            y2=${b.y}
-                          ></line>
-                        `;
-                      })}
-                      ${graph.nodes.map((node) => {
-                        const coords = getNodeCoords(node);
-                        if (node.kind === "root") {
-                          return html`
-                            <g class="agent-files-graph__node agent-files-graph__node--root" transform=${`translate(${coords.x}, ${coords.y})`}>
-                              <circle class="agent-files-graph__root-halo" r="74"></circle>
-                              <circle class="agent-files-graph__root-core" r="46"></circle>
-                              <g class="agent-files-graph__root-icon" transform="translate(-11 -11)">
-                                ${node.icon}
-                              </g>
-                              <text class="agent-files-graph__root-label" x="0" y="78">Lumeris</text>
-                            </g>
-                          `;
-                        }
+                    <agent-files-force-graph
+                      .nodes=${graph.nodes}
+                      .links=${graph.links}
+                      .categories=${graph.categories}
+                      .onNodeActivate=${(node: AgentFilesForceGraphNode) => {
                         if (node.kind === "fact") {
-                          return html`
-                            <g
-                              class="agent-files-graph__node agent-files-graph__node--fact"
-                              transform=${`translate(${coords.x}, ${coords.y})`}
-                              @click=${() =>
-                                openGraphFileDialog(
-                                  MEMORY_FILE_NAME,
-                                  memoryContent,
-                                  params.onRequestUpdate,
-                                )}
-                            >
-                              <circle class="agent-files-graph__fact-dot" r="6"></circle>
-                              <rect class="agent-files-graph__fact-pill-shape" x="16" y="-22" width="190" height="44" rx="22"></rect>
-                              <text class="agent-files-graph__fact-pill-text" x="30" y="5">
-                                ${truncateGraphLabel(node.label, 24)}
-                              </text>
-                            </g>
-                          `;
+                          openGraphFileDialog(
+                            MEMORY_FILE_NAME,
+                            memoryContent,
+                            params.onRequestUpdate,
+                          );
+                          return;
                         }
-                        return html`
-                          <g
-                            class="agent-files-graph__node agent-files-graph__node--file ${active === node.fileName ? "is-active" : ""}"
-                            transform=${`translate(${coords.x}, ${coords.y})`}
-                            @click=${() => {
-                              if (!node.fileName) {
-                                return;
-                              }
-                              params.onSelectFile(node.fileName);
-                              const nextContent =
-                                params.agentFileDrafts[node.fileName] ??
-                                params.agentFileContents[node.fileName] ??
-                                "";
-                              openGraphFileDialog(node.fileName, nextContent, params.onRequestUpdate);
-                            }}
-                          >
-                            <rect class="agent-files-graph__file-card" x="-72" y="-44" width="144" height="88" rx="24"></rect>
-                            <circle class="agent-files-graph__file-icon-disc" cx="0" cy="-12" r="16"></circle>
-                            <g class="agent-files-graph__file-node-icon" transform="translate(-10 -22)">
-                              ${node.icon}
-                            </g>
-                            <text class="agent-files-graph__file-node-label" x="0" y="24">
-                              ${node.label}
-                            </text>
-                          </g>
-                        `;
-                      })}
-                    </svg>
+                        if (node.kind !== "file" || !node.fileName) {
+                          return;
+                        }
+                        params.onSelectFile(node.fileName);
+                        const nextContent =
+                          params.agentFileDrafts[node.fileName] ??
+                          params.agentFileContents[node.fileName] ??
+                          "";
+                        openGraphFileDialog(node.fileName, nextContent, params.onRequestUpdate);
+                      }}
+                    ></agent-files-force-graph>
                   </div>
                 </section>
                 <dialog

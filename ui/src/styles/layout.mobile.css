@@ -398,25 +398,8 @@
   }
 
   .agent-files-graph__canvas,
-  .agent-files-graph__svg {
+  .agent-files-graph__canvas agent-files-force-graph {
     min-height: 600px;
-  }
-
-  .agent-files-graph__svg {
-    height: 600px;
-  }
-
-  .agent-files-graph__file-node {
-    border-radius: 20px;
-  }
-
-  .agent-files-graph__file-node-label {
-    font-size: 11px;
-  }
-
-  .agent-files-graph__fact-pill {
-    max-width: 132px;
-    font-size: 11px;
   }
 
   .agent-files-graph-dialog__panel {

@@ -1,0 +1,195 @@
+import { LitElement, css, html } from "lit";
+import { property } from "lit/decorators.js";
+import * as echarts from "echarts/core";
+import { GraphChart } from "echarts/charts";
+import { LegendComponent, TooltipComponent } from "echarts/components";
+import { CanvasRenderer } from "echarts/renderers";
+
+echarts.use([GraphChart, LegendComponent, TooltipComponent, CanvasRenderer]);
+
+export type AgentFilesForceGraphCategory = {
+  name: string;
+};
+
+export type AgentFilesForceGraphNode = {
+  id: string;
+  name: string;
+  category: number;
+  symbolSize: number;
+  symbol?: string;
+  value?: string;
+  fileName?: string;
+  kind: "root" | "file" | "fact";
+  itemStyle?: { color?: string; borderColor?: string; borderWidth?: number };
+  label?: { color?: string };
+};
+
+export type AgentFilesForceGraphLink = {
+  source: string;
+  target: string;
+};
+
+export class AgentFilesForceGraph extends LitElement {
+  @property({ attribute: false }) nodes: AgentFilesForceGraphNode[] = [];
+  @property({ attribute: false }) links: AgentFilesForceGraphLink[] = [];
+  @property({ attribute: false }) categories: AgentFilesForceGraphCategory[] = [];
+  @property({ attribute: false }) onNodeActivate?: (node: AgentFilesForceGraphNode) => void;
+
+  private chart: echarts.ECharts | null = null;
+  private resizeObserver: ResizeObserver | null = null;
+
+  static styles = css`
+    :host {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 720px;
+    }
+
+    .graph {
+      width: 100%;
+      height: 100%;
+      min-height: 720px;
+    }
+  `;
+
+  override render() {
+    return html`<div class="graph"></div>`;
+  }
+
+  override firstUpdated() {
+    const container = this.renderRoot.querySelector(".graph");
+    if (!(container instanceof HTMLDivElement)) {
+      return;
+    }
+
+    this.chart = echarts.init(container, undefined, { renderer: "canvas" });
+    this.chart.on("click", (params) => {
+      if (params.dataType !== "node" || !params.data) {
+        return;
+      }
+      this.onNodeActivate?.(params.data as AgentFilesForceGraphNode);
+    });
+
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(() => {
+        this.chart?.resize();
+      });
+      this.resizeObserver.observe(container);
+    }
+
+    this.renderChart();
+  }
+
+  override updated(changed: Map<PropertyKey, unknown>) {
+    if (
+      changed.has("nodes") ||
+      changed.has("links") ||
+      changed.has("categories")
+    ) {
+      this.renderChart();
+    }
+  }
+
+  override disconnectedCallback() {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    this.chart?.dispose();
+    this.chart = null;
+    super.disconnectedCallback();
+  }
+
+  private renderChart() {
+    if (!this.chart) {
+      return;
+    }
+
+    this.chart.setOption(
+      {
+        backgroundColor: "transparent",
+        animationDuration: 900,
+        animationEasingUpdate: "cubicOut",
+        tooltip: {
+          show: true,
+          trigger: "item",
+          backgroundColor: "rgba(20, 14, 10, 0.94)",
+          borderColor: "rgba(120, 191, 234, 0.18)",
+          textStyle: { color: "#f5eee2", fontSize: 12 },
+          formatter: (params: { dataType?: string; data?: AgentFilesForceGraphNode }) => {
+            if (params.dataType !== "node" || !params.data) {
+              return "";
+            }
+            return params.data.value ? `${params.data.name}<br/>${params.data.value}` : params.data.name;
+          },
+        },
+        legend: {
+          show: true,
+          top: 18,
+          left: 18,
+          orient: "vertical",
+          itemWidth: 12,
+          itemHeight: 12,
+          textStyle: {
+            color: "rgba(245, 238, 226, 0.72)",
+            fontSize: 12,
+          },
+          data: this.categories.map((category) => category.name),
+        },
+        series: [
+          {
+            type: "graph",
+            layout: "force",
+            roam: true,
+            draggable: true,
+            focusNodeAdjacency: true,
+            categories: this.categories,
+            data: this.nodes,
+            links: this.links,
+            label: {
+              show: true,
+              position: "right",
+              distance: 10,
+              color: "#f5eee2",
+              fontSize: 12,
+              fontWeight: 600,
+            },
+            labelLayout: {
+              hideOverlap: true,
+            },
+            lineStyle: {
+              color: "rgba(151, 191, 222, 0.28)",
+              opacity: 0.42,
+              width: 1.3,
+              curveness: 0.08,
+            },
+            emphasis: {
+              focus: "adjacency",
+              scale: 1.08,
+              lineStyle: {
+                opacity: 0.7,
+                width: 1.8,
+              },
+            },
+            force: {
+              repulsion: 1850,
+              gravity: 0.05,
+              edgeLength: 260,
+              friction: 0.06,
+            },
+          },
+        ],
+      },
+      true,
+    );
+  }
+}
+
+if (!customElements.get("agent-files-force-graph")) {
+  customElements.define("agent-files-force-graph", AgentFilesForceGraph);
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "agent-files-force-graph": AgentFilesForceGraph;
+  }
+}

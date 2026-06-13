@@ -71,9 +71,10 @@
   inset: var(--shell-islands-top) 24px auto 24px;
   z-index: 55;
   display: grid;
-  grid-template-columns: max-content minmax(260px, 1fr) max-content;
+  grid-template-columns: max-content max-content;
   align-items: start;
-  gap: 16px;
+  justify-content: start;
+  gap: 24px;
   pointer-events: none;
 }
 
@@ -81,39 +82,36 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 52px;
-  padding: 6px;
+  min-height: 48px;
+  padding: 0;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border: 0;
   background: transparent;
-  background:
-    linear-gradient(180deg, rgba(255, 248, 238, 0.08), rgba(18, 12, 8, 0.24)),
-    color-mix(in srgb, var(--glass-soft) 92%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(246, 238, 220, 0.08),
-    0 14px 32px rgba(0, 0, 0, 0.16);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   pointer-events: auto;
 }
 
 .shell-island--left {
   justify-self: start;
   margin-left: var(--shell-content-offset-left);
-  max-width: min(420px, calc(100vw - 980px));
+  max-width: 460px;
   min-width: 0;
 }
 
 .shell-island--center {
   justify-self: start;
-  width: min(360px, calc(100vw - 980px));
-  min-width: 260px;
-  margin-left: clamp(12px, 2vw, 28px);
+  width: 420px;
+  min-width: 420px;
+  margin-left: 0;
 }
 
 .shell-island--right {
-  justify-self: end;
-  margin-left: 0;
+  position: fixed;
+  top: var(--shell-islands-top);
+  right: 24px;
+  justify-self: auto;
   max-width: min(340px, 100%);
 }
 
@@ -151,22 +149,22 @@
 .shell-island--session .chat-controls__session-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex: 0 1 auto;
   min-width: 0;
   flex-wrap: nowrap;
   overflow: visible;
-  padding: 4px;
+  padding: 3px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border: 1px solid rgba(255, 247, 232, 0.08);
   background:
-    linear-gradient(180deg, rgba(255, 248, 238, 0.08), rgba(18, 12, 8, 0.24)),
-    color-mix(in srgb, var(--glass-soft) 92%, transparent);
+    linear-gradient(180deg, rgba(255, 248, 238, 0.1), rgba(18, 12, 8, 0.18)),
+    rgba(15, 10, 8, 0.46);
   box-shadow:
     inset 0 1px 0 rgba(246, 238, 220, 0.08),
-    0 14px 32px rgba(0, 0, 0, 0.16);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+    0 10px 24px rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
 .shell-island--session .chat-controls__session,
@@ -310,12 +308,12 @@
 }
 
 .shell-island--center .chs-search-wrap--topbar {
-  width: 220px;
-  min-width: 220px;
+  width: 268px;
+  min-width: 268px;
 }
 
 .shell-island--center .chs-credits-card--compact {
-  min-width: 92px;
+  min-width: 76px;
 }
 
 .shell-island--session .chat-controls__session select,
@@ -368,18 +366,17 @@
   gap: 12px;
   min-height: 40px;
   padding: 0 15px;
-  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border: 1px solid rgba(255, 247, 232, 0.08);
   border-radius: var(--radius-full);
   background:
-    linear-gradient(180deg, rgba(255, 248, 238, 0.08), rgba(18, 12, 8, 0.22)),
-    color-mix(in srgb, var(--glass-soft) 92%, transparent);
-  color: var(--muted);
+    linear-gradient(180deg, rgba(255, 248, 238, 0.11), rgba(18, 12, 8, 0.18)),
+    rgba(15, 10, 8, 0.46);
+  color: color-mix(in srgb, var(--text) 84%, transparent);
   font-size: 13px;
   cursor: pointer;
   box-shadow:
     inset 0 1px 0 rgba(246, 238, 220, 0.08),
-    0 12px 30px color-mix(in srgb, black 18%, transparent),
-    0 0 0 1px rgba(120, 191, 234, 0.08);
+    0 12px 30px color-mix(in srgb, black 18%, transparent);
   transition:
     border-color var(--duration-fast) ease,
     background var(--duration-fast) ease,
@@ -389,15 +386,14 @@
 }
 
 .topbar-search:hover {
-  border-color: color-mix(in srgb, var(--border-strong) 90%, transparent);
+  border-color: rgba(120, 191, 234, 0.2);
   background:
-    linear-gradient(180deg, rgba(255, 248, 238, 0.1), rgba(18, 12, 8, 0.28)),
-    color-mix(in srgb, var(--glass-card) 94%, transparent);
-  color: var(--text);
+    linear-gradient(180deg, rgba(255, 248, 238, 0.14), rgba(18, 12, 8, 0.22)),
+    rgba(18, 12, 10, 0.56);
+  color: var(--text-strong);
   box-shadow:
     inset 0 1px 0 rgba(246, 238, 220, 0.1),
-    0 14px 30px rgba(0, 0, 0, 0.22),
-    0 0 0 1px rgba(120, 191, 234, 0.12);
+    0 14px 30px rgba(0, 0, 0, 0.22);
 }
 
 .topbar-search:focus-visible {
@@ -1451,6 +1447,14 @@
   background-position: 0 0, center, center;
 }
 
+.agent-files-graph__canvas agent-files-force-graph {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  min-height: 700px;
+}
+
 .agent-files-graph__canvas::before {
   content: "";
   position: absolute;
@@ -1461,152 +1465,7 @@
     linear-gradient(78deg, transparent 49.8%, rgba(255, 255, 255, 0.03) 50%, transparent 50.2%);
   opacity: 0.35;
   pointer-events: none;
-}
-
-.agent-files-graph__svg {
-  width: 100%;
-  min-height: 700px;
-  display: block;
-}
-
-.agent-files-graph__edge {
-  stroke-linecap: round;
-  stroke: rgba(186, 202, 221, 0.14);
-  stroke-width: 1.4;
-}
-
-.agent-files-graph__edge--file {
-  stroke: rgba(126, 177, 219, 0.18);
-}
-
-.agent-files-graph__edge--fact {
-  stroke: rgba(244, 232, 214, 0.11);
-  stroke-dasharray: 6 10;
-}
-
-.agent-files-graph__node {
-  cursor: pointer;
-}
-
-.agent-files-graph__node text {
-  user-select: none;
-  pointer-events: none;
-}
-
-.agent-files-graph__node--root {
-  cursor: default;
-}
-
-.agent-files-graph__root-halo {
-  fill: rgba(248, 241, 228, 0.14);
-  stroke: rgba(143, 184, 223, 0.2);
-  stroke-width: 1;
-  filter: drop-shadow(0 0 40px rgba(120, 191, 234, 0.2));
-}
-
-.agent-files-graph__root-core {
-  fill: rgba(245, 238, 226, 0.92);
-  stroke: rgba(247, 240, 229, 0.38);
-  stroke-width: 1;
-}
-
-.agent-files-graph__root-icon,
-.agent-files-graph__file-node-icon {
-  color: var(--text-strong);
-}
-
-.agent-files-graph__root-icon svg,
-.agent-files-graph__file-node-icon svg {
-  width: 22px;
-  height: 22px;
-}
-
-.agent-files-graph__root-icon svg [stroke]:not([stroke="none"]),
-.agent-files-graph__file-node-icon svg [stroke]:not([stroke="none"]) {
-  stroke: currentColor;
-}
-
-.agent-files-graph__root-icon svg [fill]:not([fill="none"]),
-.agent-files-graph__file-node-icon svg [fill]:not([fill="none"]) {
-  fill: currentColor;
-}
-
-.agent-files-graph__root-label {
-  fill: rgba(245, 238, 226, 0.9);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-anchor: middle;
-  text-transform: uppercase;
-}
-
-.agent-files-graph__file-card {
-  fill: rgba(18, 13, 10, 0.78);
-  stroke: rgba(120, 191, 234, 0.16);
-  stroke-width: 1.2;
-  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.18));
-  transition:
-    fill var(--duration-fast) ease,
-    stroke var(--duration-fast) ease;
-}
-
-.agent-files-graph__file-icon-disc {
-  fill: rgba(255, 247, 232, 0.08);
-  stroke: rgba(120, 191, 234, 0.16);
-  stroke-width: 1;
-}
-
-.agent-files-graph__node--file:hover .agent-files-graph__file-card,
-.agent-files-graph__node--file.is-active .agent-files-graph__file-card {
-  fill: rgba(23, 18, 14, 0.92);
-  stroke: rgba(120, 191, 234, 0.42);
-}
-
-.agent-files-graph__node--file:hover .agent-files-graph__file-icon-disc,
-.agent-files-graph__node--file.is-active .agent-files-graph__file-icon-disc {
-  fill: rgba(120, 191, 234, 0.14);
-  stroke: rgba(120, 191, 234, 0.34);
-}
-
-.agent-files-graph__file-node-label {
-  fill: rgba(245, 238, 226, 0.92);
-  font-size: 12px;
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-anchor: middle;
-}
-
-.agent-files-graph__fact-dot {
-  fill: rgba(244, 232, 214, 0.6);
-  stroke: rgba(255, 255, 255, 0.08);
-  stroke-width: 1;
-}
-
-.agent-files-graph__fact-pill-shape {
-  fill: rgba(20, 16, 12, 0.64);
-  stroke: rgba(255, 255, 255, 0.08);
-  stroke-width: 1;
-  transition:
-    border-color var(--duration-fast) ease,
-    color var(--duration-fast) ease,
-    background var(--duration-fast) ease;
-}
-
-.agent-files-graph__fact-pill-text {
-  fill: rgba(244, 232, 214, 0.72);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.agent-files-graph__node--fact:hover .agent-files-graph__fact-pill-shape {
-  fill: rgba(23, 18, 14, 0.82);
-  stroke: rgba(120, 191, 234, 0.22);
-}
-
-.agent-files-graph__node--fact:hover .agent-files-graph__fact-pill-text {
-  fill: rgba(244, 232, 214, 0.88);
+  z-index: 0;
 }
 
 .agent-files-graph-dialog {
