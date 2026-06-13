@@ -641,8 +641,8 @@ export function renderApp(state: AppViewState) {
       : null;
   const isChat = state.tab === "chat";
   const chatFocus = isChat && (state.settings.chatFocusMode || state.onboarding);
-  const navDrawerOpen = state.navDrawerOpen && !chatFocus && !state.onboarding;
-  const navCollapsed = state.settings.navCollapsed && !navDrawerOpen;
+  const navDrawerOpen = false;
+  const navCollapsed = false;
   const showThinking = state.onboarding ? false : state.settings.chatShowThinking;
   const showToolCalls = state.onboarding ? true : state.settings.chatShowToolCalls;
   const hideCronSessions = state.sessionsHideCron ?? true;
@@ -1302,43 +1302,8 @@ export function renderApp(state: AppViewState) {
         ? "shell--nav-drawer-open"
         : ""} ${state.onboarding ? "shell--onboarding" : ""}"
     >
-      <button
-        type="button"
-        class="shell-nav-backdrop"
-        aria-label="${t("nav.collapse")}"
-        @click=${() => {
-          state.navDrawerOpen = false;
-        }}
-      ></button>
       <div class="shell-islands">
         <div class="shell-island shell-island--left">
-          <button
-            type="button"
-            class="topbar-nav-toggle shell-island__menu ${chatFocus ? "topbar-nav-toggle--focus-exit" : ""}"
-            @click=${() => {
-              if (chatFocus && !state.onboarding) {
-                state.applySettings({
-                  ...state.settings,
-                  chatFocusMode: false,
-                });
-                return;
-              }
-              state.navDrawerOpen = !navDrawerOpen;
-            }}
-            title="${chatFocus
-              ? t("nav.expand")
-              : navDrawerOpen
-                ? t("nav.collapse")
-                : t("nav.expand")}"
-            aria-label="${chatFocus
-              ? t("nav.expand")
-              : navDrawerOpen
-                ? t("nav.collapse")
-                : t("nav.expand")}"
-            aria-expanded=${chatFocus ? false : navDrawerOpen}
-          >
-            <span class="nav-collapse-toggle__icon" aria-hidden="true">${icons.menu}</span>
-          </button>
           ${isChat
             ? html`
                 <div class="shell-island shell-island--session">
@@ -1550,39 +1515,20 @@ export function renderApp(state: AppViewState) {
         },
       })}
       <div class="shell-nav">
-        <aside class="sidebar ${navCollapsed ? "sidebar--collapsed" : ""}">
+        <aside class="sidebar">
           <div class="sidebar-shell">
             <div class="sidebar-shell__header">
               <div class="sidebar-brand">
-                ${navCollapsed
-                  ? nothing
-                  : html`
-                      <img
-                        class="sidebar-brand__logo"
-                        src="${agentLogoUrl(basePath)}"
-                        alt="Lumeris"
-                      />
-                      <span class="sidebar-brand__copy">
-                        <span class="sidebar-brand__eyebrow">${t("nav.control")}</span>
-                        <span class="sidebar-brand__title">Lumeris</span>
-                      </span>
-                    `}
+                <img
+                  class="sidebar-brand__logo"
+                  src="${agentLogoUrl(basePath)}"
+                  alt="Lumeris"
+                />
+                <span class="sidebar-brand__copy">
+                  <span class="sidebar-brand__eyebrow">${t("nav.control")}</span>
+                  <span class="sidebar-brand__title">Lumeris</span>
+                </span>
               </div>
-              <button
-                type="button"
-                class="nav-collapse-toggle"
-                @click=${() =>
-                  state.applySettings({
-                    ...state.settings,
-                    navCollapsed: !state.settings.navCollapsed,
-                  })}
-                title="${navCollapsed ? t("nav.expand") : t("nav.collapse")}"
-                aria-label="${navCollapsed ? t("nav.expand") : t("nav.collapse")}"
-              >
-                <span class="nav-collapse-toggle__icon" aria-hidden="true"
-                  >${navCollapsed ? icons.panelLeftOpen : icons.panelLeftClose}</span
-                >
-              </button>
             </div>
             <div class="sidebar-shell__body">
               <nav class="sidebar-nav">
@@ -1603,7 +1549,7 @@ export function renderApp(state: AppViewState) {
                     const isGroupCollapsed =
                       state.settings.navGroupsCollapsed[group.label] ?? false;
                     // Honor manual collapse even when an active tab lives inside this group.
-                    const showItems = navCollapsed || !isGroupCollapsed;
+                    const showItems = !isGroupCollapsed;
                     const sectionClass = [
                       "nav-section",
                       nested ? "nav-section--nested" : "",
@@ -1614,25 +1560,21 @@ export function renderApp(state: AppViewState) {
 
                     return html`
                       <section class=${sectionClass}>
-                        ${!navCollapsed
-                          ? html`
-                              <button
-                                class="nav-section__label"
-                                @click=${() => toggleGroup(group.label, isGroupCollapsed)}
-                                aria-expanded=${showItems}
-                              >
-                                <span class="nav-section__label-text"
-                                  >${t(`nav.${group.label}`)}</span
-                                >
-                                <span class="nav-section__chevron"
-                                  >${icons.chevronDown}</span
-                                >
-                              </button>
-                            `
-                          : nothing}
+                        <button
+                          class="nav-section__label"
+                          @click=${() => toggleGroup(group.label, isGroupCollapsed)}
+                          aria-expanded=${showItems}
+                        >
+                          <span class="nav-section__label-text"
+                            >${t(`nav.${group.label}`)}</span
+                          >
+                          <span class="nav-section__chevron"
+                            >${icons.chevronDown}</span
+                          >
+                        </button>
                         <div class="nav-section__items">
                           ${group.tabs.map((tab) =>
-                            renderTab(state, tab, { collapsed: navCollapsed }),
+                            renderTab(state, tab, { collapsed: false }),
                           )}
                         </div>
                       </section>
@@ -1642,14 +1584,6 @@ export function renderApp(state: AppViewState) {
                   const chatGroup = TAB_GROUPS[0];
                   const mainGroup = TAB_GROUPS.find((g) => g.label === "main");
                   const primaryTabs = [...chatGroup.tabs, ...(mainGroup?.tabs ?? [])];
-
-                  if (navCollapsed) {
-                    return html`
-                      <div class="nav-section__items">
-                        ${primaryTabs.map((tab) => renderTab(state, tab, { collapsed: true }))}
-                      </div>
-                    `;
-                  }
 
                   return html`
                     <section class="nav-section nav-section--flat">

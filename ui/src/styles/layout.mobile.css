@@ -208,6 +208,7 @@
 
   .shell-islands {
     inset: 12px 12px auto 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .shell-island--left {
@@ -397,26 +398,33 @@
   }
 
   .agent-files-graph__canvas,
-  .agent-files-graph__field {
+  .agent-files-graph__svg {
     min-height: 600px;
   }
 
-  .agent-files-graph__composer {
-    width: calc(100% - 28px);
-    grid-template-columns: 1fr auto;
+  .agent-files-graph__svg {
+    height: 600px;
   }
 
-  .agent-files-graph__composer-label {
-    grid-column: 1 / -1;
+  .agent-files-graph__file-node {
+    border-radius: 20px;
   }
 
-  .agent-files-graph__floating--file {
-    min-width: 112px;
+  .agent-files-graph__file-node-label {
+    font-size: 11px;
+  }
+
+  .agent-files-graph__fact-pill {
     max-width: 132px;
+    font-size: 11px;
   }
 
-  .agent-files-graph__floating-fact {
-    max-width: 120px;
+  .agent-files-graph-dialog__panel {
+    width: calc(100vw - 24px);
+  }
+
+  .agent-files-graph-dialog__textarea {
+    min-height: 46vh;
   }
 
   /* Cards */

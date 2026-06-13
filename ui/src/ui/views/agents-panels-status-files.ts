@@ -1,8 +1,5 @@
-import { applyPreviewTheme } from "@create-markdown/preview";
-import DOMPurify from "dompurify";
+import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation } from "d3-force";
 import { html, nothing } from "lit";
-import { unsafeHTML } from "lit/directives/unsafe-html.js";
-import { marked } from "marked";
 import { t } from "../../i18n/index.ts";
 import { icons } from "../icons.ts";
 import type { AgentsFilesListResult } from "../types.ts";
@@ -12,7 +9,7 @@ import {
   resolveChannelOrder,
 } from "./channels.ts";
 import type { ChannelsProps } from "./channels.types.ts";
-import { agentLogoUrl, formatBytes } from "./agents-utils.ts";
+import { formatBytes } from "./agents-utils.ts";
 
 export function renderAgentChannels(params: {
   channelsProps: ChannelsProps;
@@ -175,49 +172,64 @@ export function renderAgentChannels(params: {
 
 const MEMORY_FILE_NAME = "MEMORY.md";
 const MEMORY_FACTS_HEADING = "## Memory Graph Facts";
+const GRAPH_WIDTH = 1240;
+const GRAPH_HEIGHT = 760;
+
+let graphDialogMode: "closed" | "file" | "memory" = "closed";
+let graphDialogFileName: string | null = null;
+let graphDialogDraft = "";
 
 type WorkspaceFileGuide = {
+  label: string;
   summary: string;
   detail: string;
 };
 
 const WORKSPACE_FILE_GUIDES: Record<string, WorkspaceFileGuide> = {
   "AGENTS.md": {
+    label: "Rules",
     summary: "Core rules, priorities, and standing instructions for this assistant.",
     detail:
       "This is the assistant's operating manual. It shapes how it should work, what to prioritize, and how to behave in every session.",
   },
   "SOUL.md": {
+    label: "Voice",
     summary: "Voice, personality, tone, and conversational style.",
     detail:
       "This file gives the assistant its personality. Use it to define how it should sound, how direct it should be, and what kind of presence it should have.",
   },
   "TOOLS.md": {
+    label: "Tools",
     summary: "Notes on how the assistant should use your tools and local setup.",
     detail:
       "This is guidance, not a permissions list. It helps the assistant understand your preferred tool workflows, conventions, and local habits.",
   },
   "IDENTITY.md": {
+    label: "Identity",
     summary: "Name, vibe, emoji, and the assistant's public identity.",
     detail:
       "Use this file to define who the assistant is at a glance: its name, style, and the identity details that appear across the workspace.",
   },
   "USER.md": {
+    label: "User",
     summary: "Who you are, how to address you, and what matters to you.",
     detail:
       "This is the assistant's cheat sheet about you. Put your preferred name, communication style, and any stable personal context here.",
   },
   "HEARTBEAT.md": {
+    label: "Rhythm",
     summary: "Small recurring checklist for background heartbeat runs.",
     detail:
       "This file guides lightweight background check-ins. Keep it short and focused on recurring follow-ups or scheduled checks.",
   },
   "BOOTSTRAP.md": {
+    label: "Bootstrap",
     summary: "One-time first-run setup ritual for a brand-new assistant.",
     detail:
       "This file exists only for first-time setup. Once the assistant has completed its startup ritual, this file is usually no longer needed.",
   },
   "MEMORY.md": {
+    label: "Memory",
     summary: "Long-term memory: durable facts, preferences, and decisions.",
     detail:
       "This is the assistant's lasting memory. Use it for things that should still matter later, not just for today's temporary context.",
@@ -227,6 +239,7 @@ const WORKSPACE_FILE_GUIDES: Record<string, WorkspaceFileGuide> = {
 function describeWorkspaceFile(name: string): WorkspaceFileGuide {
   return (
     WORKSPACE_FILE_GUIDES[name] ?? {
+      label: "File",
       summary: "Workspace file used by this assistant.",
       detail:
         "This file is part of the assistant workspace and can shape its behavior, context, or saved knowledge.",
@@ -248,16 +261,176 @@ function parseMemoryFacts(content: string): string[] {
     .filter(Boolean);
 }
 
-function graphEdgeStyle(left: string, top: string): string {
-  const rootLeft = 50;
-  const rootTop = 42;
-  const leftValue = Number.parseFloat(left);
-  const topValue = Number.parseFloat(top);
-  const dx = rootLeft - leftValue;
-  const dy = rootTop - topValue;
-  const distance = Math.sqrt(dx * dx + dy * dy);
-  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-  return `top:${top}; left:${left}; --edge-length:${distance}%; --edge-angle:${angle}deg;`;
+type GraphNodeKind = "root" | "file" | "fact";
+
+type GraphNode = {
+  id: string;
+  kind: GraphNodeKind;
+  label: string;
+  subtitle: string;
+  icon: unknown;
+  color: string;
+  radius: number;
+  fileName?: string;
+  fact?: string;
+  fx?: number;
+  fy?: number;
+  x?: number;
+  y?: number;
+  vx?: number;
+  vy?: number;
+};
+
+type GraphLink = {
+  source: string | GraphNode;
+  target: string | GraphNode;
+};
+
+function iconForFile(name: string) {
+  switch (name) {
+    case "AGENTS.md":
+      return icons.scrollText;
+    case "SOUL.md":
+      return icons.brain;
+    case "TOOLS.md":
+      return icons.wrench;
+    case "IDENTITY.md":
+      return icons.user;
+    case "USER.md":
+      return icons.messageSquare;
+    case "HEARTBEAT.md":
+      return icons.radio;
+    case "BOOTSTRAP.md":
+      return icons.zap;
+    default:
+      return icons.fileText;
+  }
+}
+
+function buildGraphLayout(
+  files: Array<{ name: string; size?: number | null; missing?: boolean }>,
+  memoryFacts: string[],
+) {
+  const centerX = GRAPH_WIDTH / 2;
+  const centerY = GRAPH_HEIGHT / 2 - 24;
+  const nodes: GraphNode[] = [
+    {
+      id: "root:lumeris",
+      kind: "root",
+      label: "Lumeris",
+      subtitle: "Workspace core",
+      icon: icons.spark,
+      color: "#8fb8df",
+      radius: 56,
+      fx: centerX,
+      fy: centerY,
+      x: centerX,
+      y: centerY,
+    },
+  ];
+  const links: GraphLink[] = [];
+
+  files.forEach((file, index) => {
+    const angle = (Math.PI * 2 * index) / Math.max(files.length, 1);
+    const startRadius = 220 + (index % 3) * 24;
+    const x = centerX + Math.cos(angle) * startRadius;
+    const y = centerY + Math.sin(angle) * startRadius;
+    nodes.push({
+      id: `file:${file.name}`,
+      kind: "file",
+      label: describeWorkspaceFile(file.name).label,
+      subtitle: file.missing
+        ? "missing"
+        : file.size != null
+          ? formatBytes(file.size)
+          : describeWorkspaceFile(file.name).summary,
+      icon: iconForFile(file.name),
+      color: "#78a8d7",
+      radius: 28,
+      fileName: file.name,
+      x,
+      y,
+    });
+    links.push({ source: "root:lumeris", target: `file:${file.name}` });
+  });
+
+  memoryFacts.slice(0, 10).forEach((fact, index) => {
+    const angle = (Math.PI * 2 * index) / Math.max(memoryFacts.length, 1) + Math.PI / 8;
+    const startRadius = 320 + (index % 2) * 26;
+    const x = centerX + Math.cos(angle) * startRadius;
+    const y = centerY + Math.sin(angle) * startRadius;
+    nodes.push({
+      id: `fact:${index}`,
+      kind: "fact",
+      label: fact,
+      subtitle: "Memory fact",
+      icon: icons.spark,
+      color: "#c7d2de",
+      radius: 12,
+      fact,
+      fileName: MEMORY_FILE_NAME,
+      x,
+      y,
+    });
+    links.push({ source: "root:lumeris", target: `fact:${index}` });
+  });
+
+  const simulation = forceSimulation(nodes)
+    .force("charge", forceManyBody<GraphNode>().strength((node) => (node.kind === "root" ? -220 : -130)))
+    .force("center", forceCenter(centerX, centerY))
+    .force(
+      "link",
+      forceLink<GraphNode, GraphLink>(links)
+        .id((node) => node.id)
+        .distance((link) => {
+          const target = typeof link.target === "string" ? null : link.target;
+          return target?.kind === "fact" ? 250 : 210;
+        })
+        .strength((link) => {
+          const target = typeof link.target === "string" ? null : link.target;
+          return target?.kind === "fact" ? 0.26 : 0.42;
+        }),
+    )
+    .force("collide", forceCollide<GraphNode>().radius((node) => node.radius + (node.kind === "fact" ? 48 : 74)))
+    .stop();
+
+  for (let i = 0; i < 220; i += 1) {
+    simulation.tick();
+  }
+
+  return { nodes, links };
+}
+
+function getNodeCoords(node: GraphNode) {
+  return {
+    x: Math.max(88, Math.min(GRAPH_WIDTH - 88, node.x ?? GRAPH_WIDTH / 2)),
+    y: Math.max(72, Math.min(GRAPH_HEIGHT - 72, node.y ?? GRAPH_HEIGHT / 2)),
+  };
+}
+
+function openGraphFileDialog(
+  fileName: string,
+  content: string,
+  requestUpdate: () => void,
+) {
+  graphDialogMode = "file";
+  graphDialogFileName = fileName;
+  graphDialogDraft = content;
+  requestUpdate();
+}
+
+function openGraphMemoryDialog(requestUpdate: () => void) {
+  graphDialogMode = "memory";
+  graphDialogFileName = MEMORY_FILE_NAME;
+  graphDialogDraft = "";
+  requestUpdate();
+}
+
+function closeGraphDialog(requestUpdate: () => void) {
+  graphDialogMode = "closed";
+  graphDialogFileName = null;
+  graphDialogDraft = "";
+  requestUpdate();
 }
 
 export function renderAgentFiles(params: {
@@ -277,24 +450,30 @@ export function renderAgentFiles(params: {
   onFileReset: (name: string) => void;
   onFileSave: (name: string) => void;
   onMemoryFactAdd: (fact: string) => void;
+  onRequestUpdate: () => void;
 }) {
   const list = params.agentFilesList?.agentId === params.agentId ? params.agentFilesList : null;
   const files = list?.files ?? [];
   const visibleFiles = files.filter((file) => file.name !== MEMORY_FILE_NAME);
   const active = params.agentFileActive ?? null;
-  const activeEntry =
-    active && active !== MEMORY_FILE_NAME
-      ? (visibleFiles.find((file) => file.name === active) ?? null)
-      : null;
-  const baseContent = active ? (params.agentFileContents[active] ?? "") : "";
-  const draft = active ? (params.agentFileDrafts[active] ?? baseContent) : "";
-  const isDirty = active ? draft !== baseContent : false;
-  const activeFileLocked = params.automationLocked && active === "HEARTBEAT.md";
   const memoryContent =
     params.agentFileDrafts[MEMORY_FILE_NAME] ?? params.agentFileContents[MEMORY_FILE_NAME] ?? "";
   const memoryFacts = parseMemoryFacts(memoryContent);
   const graphFacts = memoryFacts.slice(0, 12);
   const graphFiles = visibleFiles.slice(0, 10);
+  const graph = buildGraphLayout(
+    graphFiles.map((file) => ({
+      name: file.name,
+      size: file.size,
+      missing: file.missing,
+    })),
+    graphFacts,
+  );
+  const fileDialogOpen = graphDialogMode === "file" && Boolean(graphDialogFileName);
+  const selectedDialogFile = fileDialogOpen ? graphDialogFileName : null;
+  const dialogBase =
+    selectedDialogFile != null ? params.agentFileContents[selectedDialogFile] ?? "" : "";
+  const dialogDraft = fileDialogOpen ? graphDialogDraft : "";
 
   return html`
     <section class="ov-panel">
@@ -338,251 +517,213 @@ export function renderAgentFiles(params: {
                         future chats.
                       </p>
                     </div>
-                    <button type="button" class="btn btn--sm" @click=${() => params.onLoadFiles(params.agentId)}>
-                      ${icons.refreshCw} Refresh
+                    <button
+                      type="button"
+                      class="btn btn--sm"
+                      @click=${() => openGraphMemoryDialog(params.onRequestUpdate)}
+                    >
+                      ${icons.plus} Add node
                     </button>
                   </div>
                   <div class="agent-files-graph__canvas" role="img" aria-label="Assistant memory graph">
-                    <div class="agent-files-graph__field">
-                      ${graphFiles.map((file, index) => {
-                        const positions = [
-                          "14% 20%",
-                          "30% 12%",
-                          "68% 15%",
-                          "82% 29%",
-                          "77% 58%",
-                          "61% 74%",
-                          "31% 78%",
-                          "15% 62%",
-                          "24% 40%",
-                          "72% 41%",
-                        ];
-                        const [left, top] = positions[index % positions.length].split(" ");
-                        const sizeLabel = file.missing
-                          ? "missing"
-                          : file.size != null
-                            ? formatBytes(file.size)
-                            : describeWorkspaceFile(file.name).summary;
+                    <svg class="agent-files-graph__svg" viewBox={`0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}`}>
+                      ${graph.links.map((link) => {
+                        const source = link.source as GraphNode;
+                        const target = link.target as GraphNode;
+                        const a = getNodeCoords(source);
+                        const b = getNodeCoords(target);
                         return html`
-                          <button
-                            type="button"
-                            class="agent-files-graph__floating agent-files-graph__floating--file ${active === file.name ? "is-active" : ""}"
-                            style=${graphEdgeStyle(left, top)}
-                            @click=${() => params.onSelectFile(file.name)}
-                          >
-                            <span class="agent-files-graph__floating-title">${file.name}</span>
-                            <span class="agent-files-graph__floating-meta">${sizeLabel}</span>
-                          </button>
+                          <line
+                            class="agent-files-graph__edge agent-files-graph__edge--${target.kind}"
+                            x1=${a.x}
+                            y1=${a.y}
+                            x2=${b.x}
+                            y2=${b.y}
+                          ></line>
                         `;
                       })}
-                      ${graphFacts.map((fact, index) => {
-                        const factPositions = [
-                          ["50%", "10%", "0deg"],
-                          ["79%", "21%", "58deg"],
-                          ["86%", "52%", "92deg"],
-                          ["67%", "80%", "140deg"],
-                          ["35%", "85%", "200deg"],
-                          ["13%", "72%", "234deg"],
-                          ["9%", "41%", "272deg"],
-                          ["18%", "17%", "318deg"],
-                          ["62%", "28%", "34deg"],
-                          ["42%", "64%", "178deg"],
-                          ["57%", "90%", "164deg"],
-                          ["28%", "54%", "220deg"],
-                        ];
-                        const [left, top, angle] = factPositions[index % factPositions.length];
+                      ${graph.nodes.map((node) => {
+                        const coords = getNodeCoords(node);
+                        if (node.kind === "root") {
+                          return html`
+                            <g transform=${`translate(${coords.x}, ${coords.y})`}>
+                              <circle class="agent-files-graph__root-halo" r="74"></circle>
+                              <circle class="agent-files-graph__root-core" r="46"></circle>
+                              <foreignObject x="-18" y="-18" width="36" height="36">
+                                <div class="agent-files-graph__root-icon">${node.icon}</div>
+                              </foreignObject>
+                            </g>
+                          `;
+                        }
+                        if (node.kind === "fact") {
+                          return html`
+                            <g transform=${`translate(${coords.x}, ${coords.y})`}>
+                              <circle class="agent-files-graph__fact-dot" r="6"></circle>
+                              <foreignObject x="16" y="-22" width="190" height="44">
+                                <button
+                                  type="button"
+                                  class="agent-files-graph__fact-pill"
+                                  @click=${() =>
+                                    openGraphFileDialog(
+                                      MEMORY_FILE_NAME,
+                                      memoryContent,
+                                      params.onRequestUpdate,
+                                    )}
+                                >
+                                  ${node.label}
+                                </button>
+                              </foreignObject>
+                            </g>
+                          `;
+                        }
                         return html`
-                          <div
-                            class="agent-files-graph__floating agent-files-graph__floating--fact"
-                            style=${`${graphEdgeStyle(left, top)} --fact-angle:${angle};`}
-                          >
-                            <span class="agent-files-graph__floating-fact">${fact}</span>
-                          </div>
+                          <g transform=${`translate(${coords.x}, ${coords.y})`}>
+                            <foreignObject x="-64" y="-44" width="128" height="88">
+                              <button
+                                type="button"
+                                class="agent-files-graph__file-node ${active === node.fileName ? "is-active" : ""}"
+                                @click=${() => {
+                                  if (!node.fileName) {
+                                    return;
+                                  }
+                                  params.onSelectFile(node.fileName);
+                                  const nextContent =
+                                    params.agentFileDrafts[node.fileName] ??
+                                    params.agentFileContents[node.fileName] ??
+                                    "";
+                                  openGraphFileDialog(node.fileName, nextContent, params.onRequestUpdate);
+                                }}
+                              >
+                                <span class="agent-files-graph__file-node-icon">${node.icon}</span>
+                                <span class="agent-files-graph__file-node-label">${node.label}</span>
+                              </button>
+                            </foreignObject>
+                          </g>
                         `;
                       })}
-                      <div class="agent-files-graph__root-wrap">
-                        <div class="agent-files-graph__root-glow"></div>
-                        <button type="button" class="agent-files-graph__root">
-                          <img
-                            class="agent-files-graph__root-logo"
-                            src="${agentLogoUrl(params.basePath)}"
-                            alt="Lumeris"
-                          />
-                        </button>
-                      </div>
-                    </div>
-                    <div class="agent-files-graph__composer">
-                      <div class="agent-files-graph__composer-label">Remember that:</div>
-                      <textarea
-                        class="agent-files-graph__composer-input"
-                        placeholder="Опишите факт, который Lumeris должен помнить всегда."
-                      ></textarea>
-                      <button
-                        type="button"
-                        class="agent-files-graph__composer-submit"
-                        @click=${(event: Event) => {
-                          const root = (event.currentTarget as HTMLElement).closest(".agent-files-graph__composer");
-                          const textarea =
-                            root?.querySelector<HTMLTextAreaElement>(".agent-files-graph__composer-input") ?? null;
-                          const value = textarea?.value.trim() ?? "";
-                          if (!value) {
-                            textarea?.focus();
-                            return;
-                          }
-                          params.onMemoryFactAdd(value);
-                          if (textarea) {
-                            textarea.value = "";
-                          }
-                        }}
-                      >
-                        ${icons.arrowUp}
-                      </button>
-                    </div>
+                    </svg>
                   </div>
                 </section>
-                ${activeEntry
-                  ? html`<div class="agent-files-main">
-                        <div class="agent-files-main__head">
-                          <div class="agent-files-main__title-wrap">
-                            <div class="agent-files-main__title">${activeEntry.name}</div>
-                            <div class="agent-files-main__sub">
-                              ${describeWorkspaceFile(activeEntry.name).detail}
+                <dialog
+                  class="md-preview-dialog agent-files-graph-dialog"
+                  ?open=${graphDialogMode !== "closed"}
+                  @click=${(e: Event) => {
+                    const dialog = e.currentTarget as HTMLDialogElement;
+                    if (e.target === dialog) {
+                      closeGraphDialog(params.onRequestUpdate);
+                      dialog.close();
+                    }
+                  }}
+                >
+                  ${graphDialogMode === "memory"
+                    ? html`
+                        <div class="md-preview-dialog__panel agent-files-graph-dialog__panel">
+                          <div class="md-preview-dialog__header">
+                            <div>
+                              <div class="md-preview-dialog__title">Add memory node</div>
+                              <div class="agent-files-graph__dialog-sub">
+                                Save a fact into ${MEMORY_FILE_NAME} for every future chat.
+                              </div>
                             </div>
-                          </div>
-                          <div class="agent-files-main__actions">
                             <button
                               type="button"
                               class="btn btn--sm"
-                              ?disabled=${activeFileLocked}
-                              title="Preview rendered markdown"
                               @click=${(e: Event) => {
-                                if (activeFileLocked) {
-                                  return;
-                                }
-                                const btn = e.currentTarget as HTMLElement;
-                                const dialog = btn.closest(".ov-panel")?.querySelector("dialog");
-                                if (dialog) {
-                                  (dialog as HTMLDialogElement).showModal();
-                                }
+                                (e.currentTarget as HTMLElement).closest("dialog")?.close();
+                                closeGraphDialog(params.onRequestUpdate);
                               }}
                             >
-                              ${icons.eye ?? ""} Preview
+                              ${icons.x} Close
                             </button>
-                            <button
-                              type="button"
-                              class="btn btn--sm"
-                              ?disabled=${activeFileLocked || !isDirty}
-                              @click=${() => params.onFileReset(activeEntry.name)}
-                            >
-                              Reset
-                            </button>
+                          </div>
+                          <div class="md-preview-dialog__body agent-files-graph-dialog__body">
+                            <textarea
+                              class="agent-files-textarea agent-files-graph-dialog__textarea"
+                              .value=${graphDialogDraft}
+                              @input=${(e: Event) => {
+                                graphDialogDraft = (e.target as HTMLTextAreaElement).value;
+                                params.onRequestUpdate();
+                              }}
+                              placeholder="Опишите факт, который Lumeris должен помнить всегда."
+                            ></textarea>
                             <button
                               type="button"
                               class="btn btn--sm primary"
-                              ?disabled=${activeFileLocked || params.agentFileSaving || !isDirty}
-                              @click=${() => params.onFileSave(activeEntry.name)}
+                              @click=${(e: Event) => {
+                                const value = graphDialogDraft.trim();
+                                if (!value) {
+                                  return;
+                                }
+                                params.onMemoryFactAdd(value);
+                                (e.currentTarget as HTMLElement).closest("dialog")?.close();
+                                closeGraphDialog(params.onRequestUpdate);
+                              }}
                             >
-                              ${params.agentFileSaving ? "Saving…" : "Save"}
+                              Save node
                             </button>
                           </div>
                         </div>
-                        ${activeFileLocked
-                          ? html`
-                              <div class="callout warn" style="margin: 0;">
-                                Automation files are locked until this account has credits again.
-                              </div>
-                            `
-                          : nothing}
-                        ${activeEntry.missing
-                          ? html`
-                              <div class="callout info" style="margin: 0;">
-                                This file is missing. Saving will create it in the agent
-                                workspace.
-                              </div>
-                            `
-                          : nothing}
-                        <textarea
-                          class="agent-files-textarea agent-file-textarea"
-                          .value=${draft}
-                          ?disabled=${activeFileLocked}
-                          @input=${(e: Event) =>
-                            params.onFileDraftChange(
-                              activeEntry.name,
-                              (e.target as HTMLTextAreaElement).value,
-                            )}
-                        ></textarea>
-                        <dialog
-                          class="md-preview-dialog"
-                          @click=${(e: Event) => {
-                            const dialog = e.currentTarget as HTMLDialogElement;
-                            if (e.target === dialog) {
-                              dialog.close();
-                            }
-                          }}
-                          @close=${(e: Event) => {
-                            const dialog = e.currentTarget as HTMLElement;
-                            dialog
-                              .querySelector(".md-preview-dialog__panel")
-                              ?.classList.remove("fullscreen");
-                          }}
-                        >
-                          <div class="md-preview-dialog__panel">
+                      `
+                    : fileDialogOpen && selectedDialogFile
+                      ? html`
+                          <div class="md-preview-dialog__panel agent-files-graph-dialog__panel">
                             <div class="md-preview-dialog__header">
-                              <div class="md-preview-dialog__title mono">${activeEntry.name}</div>
+                              <div>
+                                <div class="md-preview-dialog__title mono">${selectedDialogFile}</div>
+                                <div class="agent-files-graph__dialog-sub">
+                                  ${describeWorkspaceFile(selectedDialogFile).detail}
+                                </div>
+                              </div>
                               <div class="md-preview-dialog__actions">
                                 <button
                                   type="button"
-                                  class="btn btn--sm md-preview-expand-btn"
-                                  title="Toggle fullscreen"
+                                  class="btn btn--sm"
                                   @click=${(e: Event) => {
-                                    const btn = e.currentTarget as HTMLElement;
-                                    const panel = btn.closest(".md-preview-dialog__panel");
-                                    if (!panel) {
-                                      return;
-                                    }
-                                    const isFullscreen = panel.classList.toggle("fullscreen");
-                                    btn.classList.toggle("is-fullscreen", isFullscreen);
+                                    graphDialogDraft = dialogBase;
+                                    params.onRequestUpdate();
                                   }}
                                 >
-                                  <span class="when-normal">${icons.maximize} Expand</span
-                                  ><span class="when-fullscreen">${icons.minimize} Collapse</span>
+                                  Reset
                                 </button>
                                 <button
-                                  class="btn btn--sm"
-                                  title="Edit file"
+                                  type="button"
+                                  class="btn btn--sm primary"
                                   @click=${(e: Event) => {
+                                    params.onFileDraftChange(selectedDialogFile, graphDialogDraft);
+                                    params.onFileSave(selectedDialogFile);
                                     (e.currentTarget as HTMLElement).closest("dialog")?.close();
-                                    const textarea = document.querySelector<HTMLElement>(
-                                      ".agent-file-textarea",
-                                    );
-                                    textarea?.focus();
+                                    closeGraphDialog(params.onRequestUpdate);
                                   }}
                                 >
-                                  ${icons.edit} Editor
+                                  Save
                                 </button>
                                 <button
                                   type="button"
                                   class="btn btn--sm"
                                   @click=${(e: Event) => {
                                     (e.currentTarget as HTMLElement).closest("dialog")?.close();
+                                    closeGraphDialog(params.onRequestUpdate);
                                   }}
                                 >
                                   ${icons.x} Close
                                 </button>
                               </div>
                             </div>
-                            <div class="md-preview-dialog__body">
-                              ${unsafeHTML(
-                                applyPreviewTheme(
-                                  marked.parse(draft, { gfm: true, breaks: true }) as string,
-                                  { sanitize: (h: string) => DOMPurify.sanitize(h) },
-                                ),
-                              )}
+                            <div class="md-preview-dialog__body agent-files-graph-dialog__body">
+                              <textarea
+                                class="agent-files-textarea agent-files-graph-dialog__textarea"
+                                .value=${dialogDraft}
+                                ?disabled=${params.automationLocked && selectedDialogFile === "HEARTBEAT.md"}
+                                @input=${(e: Event) => {
+                                  graphDialogDraft = (e.target as HTMLTextAreaElement).value;
+                                  params.onRequestUpdate();
+                                }}
+                              ></textarea>
                             </div>
                           </div>
-                        </dialog>
-                </div>`
-                  : nothing}
+                        `
+                      : nothing}
+                </dialog>
               </div>
             `}
     </section>

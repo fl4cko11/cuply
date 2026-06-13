@@ -41,12 +41,8 @@
   }
 }
 
-.shell--nav-collapsed {
-  --shell-nav-width: var(--shell-nav-rail-width);
-}
-
 .shell--chat-focus {
-  --shell-content-offset-left: 24px;
+  --shell-content-offset-left: 352px;
 }
 
 .shell--onboarding {
@@ -74,9 +70,9 @@
   position: fixed;
   inset: var(--shell-islands-top) 24px auto 24px;
   z-index: 55;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px) minmax(0, 1fr);
+  align-items: start;
   gap: 16px;
   pointer-events: none;
 }
@@ -102,19 +98,22 @@
 }
 
 .shell-island--left {
+  justify-self: start;
   margin-left: var(--shell-content-offset-left);
-  max-width: calc(50vw - 120px);
+  max-width: min(500px, calc(100vw - 860px));
+  min-width: 0;
 }
 
 .shell-island--center {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(420px, max(260px, calc(100vw - 920px)));
+  justify-self: center;
+  width: min(420px, calc(100vw - 920px));
+  min-width: 280px;
 }
 
 .shell-island--right {
-  margin-left: auto;
+  justify-self: end;
+  margin-left: 0;
+  max-width: min(340px, 100%);
 }
 
 .shell-island--session {
@@ -148,43 +147,6 @@
   color: var(--text);
 }
 
-.topbar-nav-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--border) 84%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-elevated) 80%, transparent);
-  color: var(--muted);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
-}
-
-/* In chat focus mode the sidebar is hidden and there is no other way back to
-   it, so surface this toggle on desktop as an exit affordance. */
-.topbar-nav-toggle--focus-exit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-right: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  transition:
-    background var(--duration-fast) ease,
-    border-color var(--duration-fast) ease;
-}
-
-.topbar-nav-toggle--focus-exit:hover {
-  background: color-mix(in srgb, var(--card) 70%, transparent);
-  border-color: var(--border-strong);
-}
 .shell-island--session .chat-controls__session-row {
   display: flex;
   align-items: center;
@@ -415,7 +377,8 @@
   cursor: pointer;
   box-shadow:
     inset 0 1px 0 rgba(246, 238, 220, 0.08),
-    0 10px 24px color-mix(in srgb, black 16%, transparent);
+    0 12px 30px color-mix(in srgb, black 18%, transparent),
+    0 0 0 1px rgba(120, 191, 234, 0.08);
   transition:
     border-color var(--duration-fast) ease,
     background var(--duration-fast) ease,
@@ -430,6 +393,10 @@
     linear-gradient(180deg, rgba(255, 248, 238, 0.1), rgba(18, 12, 8, 0.28)),
     color-mix(in srgb, var(--glass-card) 94%, transparent);
   color: var(--text);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.1),
+    0 14px 30px rgba(0, 0, 0, 0.22),
+    0 0 0 1px rgba(120, 191, 234, 0.12);
 }
 
 .topbar-search:focus-visible {
@@ -480,6 +447,14 @@
   stroke-linejoin: round;
 }
 
+.topbar-search__icon svg [stroke]:not([stroke="none"]) {
+  stroke: currentColor;
+}
+
+.topbar-search__icon svg [fill]:not([fill="none"]) {
+  fill: currentColor;
+}
+
 .topbar-search:disabled {
   opacity: 0.42;
   cursor: default;
@@ -487,6 +462,12 @@
 
 .topbar-profile-trigger {
   overflow: hidden;
+  color: color-mix(in srgb, var(--text-strong) 94%, white 6%);
+  border-color: color-mix(in srgb, rgba(120, 191, 234, 0.42) 42%, var(--border));
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.12),
+    0 12px 28px rgba(0, 0, 0, 0.18),
+    0 0 0 1px rgba(120, 191, 234, 0.1);
 }
 
 .topbar-profile-trigger__avatar {
@@ -507,6 +488,14 @@
 .topbar-profile-trigger__icon svg {
   width: 18px;
   height: 18px;
+}
+
+.topbar-profile-trigger__icon svg [stroke]:not([stroke="none"]) {
+  stroke: currentColor;
+}
+
+.topbar-profile-trigger__icon svg [fill]:not([fill="none"]) {
+  fill: currentColor;
 }
 
 .profile-menu__backdrop {
@@ -608,7 +597,10 @@
   padding: 14px 16px;
   border-radius: 20px;
   border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
-  background: color-mix(in srgb, var(--glass-soft) 90%, transparent);
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.06), rgba(18, 12, 8, 0.18)),
+    color-mix(in srgb, var(--glass-soft) 92%, transparent);
+  box-shadow: inset 0 1px 0 rgba(246, 238, 220, 0.05);
 }
 
 .profile-menu__metric-icon,
@@ -625,6 +617,16 @@
 .profile-menu__link-icon svg {
   width: 18px;
   height: 18px;
+}
+
+.profile-menu__metric-icon svg [stroke]:not([stroke="none"]),
+.profile-menu__link-icon svg [stroke]:not([stroke="none"]) {
+  stroke: currentColor;
+}
+
+.profile-menu__metric-icon svg [fill]:not([fill="none"]),
+.profile-menu__link-icon svg [fill]:not([fill="none"]) {
+  fill: currentColor;
 }
 
 .profile-menu__metric-value {
@@ -652,12 +654,14 @@
   transition:
     border-color var(--duration-fast) ease,
     background var(--duration-fast) ease,
-    transform var(--duration-fast) ease;
+    transform var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 }
 
 .profile-menu__link:hover {
   border-color: color-mix(in srgb, var(--accent) 26%, transparent);
   background: color-mix(in srgb, var(--glass-card) 90%, transparent);
+  color: var(--text-strong);
   transform: translateY(-1px);
 }
 
@@ -1293,20 +1297,6 @@
   display: none;
 }
 
-.shell--nav-collapsed .shell-nav {
-  width: var(--shell-nav-rail-width);
-  min-width: var(--shell-nav-rail-width);
-}
-
-.shell--chat-focus .shell-nav {
-  width: 0;
-  min-width: 0;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  border-right-width: 0;
-}
-
 .nav-item__external-icon {
   width: 12px;
   height: 12px;
@@ -1440,22 +1430,17 @@
 .agent-files-graph__canvas {
   position: relative;
   min-height: 700px;
-  padding-bottom: 180px;
   overflow: hidden;
-}
-
-.agent-files-graph__field {
-  position: relative;
-  min-height: 700px;
   border-radius: 28px;
   background-image:
     radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-    radial-gradient(circle at 50% 18%, rgba(120, 191, 234, 0.12), transparent 24%);
+    radial-gradient(circle at 50% 18%, rgba(120, 191, 234, 0.12), transparent 24%),
+    radial-gradient(circle at 50% 50%, rgba(255, 247, 232, 0.035), transparent 58%);
   background-size: 18px 18px, 100% 100%;
-  background-position: 0 0, center;
+  background-position: 0 0, center, center;
 }
 
-.agent-files-graph__field::before {
+.agent-files-graph__canvas::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -1467,176 +1452,163 @@
   pointer-events: none;
 }
 
-.agent-files-graph__floating {
-  position: absolute;
-  transform: translate(-50%, -50%);
+.agent-files-graph__svg {
+  width: 100%;
+  min-height: 700px;
+  display: block;
 }
 
-.agent-files-graph__floating::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: var(--edge-length, 20%);
-  height: 1px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent 94%);
-  transform: translateY(-50%) rotate(var(--edge-angle, 0deg));
-  transform-origin: left center;
-  pointer-events: none;
+.agent-files-graph__edge {
+  stroke-linecap: round;
+  stroke: rgba(186, 202, 221, 0.14);
+  stroke-width: 1.4;
 }
 
-.agent-files-graph__floating--file {
-  min-width: 132px;
-  max-width: 180px;
+.agent-files-graph__edge--file {
+  stroke: rgba(126, 177, 219, 0.18);
+}
+
+.agent-files-graph__edge--fact {
+  stroke: rgba(244, 232, 214, 0.11);
+  stroke-dasharray: 6 10;
+}
+
+.agent-files-graph__root-halo {
+  fill: rgba(248, 241, 228, 0.14);
+  stroke: rgba(143, 184, 223, 0.2);
+  stroke-width: 1;
+  filter: drop-shadow(0 0 40px rgba(120, 191, 234, 0.2));
+}
+
+.agent-files-graph__root-core {
+  fill: rgba(245, 238, 226, 0.92);
+  stroke: rgba(247, 240, 229, 0.38);
+  stroke-width: 1;
+}
+
+.agent-files-graph__root-icon,
+.agent-files-graph__file-node-icon {
+  width: 100%;
+  height: 100%;
   display: grid;
-  gap: 4px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--border) 56%, transparent);
-  border-radius: 999px;
-  background: rgba(24, 20, 18, 0.36);
-  color: color-mix(in srgb, var(--text) 54%, transparent);
-  opacity: 0.48;
+  place-items: center;
+  color: var(--text-strong);
+}
+
+.agent-files-graph__root-icon svg,
+.agent-files-graph__file-node-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.agent-files-graph__file-node {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.08), rgba(16, 10, 7, 0.3)),
+    rgba(17, 12, 9, 0.62);
+  color: color-mix(in srgb, var(--text) 92%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.06),
+    0 14px 32px rgba(0, 0, 0, 0.16);
   transition:
-    opacity var(--duration-fast) ease,
+    transform var(--duration-fast) ease,
     border-color var(--duration-fast) ease,
-    transform var(--duration-fast) ease;
+    box-shadow var(--duration-fast) ease,
+    background var(--duration-fast) ease;
 }
 
-.agent-files-graph__floating--file:hover,
-.agent-files-graph__floating--file.is-active {
-  opacity: 0.92;
-  border-color: color-mix(in srgb, var(--accent) 26%, transparent);
-  transform: translate(-50%, -50%) scale(1.02);
+.agent-files-graph__file-node:hover,
+.agent-files-graph__file-node.is-active {
+  border-color: rgba(120, 191, 234, 0.4);
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.12), rgba(19, 13, 10, 0.38)),
+    rgba(20, 15, 11, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.08),
+    0 18px 36px rgba(0, 0, 0, 0.22),
+    0 0 0 1px rgba(120, 191, 234, 0.14);
+  transform: translateY(-2px);
 }
 
-.agent-files-graph__floating--fact {
-  width: 14px;
-  height: 14px;
+.agent-files-graph__file-node-label {
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.agent-files-graph__fact-dot {
+  fill: rgba(244, 232, 214, 0.6);
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 1;
+}
+
+.agent-files-graph__fact-pill {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.02);
-}
-
-.agent-files-graph__floating-fact {
-  position: absolute;
-  left: 22px;
-  top: 50%;
-  transform: translateY(-50%);
-  max-width: 190px;
-  padding: 9px 12px;
-  border-radius: 999px;
-  background: rgba(24, 20, 18, 0.46);
-  color: rgba(255, 255, 255, 0.26);
+  background: rgba(20, 16, 12, 0.56);
+  color: rgba(244, 232, 214, 0.58);
   font-size: 12px;
   line-height: 1.35;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition:
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    background var(--duration-fast) ease;
 }
 
-.agent-files-graph__root {
-  width: 122px;
-  height: 122px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background:
-    radial-gradient(circle, rgba(217, 255, 76, 0.86), rgba(250, 247, 235, 0.92) 54%, rgba(248, 247, 242, 0.64) 72%, rgba(255, 255, 255, 0.12) 100%);
-  box-shadow:
-    0 0 0 18px rgba(255, 255, 255, 0.015),
-    0 0 120px rgba(201, 255, 71, 0.18);
+.agent-files-graph__fact-pill:hover {
+  border-color: rgba(120, 191, 234, 0.2);
+  color: rgba(244, 232, 214, 0.82);
+  background: rgba(23, 18, 14, 0.76);
 }
 
-.agent-files-graph__root-wrap {
-  position: absolute;
-  left: 50%;
-  top: 42%;
-  transform: translate(-50%, -50%);
-}
-
-.agent-files-graph__root-glow {
-  position: absolute;
-  inset: -54px;
-  border-radius: 999px;
-  background: radial-gradient(circle, rgba(194, 255, 59, 0.18), transparent 62%);
-  filter: blur(8px);
-}
-
-.agent-files-graph__root-logo {
-  width: 32px;
-  height: 32px;
-  border-radius: 14px;
-}
-
-.agent-files-graph__floating-title {
-  font-size: 12px;
-  font-weight: 650;
-  color: rgba(255, 255, 255, 0.42);
-}
-
-.agent-files-graph__floating-meta {
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.22);
-}
-
-.agent-files-graph__composer {
-  position: absolute;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  width: min(940px, calc(100% - 72px));
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 20px;
-  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
-  border-radius: 28px;
-  background: rgba(20, 17, 16, 0.9);
-  box-shadow:
-    inset 0 1px 0 rgba(246, 238, 220, 0.05),
-    0 26px 48px rgba(0, 0, 0, 0.24);
-  backdrop-filter: blur(20px) saturate(140%);
-}
-
-.agent-files-graph__composer-label {
-  align-self: start;
-  padding-top: 2px;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.agent-files-graph__composer-input {
-  min-height: 66px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  resize: none;
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-.agent-files-graph__composer-submit {
-  width: 42px;
-  height: 42px;
-  display: inline-flex;
+.agent-files-graph-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  display: none;
   align-items: center;
   justify-content: center;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: #d7ff24;
-  color: #111;
+  background: rgba(5, 4, 3, 0.74);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 120;
 }
 
-.agent-files-graph__composer-submit svg {
-  width: 18px;
-  height: 18px;
+.agent-files-graph-dialog[open] {
+  display: flex;
 }
 
-.agent-files-main {
+.agent-files-graph-dialog__panel {
+  width: min(920px, calc(100vw - 48px));
+  border-radius: 30px;
+}
+
+.agent-files-graph-dialog__body {
   display: grid;
   gap: 16px;
+}
+
+.agent-files-graph-dialog__textarea {
+  min-height: min(58vh, 520px);
 }
 
 /* Content header */
