@@ -47,6 +47,7 @@ export type CronProps = {
   basePath: string;
   forcedAgentId?: string | null;
   embeddedMode?: boolean;
+  chatSetupMode?: boolean;
   loading: boolean;
   jobsLoadingMore: boolean;
   status: CronStatus | null;
@@ -110,6 +111,9 @@ export type CronProps = {
   /** Open the simplified creation wizard. */
   onQuickCreate?: () => void;
   onOpenPresets?: () => void;
+  onStartCustomInChat?: () => void;
+  onStartEditInChat?: (job: CronJob) => void;
+  onStartCloneInChat?: (job: CronJob) => void;
   onLoadRuns: (jobId: string) => void;
   onLoadMoreJobs: () => void;
   onJobsFiltersChange: (patch: {
@@ -1037,6 +1041,7 @@ function buildFriendlyCronExpr(preset: FriendlyCronPreset, time: string, weekday
 export function renderCron(props: CronProps) {
   const isEditing = Boolean(props.editingJobId);
   const embeddedMode = props.embeddedMode === true || Boolean(props.forcedAgentId);
+  const chatSetupMode = props.chatSetupMode === true;
   const isAgentTurn = props.form.payloadKind === "agentTurn";
   const isDailyNewsPreset = props.automationPresetKey === "daily-news-summary";
   const isCronSchedule = props.form.scheduleKind === "cron";
@@ -1082,8 +1087,12 @@ export function renderCron(props: CronProps) {
         : t("cron.form.fixFieldsPlural", { count: String(blockingFields.length) })
       : "";
   return html`
-    <div class=${`cron-shell ${embeddedMode ? "cron-shell--embedded" : ""}`}>
-    ${embeddedMode
+    <div
+      class=${`cron-shell ${embeddedMode ? "cron-shell--embedded" : ""} ${embeddedMode && chatSetupMode
+        ? "cron-shell--embedded-inline"
+        : ""}`}
+    >
+    ${embeddedMode && !chatSetupMode
       ? html`
           <input id=${jobsOverlayToggleId} class="cron-overlay-toggle" type="checkbox" hidden />
           <input id=${formOverlayToggleId} class="cron-overlay-toggle" type="checkbox" hidden />
@@ -1091,44 +1100,6 @@ export function renderCron(props: CronProps) {
           <label for=${formOverlayToggleId} class="cron-overlay-backdrop cron-overlay-backdrop--form"></label>
         `
       : nothing}
-    <section class="card cron-summary-strip">
-      <div class="cron-summary-strip__left">
-        <div class="cron-summary-item">
-          <div class="cron-summary-label">${t("cron.summary.enabled")}</div>
-          <div class="cron-summary-value">
-            <span class=${`chip ${props.status?.enabled ? "chip-ok" : "chip-danger"}`}>
-              ${props.status
-                ? props.status.enabled
-                  ? t("cron.summary.yes")
-                  : t("cron.summary.no")
-                : t("common.na")}
-            </span>
-          </div>
-        </div>
-        <div class="cron-summary-item">
-          <div class="cron-summary-label">${t("cron.summary.jobs")}</div>
-          <div class="cron-summary-value">${props.status?.jobs ?? t("common.na")}</div>
-        </div>
-        <div class="cron-summary-item cron-summary-item--wide">
-          <div class="cron-summary-label">${t("cron.summary.nextWake")}</div>
-          <div class="cron-summary-value">${formatNextRun(props.status?.nextWakeAtMs ?? null)}</div>
-        </div>
-      </div>
-      <div class="cron-summary-strip__actions">
-        ${!embeddedMode && props.onQuickCreate
-            ? html` <button class="btn btn--primary" @click=${props.onQuickCreate}>+ New</button> `
-            : nothing}
-        <button
-          class=${props.loading ? "btn cron-refresh-btn--loading" : "btn"}
-          ?disabled=${props.loading}
-          @click=${props.onRefresh}
-        >
-          ${props.loading ? t("cron.summary.refreshing") : t("cron.summary.refresh")}
-        </button>
-        ${props.error ? html`<span class="muted">${props.error}</span>` : nothing}
-      </div>
-    </section>
-
     <section class="cron-workspace">
       <div class="cron-workspace-main">
         <section class="card cron-jobs-panel">
@@ -1138,16 +1109,39 @@ export function renderCron(props: CronProps) {
           >
             <div>
               <div class="card-title">${t("cron.jobs.title")}</div>
-              <div class="card-sub">${t("cron.jobs.subtitle")}</div>
+              <div class="card-sub">
+                ${chatSetupMode
+                  ? "Your scheduled cron jobs. Edit or clone them through chat, and use history to inspect every run."
+                  : t("cron.jobs.subtitle")}
+              </div>
             </div>
             <div class="row" style="gap: 12px; align-items: center;">
+              ${chatSetupMode && props.onStartCustomInChat
+                ? html`
+                    <button class="btn primary" @click=${props.onStartCustomInChat}>
+                      New in chat
+                    </button>
+                  `
+                : nothing}
+              ${!chatSetupMode && !embeddedMode && props.onQuickCreate
+                ? html`
+                    <button class="btn primary" @click=${props.onQuickCreate}>+ New</button>
+                  `
+                : nothing}
+              <button
+                class=${props.loading ? "btn cron-refresh-btn--loading" : "btn"}
+                ?disabled=${props.loading}
+                @click=${props.onRefresh}
+              >
+                ${props.loading ? t("cron.summary.refreshing") : t("cron.summary.refresh")}
+              </button>
               <div class="muted">
                 ${t("cron.jobs.shownOf", {
                   shown: String(props.jobs.length),
                   total: String(props.jobsTotal),
                 })}
               </div>
-              ${embeddedMode
+              ${embeddedMode && !chatSetupMode
                 ? html`
                     <button
                       class="btn btn--sm"
@@ -1498,7 +1492,9 @@ export function renderCron(props: CronProps) {
         </section>
       </div>
 
-      <section class="card cron-workspace-form">
+      ${chatSetupMode
+        ? nothing
+        : html`<section class="card cron-workspace-form">
         <div class="row" style="justify-content: space-between; align-items: flex-start; gap: 12px;">
           <div>
             <div class="card-title">${isEditing ? t("cron.form.editJob") : t("cron.form.newJob")}</div>
@@ -1687,11 +1683,11 @@ export function renderCron(props: CronProps) {
                             siteUrlsText: (event.target as HTMLTextAreaElement).value,
                           })}
                         rows="4"
-                        placeholder="https://www.nytimes.com&#10;https://techcrunch.com&#10;https://www.ft.com"
+                        placeholder="Financial Times&#10;https://techcrunch.com&#10;The New York Times"
                       ></textarea>
                       <div class="cron-help">
-                        Add one website per line if you want the briefing to prioritize specific
-                        publications.
+                        Add one source per line. You can paste either a direct URL or just a
+                        publication name, and Lumeris will resolve the official site when it runs.
                       </div>
                     </label>
                   </div>
@@ -2279,6 +2275,7 @@ export function renderCron(props: CronProps) {
             : nothing}
         </div>
       </section>
+      `}
     </section>
 
     ${renderSuggestionList("cron-agent-suggestions", props.agentSuggestions)}
@@ -2493,7 +2490,7 @@ function renderJob(job: CronJob, props: CronProps) {
       class=${itemClass}
       @click=${(event: Event) => {
         props.onLoadRuns(job.id);
-        if (embeddedMode) {
+        if (embeddedMode && !props.chatSetupMode) {
           const root = (event.currentTarget as HTMLElement).closest(".cron-shell");
           const input = root?.querySelector<HTMLInputElement>("#cron-jobs-overlay-toggle");
           if (input) {
@@ -2527,38 +2524,46 @@ function renderJob(job: CronJob, props: CronProps) {
             ?disabled=${props.busy}
             @click=${(event: Event) => {
               event.stopPropagation();
-              selectAnd(() => props.onEdit(job));
-              const root = (event.currentTarget as HTMLElement).closest(".cron-shell");
-              const jobsInput = root?.querySelector<HTMLInputElement>("#cron-jobs-overlay-toggle");
-              if (jobsInput) {
-                jobsInput.checked = false;
-              }
-              const input = root?.querySelector<HTMLInputElement>("#cron-form-overlay-toggle");
-              if (input) {
-                input.checked = true;
+              if (props.chatSetupMode && props.onStartEditInChat) {
+                selectAnd(() => props.onStartEditInChat?.(job));
+              } else {
+                selectAnd(() => props.onEdit(job));
+                const root = (event.currentTarget as HTMLElement).closest(".cron-shell");
+                const jobsInput = root?.querySelector<HTMLInputElement>("#cron-jobs-overlay-toggle");
+                if (jobsInput) {
+                  jobsInput.checked = false;
+                }
+                const input = root?.querySelector<HTMLInputElement>("#cron-form-overlay-toggle");
+                if (input) {
+                  input.checked = true;
+                }
               }
             }}
           >
-            ${t("cron.jobList.edit")}
+            ${props.chatSetupMode ? "Edit in chat" : t("cron.jobList.edit")}
           </button>
           <button
             class="btn"
             ?disabled=${props.busy}
             @click=${(event: Event) => {
               event.stopPropagation();
-              selectAnd(() => props.onClone(job));
-              const root = (event.currentTarget as HTMLElement).closest(".cron-shell");
-              const jobsInput = root?.querySelector<HTMLInputElement>("#cron-jobs-overlay-toggle");
-              if (jobsInput) {
-                jobsInput.checked = false;
-              }
-              const input = root?.querySelector<HTMLInputElement>("#cron-form-overlay-toggle");
-              if (input) {
-                input.checked = true;
+              if (props.chatSetupMode && props.onStartCloneInChat) {
+                selectAnd(() => props.onStartCloneInChat?.(job));
+              } else {
+                selectAnd(() => props.onClone(job));
+                const root = (event.currentTarget as HTMLElement).closest(".cron-shell");
+                const jobsInput = root?.querySelector<HTMLInputElement>("#cron-jobs-overlay-toggle");
+                if (jobsInput) {
+                  jobsInput.checked = false;
+                }
+                const input = root?.querySelector<HTMLInputElement>("#cron-form-overlay-toggle");
+                if (input) {
+                  input.checked = true;
+                }
               }
             }}
           >
-            ${t("cron.jobList.clone")}
+            ${props.chatSetupMode ? "Clone in chat" : t("cron.jobList.clone")}
           </button>
           <button
             class="btn"

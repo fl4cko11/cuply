@@ -49,6 +49,7 @@ import type {
   AutomationDailyNewsSourcesFormState,
   AutomationMessageSummaryFormState,
   ChatAttachment,
+  CronChatWizardState,
   ChatQueueItem,
 } from "./ui-types.ts";
 import type { NostrProfileFormState } from "./views/channels.nostr-profile-form.ts";
@@ -111,6 +112,7 @@ export type AppViewState = {
   automationDailyNewsSources: AutomationDailyNewsSourcesFormState;
   automationMessageSummary: AutomationMessageSummaryFormState;
   automationCalendarAssistant: AutomationCalendarAssistantFormState;
+  cronChatWizard: CronChatWizardState | null;
   automationSetupBusyKey: string | null;
   automationSetupMessage: { kind: "success" | "error"; text: string } | null;
   nodesLoading: boolean;

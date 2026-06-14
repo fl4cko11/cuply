@@ -4,8 +4,6 @@ import {
   buildDailyNewsSummaryPrompt,
   buildAutomationCronJobCreate,
   maybeGetAutomationPreset,
-  parseCalendarAssistantSourcesFromPrompt,
-  parseMessageSummarySourcesFromPrompt,
   resolveAutomationPresetKeyFromCronJob,
   stripDailyNewsSourcesFromPrompt,
   type AutomationPresetKey,
@@ -83,9 +81,11 @@ import {
   updateCronRunsFilter,
 } from "./controllers/cron.ts";
 import {
+  startCronChatWizard,
+  submitCronJobWithAutomationSetup,
+} from "./controllers/cron-chat-wizard.ts";
+import {
   ensureAutomationSetupNodes,
-  prepareMessageSummaryDependencies,
-  prepareCalendarAssistantDependencies,
 } from "./controllers/automation-setup.ts";
 import { loadDebug, callDebugMethod } from "./controllers/debug.ts";
 import {
@@ -1239,39 +1239,52 @@ export function renderApp(state: AppViewState) {
   };
 
   const createCronJobWithAutomationSetup = async () => {
-    const presetKey = resolveAutomationPresetKeyFromCronJob({
-      name: state.cronForm.name,
-      description: state.cronForm.description,
-    });
-    if (presetKey === "message-summary") {
-      const messageSummarySources = parseMessageSummarySourcesFromPrompt(state.cronForm.payloadText);
-      const ready = await prepareMessageSummaryDependencies(state, {
-        includeGmail: messageSummarySources?.includeGmail ?? false,
-        gmailAccount: state.automationMessageSummary.gmailAccount,
-        gmailNodeId: state.automationMessageSummary.gmailNodeId,
-      });
-      requestHostUpdate?.();
-      if (!ready) {
+    await submitCronJobWithAutomationSetup(state);
+    requestHostUpdate?.();
+  };
+  const beginCronChatWizardForCurrentForm = (presetKey?: AutomationPresetKey | null) => {
+    const resolvedAgentId = (
+      state.cronForm.agentId.trim() || resolveAgentIdFromSessionKey(state.sessionKey)
+    ).trim();
+    state.cronChatWizard = {
+      active: true,
+      step: "name",
+      presetKey: presetKey ?? "custom",
+      agentId: resolvedAgentId,
+    };
+    switchChatSession(
+      state,
+      buildAgentMainSessionKey({
+        agentId: resolvedAgentId,
+      }),
+    );
+    state.setTab("chat" as import("./navigation.ts").Tab);
+    const injectWizardPrompt = () => {
+      if (!state.cronChatWizard?.active) {
         return;
       }
-    }
-    if (presetKey === "calendar-assistant") {
-      const includeGoogleCalendar =
-        parseCalendarAssistantSourcesFromPrompt(state.cronForm.payloadText)
-          ?.includeGoogleCalendar ?? false;
-      const ready = await prepareCalendarAssistantDependencies(state, {
-        includeGoogleCalendar,
-        googleClientId: state.automationCalendarAssistant.googleClientId,
-        googleClientSecret: state.automationCalendarAssistant.googleClientSecret,
-        googleRefreshToken: state.automationCalendarAssistant.googleRefreshToken,
-        googleCalendarId: state.automationCalendarAssistant.googleCalendarId,
-      });
-      requestHostUpdate?.();
-      if (!ready) {
+      if (state.chatLoading) {
+        window.setTimeout(injectWizardPrompt, 60);
         return;
       }
+      startCronChatWizard(state);
+      requestHostUpdate?.();
+    };
+    window.setTimeout(injectWizardPrompt, 0);
+  };
+  const openCronChatWizardForAgent = (
+    agentId: string | null | undefined,
+    presetKey?: AutomationPresetKey | null,
+  ) => {
+    const resolvedAgentId = (
+      agentId?.trim() || resolveAgentIdFromSessionKey(state.sessionKey)
+    ).trim();
+    if (presetKey) {
+      primeAutomationPresetCronForm(presetKey, resolvedAgentId);
+    } else {
+      primeCronFormForAgent(resolvedAgentId);
     }
-    await addCronJob(state);
+    beginCronChatWizardForCurrentForm(presetKey);
   };
   return html`
     ${renderCommandPalette({
@@ -1427,10 +1440,7 @@ export function renderApp(state: AppViewState) {
                     switchChatSession(state, sessionKey);
                   },
                   onNavigateToAgent: () => {
-                    state.agentsSelectedId =
-                      parseAgentSessionKey(state.sessionKey)?.agentId ??
-                      state.agentsList?.defaultId ??
-                      null;
+                    state.agentsSelectedId = null;
                     state.setTab("agents");
                   },
                   onSessionSelect: (sessionKey) => {
@@ -2038,6 +2048,19 @@ export function renderApp(state: AppViewState) {
                     switchChatSession(state, sessionKey);
                     state.setTab("chat" as import("./navigation.ts").Tab);
                   },
+                  onStartCustomInChat: () => openCronChatWizardForAgent(null, null),
+                  onStartEditInChat: (job) => {
+                    startCronEdit(state, job);
+                    beginCronChatWizardForCurrentForm(
+                      resolveAutomationPresetKeyFromCronJob(job) ?? null,
+                    );
+                  },
+                  onStartCloneInChat: (job) => {
+                    startCronClone(state, job);
+                    beginCronChatWizardForCurrentForm(
+                      resolveAutomationPresetKeyFromCronJob(job) ?? null,
+                    );
+                  },
                 },
                 onOpenCronWorkspace: () => {
                   state.automationView = "cron-jobs";
@@ -2052,6 +2075,20 @@ export function renderApp(state: AppViewState) {
                   requestHostUpdate?.();
                 },
                 onEditPreset: (job) => startCronEdit(state, job),
+                onStartPresetInChat: (presetKey) => openCronChatWizardForAgent(null, presetKey),
+                onStartCustomInChat: () => openCronChatWizardForAgent(null, null),
+                onStartEditInChat: (job) => {
+                  startCronEdit(state, job);
+                  beginCronChatWizardForCurrentForm(
+                    resolveAutomationPresetKeyFromCronJob(job) ?? null,
+                  );
+                },
+                onStartCloneInChat: (job) => {
+                  startCronClone(state, job);
+                  beginCronChatWizardForCurrentForm(
+                    resolveAutomationPresetKeyFromCronJob(job) ?? null,
+                  );
+                },
               }),
             )
           : nothing}
@@ -2950,7 +2987,7 @@ export function renderApp(state: AppViewState) {
                 switchChatSession(state, buildAgentMainSessionKey({ agentId }));
               },
               onNavigateToAgent: () => {
-                state.agentsSelectedId = resolvedAgentId;
+                state.agentsSelectedId = null;
                 state.setTab("agents" as import("./navigation.ts").Tab);
               },
               onSessionSelect: (key: string) => {

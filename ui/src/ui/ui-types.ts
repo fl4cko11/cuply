@@ -1,3 +1,6 @@
+import type { AutomationPresetKey } from "../../../src/shared/automation-presets.js";
+import type { AgentWorkspacePresetId } from "../../../src/shared/agent-presets.js";
+
 export type ChatAttachment = {
   id: string;
   dataUrl: string;
@@ -34,14 +37,28 @@ export type AutomationMessageSummaryFormState = {
   gmailNodeId: string;
 };
 
-import type { AgentWorkspacePresetId } from "../../../src/shared/agent-presets.js";
-
 export type AgentCreatePresetChoice = AgentWorkspacePresetId | "blank";
 
 export type AgentCreateFormState = {
   name: string;
   description: string;
   preset: AgentCreatePresetChoice;
+};
+
+export type CronChatWizardStep =
+  | "name"
+  | "description"
+  | "schedule"
+  | "sources"
+  | "prompt"
+  | "delivery"
+  | "confirm";
+
+export type CronChatWizardState = {
+  active: boolean;
+  step: CronChatWizardStep;
+  presetKey: AutomationPresetKey | "custom";
+  agentId: string;
 };
 
 export type CronFormState = {

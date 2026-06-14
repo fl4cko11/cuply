@@ -1056,6 +1056,20 @@
   min-height: 100%;
 }
 
+.cron-shell--embedded-inline .cron-jobs-panel,
+.cron-shell--embedded-inline .cron-runs-panel {
+  display: block;
+}
+
+.cron-shell--embedded-inline .cron-workspace {
+  grid-template-columns: 1fr;
+}
+
+.cron-shell--embedded-inline .cron-workspace-main {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: start;
+}
+
 #cron-jobs-overlay-toggle:checked ~ .cron-overlay-backdrop--jobs,
 #cron-form-overlay-toggle:checked ~ .cron-overlay-backdrop--form,
 #automation-presets-overlay-toggle:checked ~ .cron-overlay-backdrop--presets {
@@ -1738,6 +1752,10 @@
   }
 
   .cron-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .cron-shell--embedded-inline .cron-workspace-main {
     grid-template-columns: 1fr;
   }
 
@@ -6881,6 +6899,15 @@ details[open] > .ov-expandable-toggle::after {
   box-shadow: 0 20px 44px rgb(0 0 0 / 18%);
 }
 
+.automation-hero--index {
+  grid-template-columns: 1fr;
+}
+
+.automation-hero--workspace {
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
 .automation-hero__copy {
   display: grid;
   gap: 10px;
@@ -6922,7 +6949,7 @@ details[open] > .ov-expandable-toggle::after {
 
 .automation-hero__stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(96px, 1fr));
+  grid-template-columns: repeat(3, minmax(96px, 1fr));
   gap: 12px;
   width: 100%;
 }
@@ -6969,10 +6996,42 @@ details[open] > .ov-expandable-toggle::after {
   color: var(--muted);
 }
 
+.automation-section {
+  display: grid;
+  gap: 18px;
+}
+
+.automation-section__head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.automation-section__eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 76%, white 24%);
+}
+
+.automation-section__title {
+  margin: 6px 0 0;
+  font-size: 28px;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--text-strong);
+}
+
 .automation-system-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 420px));
   gap: 18px;
+}
+
+.automation-system-grid--connected {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .automation-system-card {
@@ -7052,8 +7111,20 @@ details[open] > .ov-expandable-toggle::after {
 
 .automation-preset-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: 18px;
+}
+
+.automation-presets-inline {
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 7%, transparent), transparent 42%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 94%, white 6%), var(--bg-elevated));
+  box-shadow: 0 16px 32px rgb(0 0 0 / 16%);
 }
 
 .automation-preset-card {
@@ -7226,6 +7297,7 @@ details[open] > .ov-expandable-toggle::after {
 
   .automation-hero__stats {
     width: auto;
+    grid-template-columns: 1fr;
   }
 }
 

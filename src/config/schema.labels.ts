@@ -62,6 +62,7 @@ export const FIELD_LABELS: Record<string, string> = {
   "agents.list[].runtime.acp.backend": "Agent ACP Backend",
   "agents.list[].runtime.acp.mode": "Agent ACP Mode",
   "agents.list[].runtime.acp.cwd": "Agent ACP Working Directory",
+  "agents.list[].description": "Agent Description",
   "agents.list[].thinkingDefault": "Agent Thinking Default",
   "agents.list[].reasoningDefault": "Agent Reasoning Default",
   "agents.list[].fastModeDefault": "Agent Fast Mode Default",

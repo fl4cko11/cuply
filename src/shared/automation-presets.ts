@@ -35,6 +35,8 @@ export type CalendarAssistantSourcesConfig = {
 
 const DAILY_NEWS_SOURCE_FALLBACK_SENTENCE =
   "Do not search broadly across the web. If no approved websites are configured yet, clearly say that the source list still needs to be set up.";
+const DAILY_NEWS_SOURCE_NAME_RESOLUTION_SENTENCE =
+  "If an approved source entry is only a publication name and not a URL, resolve it to the publication's official website before using it, and cite that resolved link in the briefing.";
 const AUTOMATION_BLOCK_START = "<!-- OPENCLAW_AUTOMATION:";
 const AUTOMATION_BLOCK_END = "<!-- /OPENCLAW_AUTOMATION -->";
 
@@ -208,6 +210,7 @@ export function buildDailyNewsSummaryPrompt(
   }
   if (sourceUrls.length > 0) {
     sourceInstructions.push(`Approved websites: ${sourceUrls.join(", ")}.`);
+    sourceInstructions.push(DAILY_NEWS_SOURCE_NAME_RESOLUTION_SENTENCE);
     sourceInstructions.push(
       "If a story is not available on those approved websites, mention the gap instead of silently switching to unrelated sources.",
     );
@@ -385,6 +388,10 @@ export function stripDailyNewsSourcesFromPrompt(prompt: string): string {
       " ",
     )
     .replace(new RegExp(`\\s*${escapeRegExp(DAILY_NEWS_SOURCE_FALLBACK_SENTENCE)}\\s*`, "gi"), " ")
+    .replace(
+      new RegExp(`\\s*${escapeRegExp(DAILY_NEWS_SOURCE_NAME_RESOLUTION_SENTENCE)}\\s*`, "gi"),
+      " ",
+    )
     .replace(/\s*Approved websites:\s*.+?\.\s*/gi, " ")
     .replace(
       /\s*If a story is not available on those approved websites, mention the gap instead of silently switching to unrelated sources\.\s*/gi,

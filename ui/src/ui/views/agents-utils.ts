@@ -162,6 +162,7 @@ type ToolPolicy = {
 type AgentConfigEntry = {
   id: string;
   name?: string;
+  description?: string;
   workspace?: string;
   agentDir?: string;
   model?: unknown;

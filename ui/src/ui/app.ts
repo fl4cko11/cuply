@@ -20,6 +20,7 @@ import {
   handleSendChat as handleSendChatInternal,
   removeQueuedMessage as removeQueuedMessageInternal,
 } from "./app-chat.ts";
+import { handleCronChatWizardInput } from "./controllers/cron-chat-wizard.ts";
 import { loadBillingStatus as loadBillingStatusInternal } from "./controllers/billing.ts";
 import { DEFAULT_CRON_FORM, DEFAULT_LOG_LEVEL_FILTERS } from "./app-defaults.ts";
 import type { EventLogEntry } from "./app-events.ts";
@@ -112,6 +113,7 @@ import {
   type AutomationMessageSummaryFormState,
   type ChatAttachment,
   type ChatQueueItem,
+  type CronChatWizardState,
   type CronFormState,
 } from "./ui-types.ts";
 import { generateUUID } from "./uuid.ts";
@@ -458,6 +460,7 @@ export class OpenClawApp extends LitElement {
     googleRefreshToken: "",
     googleCalendarId: "",
   };
+  @state() cronChatWizard: CronChatWizardState | null = null;
   @state() cronFieldErrors: import("./controllers/cron.js").CronFieldErrors = {};
   @state() cronEditingJobId: string | null = null;
   @state() cronRunsJobId: string | null = null;
@@ -760,6 +763,13 @@ export class OpenClawApp extends LitElement {
     messageOverride?: string,
     opts?: Parameters<typeof handleSendChatInternal>[2],
   ) {
+    const wizardMessage = (messageOverride ?? this.chatMessage).trim();
+    if (this.cronChatWizard?.active && wizardMessage) {
+      const consumed = await handleCronChatWizardInput(this, wizardMessage);
+      if (consumed) {
+        return;
+      }
+    }
     await handleSendChatInternal(
       this as unknown as Parameters<typeof handleSendChatInternal>[0],
       messageOverride,

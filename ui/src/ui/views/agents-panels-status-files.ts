@@ -177,10 +177,20 @@ export function renderAgentChannels(params: {
 
 const MEMORY_FILE_NAME = "MEMORY.md";
 const MEMORY_FACTS_HEADING = "## Memory Graph Facts";
+const DEFAULT_MEMORY_PARENT_ID = "root:lumeris";
+const ADD_MEMORY_BRANCHES_PER_NODE = 3;
 
 let graphDialogMode: "closed" | "file" | "memory" = "closed";
 let graphDialogFileName: string | null = null;
 let graphDialogDraft = "";
+let graphDialogParentId: string | null = null;
+let graphDialogParentLabel = "";
+
+type MemoryFactEntry = {
+  id: string;
+  parentId: string;
+  text: string;
+};
 
 type WorkspaceFileGuide = {
   label: string;
@@ -250,7 +260,7 @@ function describeWorkspaceFile(name: string): WorkspaceFileGuide {
   );
 }
 
-function parseMemoryFacts(content: string): string[] {
+function parseMemoryFacts(content: string): MemoryFactEntry[] {
   const headingIndex = content.indexOf(MEMORY_FACTS_HEADING);
   if (headingIndex < 0) {
     return [];
@@ -260,13 +270,25 @@ function parseMemoryFacts(content: string): string[] {
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line.startsWith("- "))
-    .map((line) => line.slice(2).trim())
-    .filter(Boolean);
+    .map((line, index) => {
+      const raw = line.slice(2).trim();
+      const match = raw.match(/^@parent\(([^)]+)\)\s+(.+)$/);
+      return {
+        id: `fact:${index}`,
+        parentId: match?.[1]?.trim() || DEFAULT_MEMORY_PARENT_ID,
+        text: match?.[2]?.trim() || raw,
+      };
+    })
+    .filter((entry) => Boolean(entry.text));
+}
+
+function encodeMemoryFact(parentId: string, text: string): string {
+  return `@parent(${parentId}) ${text.trim().replace(/\s+/g, " ")}`;
 }
 
 function buildRelationGraph(
   files: Array<{ name: string; size?: number | null; missing?: boolean }>,
-  memoryFacts: string[],
+  memoryFacts: MemoryFactEntry[],
 ) {
   const categories: AgentFilesForceGraphCategory[] = [
     { name: "Workspace" },
@@ -291,9 +313,12 @@ function buildRelationGraph(
     },
   ];
   const links: AgentFilesForceGraphLink[] = [];
+  const nodeIndex = new Map<string, AgentFilesForceGraphNode>();
+  nodeIndex.set("root:lumeris", nodes[0]);
+  const expandableNodeIds: string[] = [];
 
   files.forEach((file) => {
-    nodes.push({
+    const fileNode: AgentFilesForceGraphNode = {
       id: `file:${file.name}`,
       name: describeWorkspaceFile(file.name).label,
       category: 1,
@@ -312,28 +337,60 @@ function buildRelationGraph(
         borderWidth: 2,
       },
       label: { color: "#f5eee2" },
-    });
+    };
+    nodes.push(fileNode);
+    nodeIndex.set(fileNode.id, fileNode);
+    expandableNodeIds.push(fileNode.id);
     links.push({ source: "root:lumeris", target: `file:${file.name}` });
   });
 
-  memoryFacts.slice(0, 10).forEach((fact, index) => {
-    nodes.push({
-      id: `fact:${index}`,
-      name: truncateGraphLabel(fact, 22),
+  memoryFacts.slice(0, 18).forEach((fact) => {
+    const parentId = nodeIndex.has(fact.parentId) ? fact.parentId : DEFAULT_MEMORY_PARENT_ID;
+    const factNode: AgentFilesForceGraphNode = {
+      id: fact.id,
+      name: truncateGraphLabel(fact.text, 22),
       category: 2,
       symbol: "diamond",
       symbolSize: 28,
       kind: "fact",
-      value: fact,
+      value: fact.text,
       fileName: MEMORY_FILE_NAME,
+      parentId,
       itemStyle: {
         color: "#3a2a21",
         borderColor: "#dbc6aa",
         borderWidth: 1.6,
       },
       label: { color: "rgba(244, 232, 214, 0.86)" },
-    });
-    links.push({ source: "root:lumeris", target: `fact:${index}` });
+    };
+    nodes.push(factNode);
+    nodeIndex.set(factNode.id, factNode);
+    expandableNodeIds.push(factNode.id);
+    links.push({ source: parentId, target: fact.id });
+  });
+
+  const placeholderParents = [...expandableNodeIds];
+  placeholderParents.forEach((parentId) => {
+    for (let branch = 1; branch <= ADD_MEMORY_BRANCHES_PER_NODE; branch += 1) {
+      const placeholderId = `add:${parentId}:${branch}`;
+      nodes.push({
+        id: placeholderId,
+        name: "Add memory",
+        category: 2,
+        symbol: "roundRect",
+        symbolSize: 24,
+        kind: "add",
+        value: "Create a memory branch from this node.",
+        parentId,
+        itemStyle: {
+          color: "#241a14",
+          borderColor: "#c8b08f",
+          borderWidth: 1.2,
+        },
+        label: { color: "rgba(244, 232, 214, 0.7)" },
+      });
+      links.push({ source: parentId, target: placeholderId });
+    }
   });
 
   return { nodes, links, categories };
@@ -354,10 +411,16 @@ function openGraphFileDialog(
   requestUpdate();
 }
 
-function openGraphMemoryDialog(requestUpdate: () => void) {
+function openGraphMemoryDialogForParent(
+  parentId: string,
+  parentLabel: string,
+  requestUpdate: () => void,
+) {
   graphDialogMode = "memory";
   graphDialogFileName = MEMORY_FILE_NAME;
   graphDialogDraft = "";
+  graphDialogParentId = parentId;
+  graphDialogParentLabel = parentLabel;
   requestUpdate();
 }
 
@@ -365,6 +428,8 @@ function closeGraphDialog(requestUpdate: () => void) {
   graphDialogMode = "closed";
   graphDialogFileName = null;
   graphDialogDraft = "";
+  graphDialogParentId = null;
+  graphDialogParentLabel = "";
   requestUpdate();
 }
 
@@ -390,12 +455,11 @@ export function renderAgentFiles(params: {
   const list = params.agentFilesList?.agentId === params.agentId ? params.agentFilesList : null;
   const files = list?.files ?? [];
   const visibleFiles = files.filter((file) => file.name !== MEMORY_FILE_NAME);
-  const active = params.agentFileActive ?? null;
   const memoryContent =
     params.agentFileDrafts[MEMORY_FILE_NAME] ?? params.agentFileContents[MEMORY_FILE_NAME] ?? "";
   const memoryFacts = parseMemoryFacts(memoryContent);
-  const graphFacts = memoryFacts.slice(0, 12);
-  const graphFiles = visibleFiles.slice(0, 10);
+  const graphFacts = memoryFacts.slice(0, 18);
+  const graphFiles = visibleFiles.slice(0, 7);
   const graph = buildRelationGraph(
     graphFiles.map((file) => ({
       name: file.name,
@@ -446,19 +510,12 @@ export function renderAgentFiles(params: {
                   <div class="agent-files-graph__head">
                     <div>
                       <div class="agent-files-graph__eyebrow">Workspace graph</div>
-                      <h4 class="agent-files-graph__title">Obsidian-style memory map</h4>
+                      <h4 class="agent-files-graph__title">What Lumeris remembers</h4>
                       <p class="agent-files-graph__sub">
-                        Facts you add here are saved into the assistant memory and injected into
-                        future chats.
+                        Open any file to edit it, or click an Add memory branch to save something
+                        Lumeris should remember in future chats.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      class="btn btn--sm"
-                      @click=${() => openGraphMemoryDialog(params.onRequestUpdate)}
-                    >
-                      ${icons.plus} Add node
-                    </button>
                   </div>
                   <div class="agent-files-graph__canvas" role="img" aria-label="Assistant memory graph">
                     <agent-files-force-graph
@@ -466,6 +523,17 @@ export function renderAgentFiles(params: {
                       .links=${graph.links}
                       .categories=${graph.categories}
                       .onNodeActivate=${(node: AgentFilesForceGraphNode) => {
+                        if (node.kind === "add") {
+                          const parentNode = graph.nodes.find(
+                            (candidate) => candidate.id === (node.parentId ?? DEFAULT_MEMORY_PARENT_ID),
+                          );
+                          openGraphMemoryDialogForParent(
+                            node.parentId ?? DEFAULT_MEMORY_PARENT_ID,
+                            parentNode?.name ?? "Lumeris",
+                            params.onRequestUpdate,
+                          );
+                          return;
+                        }
                         if (node.kind === "fact") {
                           openGraphFileDialog(
                             MEMORY_FILE_NAME,
@@ -505,7 +573,7 @@ export function renderAgentFiles(params: {
                             <div>
                               <div class="md-preview-dialog__title">Add memory node</div>
                               <div class="agent-files-graph__dialog-sub">
-                                Save a fact into ${MEMORY_FILE_NAME} for every future chat.
+                                Save a fact under ${graphDialogParentLabel || "this node"} in ${MEMORY_FILE_NAME}.
                               </div>
                             </div>
                             <button
@@ -534,10 +602,11 @@ export function renderAgentFiles(params: {
                               class="btn btn--sm primary"
                               @click=${(e: Event) => {
                                 const value = graphDialogDraft.trim();
+                                const parentId = graphDialogParentId ?? DEFAULT_MEMORY_PARENT_ID;
                                 if (!value) {
                                   return;
                                 }
-                                params.onMemoryFactAdd(value);
+                                params.onMemoryFactAdd(encodeMemoryFact(parentId, value));
                                 (e.currentTarget as HTMLElement).closest("dialog")?.close();
                                 closeGraphDialog(params.onRequestUpdate);
                               }}

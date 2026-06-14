@@ -19,7 +19,8 @@ export type AgentFilesForceGraphNode = {
   symbol?: string;
   value?: string;
   fileName?: string;
-  kind: "root" | "file" | "fact";
+  parentId?: string;
+  kind: "root" | "file" | "fact" | "add";
   itemStyle?: { color?: string; borderColor?: string; borderWidth?: number };
   label?: { color?: string };
 };
@@ -37,6 +38,7 @@ export class AgentFilesForceGraph extends LitElement {
 
   private chart: echarts.ECharts | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  private lastGraphKey = "";
 
   static styles = css`
     :host {
@@ -104,11 +106,30 @@ export class AgentFilesForceGraph extends LitElement {
       return;
     }
 
+    const graphKey = JSON.stringify({
+      nodes: this.nodes.map((node) => ({
+        id: node.id,
+        name: node.name,
+        category: node.category,
+        parentId: node.parentId ?? null,
+        kind: node.kind,
+      })),
+      links: this.links,
+    });
+    if (graphKey === this.lastGraphKey) {
+      return;
+    }
+    this.lastGraphKey = graphKey;
+
+    const nodeCount = this.nodes.length;
+    const zoom = nodeCount > 60 ? 0.72 : nodeCount > 36 ? 0.82 : 0.94;
+    const edgeLength = nodeCount > 60 ? 108 : nodeCount > 36 ? 138 : 172;
+    const repulsion = nodeCount > 60 ? 620 : nodeCount > 36 ? 900 : 1180;
+
     this.chart.setOption(
       {
         backgroundColor: "transparent",
-        animationDuration: 900,
-        animationEasingUpdate: "cubicOut",
+        animation: false,
         tooltip: {
           show: true,
           trigger: "item",
@@ -139,7 +160,8 @@ export class AgentFilesForceGraph extends LitElement {
           {
             type: "graph",
             layout: "force",
-            roam: true,
+            roam: "move",
+            zoom,
             draggable: true,
             focusNodeAdjacency: true,
             categories: this.categories,
@@ -171,10 +193,12 @@ export class AgentFilesForceGraph extends LitElement {
               },
             },
             force: {
-              repulsion: 1850,
+              initLayout: "circular",
+              layoutAnimation: false,
+              repulsion,
               gravity: 0.05,
-              edgeLength: 260,
-              friction: 0.06,
+              edgeLength,
+              friction: 0.12,
             },
           },
         ],
