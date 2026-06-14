@@ -1066,7 +1066,7 @@
 }
 
 .cron-shell--embedded-inline .cron-workspace-main {
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  grid-template-columns: 1fr;
   align-items: start;
 }
 
@@ -6551,9 +6551,7 @@ details[open] > .ov-expandable-toggle::after {
   font-size: 12px;
   line-height: 1.45;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 
 .agent-channel-launcher__meta {
@@ -7030,7 +7028,8 @@ details[open] > .ov-expandable-toggle::after {
   gap: 18px;
 }
 
-.automation-system-grid--connected {
+.automation-system-grid--connected,
+.automation-system-grid--stacked {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -7111,7 +7110,7 @@ details[open] > .ov-expandable-toggle::after {
 
 .automation-preset-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  grid-template-columns: 1fr;
   gap: 18px;
 }
 

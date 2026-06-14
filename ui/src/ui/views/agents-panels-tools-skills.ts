@@ -150,7 +150,7 @@ export function renderAgentTools(params: {
         <div class="ov-panel__heading">
           <h3 class="ov-panel__title">Tools</h3>
           <div class="ov-panel__sub">
-            Choose what this assistant can use.
+            Turn everyday abilities on or off for this assistant.
             <span class="mono">${enabledCount}/${toolIds.length}</span> available.
           </div>
         </div>
@@ -395,7 +395,8 @@ export function renderAgentSkills(params: {
         <div class="ov-panel__heading">
           <h3 class="ov-panel__title">Skills</h3>
           <div class="ov-panel__sub">
-            Choose which helpers this assistant can use.
+            Skills are packaged helpers with their own setup. Keep only the ones this assistant
+            should actually use.
             ${totalCount > 0
               ? html`<span class="mono">${enabledCount}/${totalCount}</span> on.`
               : nothing}

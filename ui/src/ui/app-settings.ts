@@ -84,6 +84,7 @@ type SettingsHost = {
   agentsList?: AgentsListResult | null;
   agentsSelectedId?: string | null;
   agentsPanel?: "files" | "tools" | "skills" | "channels";
+  agentsPreserveSelectionOnNextOpen?: boolean;
   pendingGatewayUrl?: string | null;
   systemThemeCleanup?: (() => void) | null;
   pendingGatewayToken?: string | null;
@@ -539,6 +540,10 @@ function applyTabSelection(
   }
   const prev = host.tab;
   host.tab = next;
+  if (next === "agents" && prev !== "agents" && !host.agentsPreserveSelectionOnNextOpen) {
+    host.agentsSelectedId = null;
+  }
+  host.agentsPreserveSelectionOnNextOpen = false;
 
   // Cleanup chat module state when navigating away from chat
   if (prev === "chat" && next !== "chat") {

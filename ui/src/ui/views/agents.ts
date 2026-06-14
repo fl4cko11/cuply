@@ -549,6 +549,8 @@ function renderAgentDetailHeader(
   const cfgEntry = cfg?.agents?.list?.find((row) => row?.id === agent.id);
   const cfgTools = Array.isArray(cfgEntry?.tools?.allow) ? cfgEntry.tools.allow : [];
   const tools = cfgTools.slice(0, 6);
+  const visibleModelLabel =
+    modelLabel === "blockrun/auto" || modelLabel === "auto" ? null : modelLabel;
 
   return html`
     <section class="agents-detail-header">
@@ -567,7 +569,9 @@ function renderAgentDetailHeader(
           </div>
           <p class="agents-detail-header__desc">${desc}</p>
           <div class="agents-detail-header__chips">
-            <span class="agent-card__chip mono">${modelLabel}</span>
+            ${visibleModelLabel
+              ? html`<span class="agent-card__chip mono">${visibleModelLabel}</span>`
+              : nothing}
             ${tools.map(
               (toolName: string) =>
                 html`<span class="agent-card__chip agent-card__chip--accent mono"

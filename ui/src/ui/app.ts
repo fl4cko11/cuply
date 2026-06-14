@@ -210,6 +210,7 @@ export class OpenClawApp extends LitElement {
   @state() billingLastRequestAt: string | null = null;
   @state() profileMenuOpen = false;
   @state() navDrawerOpen = false;
+  agentsPreserveSelectionOnNextOpen = false;
 
   onSlashAction?: (action: string) => void;
 

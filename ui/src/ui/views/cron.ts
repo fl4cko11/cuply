@@ -1108,21 +1108,16 @@ export function renderCron(props: CronProps) {
             style="justify-content: space-between; align-items: flex-start; gap: 12px;"
           >
             <div>
-              <div class="card-title">${t("cron.jobs.title")}</div>
+              <div class="card-title">
+                ${chatSetupMode ? "Your cron jobs" : t("cron.jobs.title")}
+              </div>
               <div class="card-sub">
                 ${chatSetupMode
-                  ? "Your scheduled cron jobs. Edit or clone them through chat, and use history to inspect every run."
+                  ? "Your saved schedules. Open one to edit it through chat, then review its history below."
                   : t("cron.jobs.subtitle")}
               </div>
             </div>
             <div class="row" style="gap: 12px; align-items: center;">
-              ${chatSetupMode && props.onStartCustomInChat
-                ? html`
-                    <button class="btn primary" @click=${props.onStartCustomInChat}>
-                      New in chat
-                    </button>
-                  `
-                : nothing}
               ${!chatSetupMode && !embeddedMode && props.onQuickCreate
                 ? html`
                     <button class="btn primary" @click=${props.onQuickCreate}>+ New</button>

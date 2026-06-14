@@ -1985,6 +1985,7 @@ export function renderApp(state: AppViewState) {
                   },
                   onOpenAutomationSetup: () => ensureAutomationSetupNodes(state),
                   onOpenChannelManager: () => {
+                    state.agentsPreserveSelectionOnNextOpen = true;
                     state.agentsSelectedId =
                       state.agentsSelectedId ??
                       state.agentsList?.defaultId ??
@@ -2192,6 +2193,7 @@ export function renderApp(state: AppViewState) {
                 },
                 onOpenAutomationSetup: () => ensureAutomationSetupNodes(state),
                 onOpenChannelManager: () => {
+                  state.agentsPreserveSelectionOnNextOpen = true;
                   state.agentsSelectedId =
                     state.agentsSelectedId ??
                     state.agentsList?.defaultId ??

@@ -212,6 +212,7 @@ export type AppViewState = {
   agentsList: AgentsListResult | null;
   agentsError: string | null;
   agentsSelectedId: string | null;
+  agentsPreserveSelectionOnNextOpen?: boolean;
   agentCreateDialogOpen: boolean;
   agentCreateBusy: boolean;
   agentCreateName: string;

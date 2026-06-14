@@ -39,9 +39,11 @@ export class AgentFilesForceGraph extends LitElement {
   private chart: echarts.ECharts | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private lastGraphKey = "";
+  private zoomLevel = 0.94;
 
   static styles = css`
     :host {
+      position: relative;
       display: block;
       width: 100%;
       height: 100%;
@@ -52,11 +54,52 @@ export class AgentFilesForceGraph extends LitElement {
       width: 100%;
       height: 100%;
       min-height: 720px;
+      cursor: grab;
+    }
+
+    .graph:active {
+      cursor: grabbing;
+    }
+
+    .controls {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 2;
+      display: grid;
+      gap: 8px;
+    }
+
+    .control-btn {
+      width: 40px;
+      height: 40px;
+      border: 1px solid rgb(219 198 170 / 24%);
+      border-radius: 999px;
+      background: rgb(22 16 13 / 78%);
+      color: rgb(245 238 226 / 92%);
+      font: inherit;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow:
+        inset 0 1px 0 rgb(246 238 220 / 8%),
+        0 12px 24px rgb(0 0 0 / 22%);
+    }
+
+    .control-btn:hover {
+      border-color: rgb(142 191 224 / 38%);
+      background: rgb(27 20 16 / 88%);
     }
   `;
 
   override render() {
-    return html`<div class="graph"></div>`;
+    return html`
+      <div class="controls">
+        <button class="control-btn" type="button" @click=${() => this.adjustZoom(-0.12)}>−</button>
+        <button class="control-btn" type="button" @click=${() => this.adjustZoom(0.12)}>+</button>
+      </div>
+      <div class="graph"></div>
+    `;
   }
 
   override firstUpdated() {
@@ -123,6 +166,7 @@ export class AgentFilesForceGraph extends LitElement {
 
     const nodeCount = this.nodes.length;
     const zoom = nodeCount > 60 ? 0.72 : nodeCount > 36 ? 0.82 : 0.94;
+    this.zoomLevel = Math.min(1.5, Math.max(0.48, zoom));
     const edgeLength = nodeCount > 60 ? 108 : nodeCount > 36 ? 138 : 172;
     const repulsion = nodeCount > 60 ? 620 : nodeCount > 36 ? 900 : 1180;
 
@@ -160,10 +204,11 @@ export class AgentFilesForceGraph extends LitElement {
           {
             type: "graph",
             layout: "force",
-            roam: "move",
-            zoom,
+            roam: true,
+            zoom: this.zoomLevel,
+            scaleLimit: { min: 0.48, max: 1.5 },
             draggable: true,
-            focusNodeAdjacency: true,
+            focusNodeAdjacency: false,
             categories: this.categories,
             data: this.nodes,
             links: this.links,
@@ -185,7 +230,7 @@ export class AgentFilesForceGraph extends LitElement {
               curveness: 0.08,
             },
             emphasis: {
-              focus: "adjacency",
+              focus: "none",
               scale: 1.08,
               lineStyle: {
                 opacity: 0.7,
@@ -205,6 +250,21 @@ export class AgentFilesForceGraph extends LitElement {
       },
       true,
     );
+  }
+
+  private adjustZoom(delta: number) {
+    if (!this.chart) {
+      return;
+    }
+    this.zoomLevel = Math.min(1.5, Math.max(0.48, this.zoomLevel + delta));
+    this.chart.setOption({
+      series: [
+        {
+          type: "graph",
+          zoom: this.zoomLevel,
+        },
+      ],
+    });
   }
 }
 

@@ -657,7 +657,8 @@ function buildFailureAlert(form: CronFormState) {
   return patch;
 }
 
-export async function addCronJob(state: CronState) {
+export async function addCronJob(state: CronState): Promise<boolean> {
+  let saved = false;
   await withCronBusy(state, async (client) => {
     const form = normalizeCronFormState(state.cronForm);
     if (form !== state.cronForm) {
@@ -743,14 +744,16 @@ export async function addCronJob(state: CronState) {
         id: state.cronEditingJobId,
         patch: job,
       });
+      saved = true;
       clearCronEditState(state);
     } else {
       await client.request("cron.add", job);
+      saved = true;
       resetCronFormToDefaults(state);
     }
-    await loadCronJobsPage(state);
-    await loadCronStatus(state);
+    await Promise.allSettled([loadCronJobsPage(state), loadCronStatus(state)]);
   });
+  return saved;
 }
 
 export async function toggleCronJob(state: CronState, job: CronJob, enabled: boolean) {

@@ -43,7 +43,6 @@ export function renderAutomations(props: AutomationsProps) {
     }
   }
   const enabledJobs = allJobs.filter((job) => job.enabled).length;
-  const presetReadyCount = presetJobs.size;
   const latestRun = allRuns.toSorted((a, b) => b.ts - a.ts)[0] ?? null;
 
   if (props.automationView === "index") {
@@ -53,22 +52,9 @@ export function renderAutomations(props: AutomationsProps) {
           <div class="automation-hero__eyebrow">Automation Control</div>
           <h3 class="automation-hero__title">Automations let Lumeris handle recurring work for you.</h3>
           <div class="automation-hero__sub">
-            Connect one automation system once, choose what should run on schedule, and then let
-            your workspace keep moving in the background.
-          </div>
-          <div class="automation-hero__stats">
-            <div class="automation-hero__stat">
-              <div class="automation-hero__stat-value">${enabledJobs}</div>
-              <div class="automation-hero__stat-label">Active schedules</div>
-            </div>
-            <div class="automation-hero__stat">
-              <div class="automation-hero__stat-value">${presetReadyCount}</div>
-              <div class="automation-hero__stat-label">Preset workflows</div>
-            </div>
-            <div class="automation-hero__stat">
-              <div class="automation-hero__stat-value">${allRuns.length}</div>
-              <div class="automation-hero__stat-label">Recorded runs</div>
-            </div>
+            This screen is where recurring workflows live. Connect the automation surface you want,
+            review what is already running, and keep long-running work organized outside the chat
+            stream.
           </div>
           ${props.automationLocked
             ? html`
@@ -83,10 +69,10 @@ export function renderAutomations(props: AutomationsProps) {
           <div class="automation-section__head">
             <div>
               <div class="automation-section__eyebrow">Your Automations</div>
-              <h4 class="automation-section__title">Connected automations</h4>
+              <h4 class="automation-section__title">Your automations</h4>
             </div>
           </div>
-          <div class="automation-system-grid automation-system-grid--connected">
+          <div class="automation-system-grid automation-system-grid--stacked">
             <button
               class="automation-system-card automation-system-card--primary"
               @click=${props.onOpenCronWorkspace}
@@ -99,40 +85,14 @@ export function renderAutomations(props: AutomationsProps) {
               </div>
               <h4 class="automation-system-card__title">Cron Jobs</h4>
               <p class="automation-system-card__description">
-                Schedule recurring agent work, monitor runs, and manage presets from a single
-                workspace.
+                Open your connected cron workspace to review presets, existing schedules, and run
+                history in one place.
               </p>
               <div class="automation-system-card__meta">
                 <span>${allJobs.length} total jobs</span>
                 <span>${latestRun ? "History available" : "No runs yet"}</span>
               </div>
               <div class="automation-system-card__cta">Open cron workspace</div>
-            </button>
-          </div>
-        </section>
-
-        <section class="automation-section">
-          <div class="automation-section__head">
-            <div>
-              <div class="automation-section__eyebrow">Available Systems</div>
-              <h4 class="automation-section__title">Automation library</h4>
-            </div>
-          </div>
-          <div class="automation-system-grid">
-            <button
-              class="automation-system-card"
-              @click=${props.onOpenCronWorkspace}
-            >
-              <div class="automation-system-card__top">
-                <span class="automation-system-card__eyebrow">Available now</span>
-                <span class="ov-status-pill ov-status-pill--off">1 system</span>
-              </div>
-              <h4 class="automation-system-card__title">Cron Jobs</h4>
-              <p class="automation-system-card__description">
-                The current automation surface for Lumeris. Use it for recurring tasks, recurring
-                reports, and scheduled assistant runs.
-              </p>
-              <div class="automation-system-card__cta">Explore cron jobs</div>
             </button>
           </div>
         </section>
@@ -143,15 +103,11 @@ export function renderAutomations(props: AutomationsProps) {
   return html`
     <div class="automations-page">
       <section class="automation-hero automation-hero--workspace">
-        <div class="automations-page__backline">
-          <button class="btn btn--sm" @click=${props.onBackToIndex}>Back</button>
-          <span class="automations-page__path">Automations / Cron Jobs</span>
-        </div>
         <div class="automation-hero__eyebrow">Cron Workspace</div>
-        <h3 class="automation-hero__title">Choose a cron template or manage the schedules already running.</h3>
+        <h3 class="automation-hero__title">Your cron workspace</h3>
         <div class="automation-hero__sub">
-          New cron jobs are configured inside agent chat, step by step, and then saved
-          automatically when you confirm.
+          Presets live here first. Open one to review the schedules you already connected, then use
+          its history to inspect what actually ran.
         </div>
 
         ${props.automationLocked
@@ -168,12 +124,9 @@ export function renderAutomations(props: AutomationsProps) {
           <div>
             <div class="card-title">Cron presets</div>
             <div class="card-sub">
-              Start with a ready workflow or open a blank cron setup directly in chat.
+              Connected presets first, arranged as a vertical workspace.
             </div>
           </div>
-          <button class="btn primary" ?disabled=${props.automationLocked} @click=${props.onStartCustomInChat}>
-            New cron job in chat
-          </button>
         </div>
         <div class="automation-preset-grid">
           ${AUTOMATION_PRESETS.map((preset) => {
@@ -218,28 +171,6 @@ export function renderAutomations(props: AutomationsProps) {
               </section>
             `;
           })}
-          <section class="automation-preset-card automation-preset-card--off automation-preset-card--create">
-            <div class="automation-preset-card__top">
-              <div class="automation-preset-card__eyebrow">Custom</div>
-              <span class="ov-status-pill ov-status-pill--off">Blank preset</span>
-            </div>
-            <h4 class="automation-preset-card__title">Create your own preset</h4>
-            <p class="automation-preset-card__description">
-              Start from a clean schedule if you want to build a custom recurring workflow.
-            </p>
-            <div class="automation-preset-card__footer">
-              <div class="automation-preset-card__next">
-                Launches a blank setup flow in the current agent chat.
-              </div>
-              <button
-                class="btn btn--sm primary"
-                ?disabled=${props.automationLocked}
-                @click=${props.onStartCustomInChat}
-              >
-                Create in chat
-              </button>
-            </div>
-          </section>
         </div>
       </section>
       <div class="agent-panels">
