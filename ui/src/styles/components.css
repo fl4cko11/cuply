@@ -5505,17 +5505,17 @@ details[open] > .ov-expandable-toggle::after {
    =========================================== */
 
 .agents-list-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) auto;
-  gap: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
   margin-bottom: 20px;
-  padding: 24px 26px;
-  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
-  border-radius: 28px;
-  background:
-    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 9%, transparent), transparent 46%),
-    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 96%, white 4%), var(--bg-elevated));
-  box-shadow: 0 18px 42px rgb(0 0 0 / 18%);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .agents-list-toolbar__copy {
@@ -5532,9 +5532,9 @@ details[open] > .ov-expandable-toggle::after {
 }
 
 .agents-list-toolbar__title {
-  font-size: 30px;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   color: var(--text-strong);
   margin: 0;
 }
@@ -5580,7 +5580,7 @@ details[open] > .ov-expandable-toggle::after {
 .agents-list-toolbar__actions {
   display: flex;
   gap: 8px;
-  align-items: flex-start;
+  align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
 }
@@ -6643,7 +6643,6 @@ details[open] > .ov-expandable-toggle::after {
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 14px;
   align-items: center;
-  width: 100%;
   padding: 16px 18px;
   border: 1px solid var(--border);
   border-radius: 22px;
@@ -6652,17 +6651,7 @@ details[open] > .ov-expandable-toggle::after {
     color-mix(in srgb, var(--bg-elevated) 68%, transparent);
   color: var(--text);
   text-align: left;
-  cursor: pointer;
-  transition:
-    border-color var(--duration-fast) ease,
-    transform var(--duration-fast) ease,
-    box-shadow var(--duration-fast) ease;
-}
-
-.agent-channel-marketplace__item:hover {
-  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
-  transform: translateY(-1px);
-  box-shadow: 0 14px 28px rgb(0 0 0 / 16%);
+  transition: border-color var(--duration-fast) ease;
 }
 
 .agent-channel-marketplace__icon {
@@ -6672,14 +6661,14 @@ details[open] > .ov-expandable-toggle::after {
   width: 52px;
   height: 52px;
   border-radius: 18px;
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: color-mix(in srgb, var(--accent) 80%, white 20%);
+  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  background: rgb(255 255 255 / 4%);
+  overflow: hidden;
 }
 
 .agent-channel-marketplace__icon svg {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
 }
 
 .agent-channel-marketplace__body {
@@ -6716,13 +6705,26 @@ details[open] > .ov-expandable-toggle::after {
   height: 42px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
-  background: color-mix(in srgb, var(--bg-elevated) 76%, transparent);
-  color: var(--text-strong);
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-elevated));
+  color: color-mix(in srgb, var(--accent) 74%, white 26%);
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%);
+  transition:
+    border-color var(--duration-fast) ease,
+    transform var(--duration-fast) ease,
+    background var(--duration-fast) ease;
+}
+
+.agent-channel-marketplace__action:hover {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg-elevated));
+  transform: translateY(-1px);
 }
 
 .agent-channel-marketplace__action svg {
   width: 18px;
   height: 18px;
+  stroke-width: 2.4;
 }
 
 .agent-channel-dialog {
@@ -7048,99 +7050,6 @@ details[open] > .ov-expandable-toggle::after {
   gap: 24px;
 }
 
-.automation-hero {
-  animation: soft-slide-in 0.42s var(--ease-out) backwards;
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr);
-  gap: 22px;
-  padding: 26px 28px;
-  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-  border-radius: 30px;
-  background:
-    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 10%, transparent), transparent 42%),
-    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 96%, white 4%), var(--bg-elevated));
-  box-shadow: 0 20px 44px rgb(0 0 0 / 18%);
-}
-
-.automation-hero--index {
-  grid-template-columns: 1fr;
-}
-
-.automation-hero--workspace {
-  grid-template-columns: 1fr;
-  gap: 16px;
-}
-
-.automation-hero__copy {
-  display: grid;
-  gap: 10px;
-}
-
-.automation-hero__eyebrow {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--accent) 84%, white 16%);
-}
-
-.automation-hero__title {
-  margin: 0;
-  font-size: 34px;
-  line-height: 1.02;
-  letter-spacing: -0.05em;
-  color: var(--text-strong);
-}
-
-.automation-hero__sub {
-  font-size: 15px;
-  line-height: 1.65;
-  color: var(--muted);
-  max-width: 76ch;
-}
-
-.automation-hero__actions {
-  display: grid;
-  align-content: space-between;
-  justify-items: end;
-  gap: 18px;
-}
-
-.automation-hero .callout {
-  grid-column: 1 / -1;
-}
-
-.automation-hero__stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(96px, 1fr));
-  gap: 12px;
-  width: 100%;
-}
-
-.automation-hero__stat {
-  display: grid;
-  gap: 4px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
-  background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
-}
-
-.automation-hero__stat-value {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--text-strong);
-}
-
-.automation-hero__stat-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 .automations-page__agent-select {
   min-width: 220px;
 }
@@ -7271,11 +7180,6 @@ details[open] > .ov-expandable-toggle::after {
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--accent);
-}
-
-.automation-hero__back {
-  display: flex;
-  justify-content: flex-start;
 }
 
 .automation-preset-grid {

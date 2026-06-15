@@ -746,10 +746,12 @@ export async function addCronJob(state: CronState): Promise<boolean> {
         patch: job,
       });
       saved = true;
+      state.cronError = null;
       clearCronEditState(state);
     } else {
       await client.request("cron.add", job);
       saved = true;
+      state.cronError = null;
       resetCronFormToDefaults(state);
     }
     await Promise.allSettled([loadCronJobsPage(state), loadCronStatus(state)]);

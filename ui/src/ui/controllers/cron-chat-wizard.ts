@@ -278,6 +278,10 @@ export async function submitCronJobWithAutomationSetup(state: AppViewState) {
     }
   }
   const saved = await addCronJob(state);
+  if (saved) {
+    state.cronError = null;
+    state.automationSetupMessage = null;
+  }
   return saved && !hasCronFormErrors(state.cronFieldErrors);
 }
 

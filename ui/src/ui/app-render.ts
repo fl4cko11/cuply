@@ -2067,8 +2067,12 @@ export function renderApp(state: AppViewState) {
                     );
                   },
                 },
-                onOpenCronWorkspace: () => {
+                onOpenConnectedCronWorkspace: () => {
                   state.automationView = "cron-jobs";
+                  requestHostUpdate?.();
+                },
+                onOpenAvailableCronWorkspace: () => {
+                  state.automationView = "cron-library";
                   requestHostUpdate?.();
                 },
                 onBackToIndex: () => {

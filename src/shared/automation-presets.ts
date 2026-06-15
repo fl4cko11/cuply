@@ -195,7 +195,7 @@ export function buildDailyNewsSummaryPrompt(
   if (!dailyNewsSources) {
     return basePrompt;
   }
-  const sourceUrls = dailyNewsSources.siteUrls.map((value) => value.trim()).filter(Boolean);
+  const sourceUrls = normalizeDailyNewsSourceEntries(dailyNewsSources.siteUrls);
   const sourceInstructions: string[] = [];
   if (dailyNewsSources.searchAcrossWeb) {
     sourceInstructions.push(
@@ -218,6 +218,44 @@ export function buildDailyNewsSummaryPrompt(
     );
   }
   return `${basePrompt} ${sourceInstructions.join(" ")}`.trim();
+}
+
+const DAILY_NEWS_SOURCE_ALIASES: Record<string, string> = {
+  bloomberg: "https://www.bloomberg.com",
+  reuters: "https://www.reuters.com",
+  "financial times": "https://www.ft.com",
+  ft: "https://www.ft.com",
+  "wall street journal": "https://www.wsj.com",
+  wsj: "https://www.wsj.com",
+  nytimes: "https://www.nytimes.com",
+  "new york times": "https://www.nytimes.com",
+  techcrunch: "https://techcrunch.com",
+};
+
+function looksLikeUrl(value: string): boolean {
+  return /^https?:\/\//i.test(value) || /^[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(value);
+}
+
+function normalizeDailyNewsSourceEntry(value: string): string {
+  const normalized = value.trim();
+  if (!normalized) {
+    return "";
+  }
+  const alias = DAILY_NEWS_SOURCE_ALIASES[normalized.toLowerCase()];
+  if (alias) {
+    return alias;
+  }
+  if (/^https?:\/\//i.test(normalized)) {
+    return normalized;
+  }
+  if (looksLikeUrl(normalized)) {
+    return `https://${normalized.replace(/^\/+/, "")}`;
+  }
+  return normalized;
+}
+
+function normalizeDailyNewsSourceEntries(values: string[]): string[] {
+  return uniqueTrimmedValues(values.map((value) => normalizeDailyNewsSourceEntry(value)));
 }
 
 function stripAutomationManagedBlock(prompt: string, blockKey: string): string {
@@ -356,15 +394,18 @@ export function parseDailyNewsSourcesConfigFromPrompt(prompt: string): DailyNews
   if (!normalizedPrompt) {
     return null;
   }
-  const approvedWebsitesMatch = normalizedPrompt.match(
-    /Approved websites:\s*(.+)\.\s+If a story is not available on those approved websites/i,
+  const approvedSourcesMatch = normalizedPrompt.match(
+    /Approved (?:sources|websites):\s*(.+?)\.\s+If a story is not available (?:from those approved sources|on those approved websites)/i,
   );
   const siteUrls =
-    approvedWebsitesMatch?.[1]
+    approvedSourcesMatch?.[1]
       ?.split(",")
       .map((value) => value.trim())
       .filter(Boolean) ?? [];
-  if (/Search broadly across the web when gathering the briefing/i.test(normalizedPrompt)) {
+  if (
+    /Search broadly across the web only as a fallback or cross-check/i.test(normalizedPrompt) ||
+    /Search broadly across the web when gathering the briefing/i.test(normalizedPrompt)
+  ) {
     return { searchAcrossWeb: true, siteUrls };
   }
   if (
@@ -382,7 +423,15 @@ export function parseDailyNewsSourcesConfigFromPrompt(prompt: string): DailyNews
 export function stripDailyNewsSourcesFromPrompt(prompt: string): string {
   return prompt
     .replace(
+      /\s*Search broadly across the web only as a fallback or cross-check, while prioritizing the approved sources listed below first\.\s*/gi,
+      " ",
+    )
+    .replace(
       /\s*Search broadly across the web when gathering the briefing, while still preferring trustworthy sources\.\s*/gi,
+      " ",
+    )
+    .replace(
+      /\s*Do not search broadly across the web by default\. Prioritize the approved sources listed below\.\s*/gi,
       " ",
     )
     .replace(
@@ -394,7 +443,12 @@ export function stripDailyNewsSourcesFromPrompt(prompt: string): string {
       new RegExp(`\\s*${escapeRegExp(DAILY_NEWS_SOURCE_NAME_RESOLUTION_SENTENCE)}\\s*`, "gi"),
       " ",
     )
+    .replace(/\s*Approved sources:\s*.+?\.\s*/gi, " ")
     .replace(/\s*Approved websites:\s*.+?\.\s*/gi, " ")
+    .replace(
+      /\s*If a story is not available from those approved sources, mention the gap instead of silently switching to unrelated sources\.\s*/gi,
+      " ",
+    )
     .replace(
       /\s*If a story is not available on those approved websites, mention the gap instead of silently switching to unrelated sources\.\s*/gi,
       " ",

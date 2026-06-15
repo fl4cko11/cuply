@@ -15,13 +15,14 @@ export type AutomationsProps = {
   basePath: string;
   loading: boolean;
   automationLocked: boolean;
-  automationView: "index" | "cron-jobs";
+  automationView: "index" | "cron-library" | "cron-jobs";
   agentsList: AgentsListResult | null;
   cronStatus: CronStatus | null;
   cronJobs: CronJob[];
   cronRuns: CronRunLogEntry[];
   cronProps: CronProps;
-  onOpenCronWorkspace: () => void;
+  onOpenConnectedCronWorkspace: () => void;
+  onOpenAvailableCronWorkspace: () => void;
   onBackToIndex: () => void;
   onCreatePreset: (key: AutomationPresetKey) => void;
   onEditPreset: (job: CronJob) => void;
@@ -44,26 +45,18 @@ export function renderAutomations(props: AutomationsProps) {
   }
   const enabledJobs = allJobs.filter((job) => job.enabled).length;
   const latestRun = allRuns.toSorted((a, b) => b.ts - a.ts)[0] ?? null;
+  const hasConnectedAutomations = allJobs.length > 0;
 
   if (props.automationView === "index") {
     return html`
       <div class="automations-page">
-        <section class="automation-hero automation-hero--index">
-          <div class="automation-hero__eyebrow">Automation Control</div>
-          <h3 class="automation-hero__title">Automations let Lumeris handle recurring work for you.</h3>
-          <div class="automation-hero__sub">
-            This screen is where recurring workflows live. Connect the automation surface you want,
-            review what is already running, and keep long-running work organized outside the chat
-            stream.
-          </div>
-          ${props.automationLocked
-            ? html`
-                <div class="callout warn">
-                  Automations are paused until this account has credits again.
-                </div>
-              `
-            : nothing}
-        </section>
+        ${props.automationLocked
+          ? html`
+              <div class="callout warn">
+                Automations are paused until this account has credits again.
+              </div>
+            `
+          : nothing}
 
         <section class="automation-section">
           <div class="automation-section__head">
@@ -72,29 +65,40 @@ export function renderAutomations(props: AutomationsProps) {
               <h4 class="automation-section__title">Your automations</h4>
             </div>
           </div>
-          <div class="automation-system-grid automation-system-grid--connected">
-            <button
-              class="automation-system-card automation-system-card--primary"
-              @click=${props.onOpenCronWorkspace}
-            >
-              <div class="automation-system-card__top">
-                <span class="automation-system-card__eyebrow">Connected</span>
-                <span class="ov-status-pill ov-status-pill--ok">
-                  ${enabledJobs > 0 ? `${enabledJobs} active` : "Ready"}
-                </span>
-              </div>
-              <h4 class="automation-system-card__title">Cron Jobs</h4>
-              <p class="automation-system-card__description">
-                This is your connected cron workspace. Open it to review the schedules, presets,
-                and run history already attached to this account.
-              </p>
-              <div class="automation-system-card__meta">
-                <span>${allJobs.length} total jobs</span>
-                <span>${latestRun ? "History available" : "No runs yet"}</span>
-              </div>
-              <div class="automation-system-card__cta">Open cron workspace</div>
-            </button>
-          </div>
+          ${hasConnectedAutomations
+            ? html`
+                <div class="automation-system-grid automation-system-grid--connected">
+                  <button
+                    class="automation-system-card automation-system-card--primary"
+                    @click=${props.onOpenConnectedCronWorkspace}
+                  >
+                    <div class="automation-system-card__top">
+                      <span class="automation-system-card__eyebrow">Connected</span>
+                      <span class="ov-status-pill ov-status-pill--ok">
+                        ${enabledJobs > 0 ? `${enabledJobs} active` : "Ready"}
+                      </span>
+                    </div>
+                    <h4 class="automation-system-card__title">Cron Jobs</h4>
+                    <p class="automation-system-card__description">
+                      Open the automation the user already connected. This section only shows
+                      connected automations.
+                    </p>
+                    <div class="automation-system-card__meta">
+                      <span>${allJobs.length} total jobs</span>
+                      <span>${latestRun ? "Connected" : "Ready"}</span>
+                    </div>
+                    <div class="automation-system-card__cta">Open automation</div>
+                  </button>
+                </div>
+              `
+            : html`
+                <section class="card automation-empty-state">
+                  <div class="card-title">Your automations</div>
+                  <div class="card-sub">
+                    Nothing is connected yet. Add an automation from Available automations below.
+                  </div>
+                </section>
+              `}
         </section>
 
         <section class="automation-section">
@@ -107,7 +111,7 @@ export function renderAutomations(props: AutomationsProps) {
           <div class="automation-system-grid">
             <button
               class="automation-system-card"
-              @click=${props.onOpenCronWorkspace}
+              @click=${props.onOpenAvailableCronWorkspace}
             >
               <div class="automation-system-card__top">
                 <span class="automation-system-card__eyebrow">Available now</span>
@@ -132,19 +136,9 @@ export function renderAutomations(props: AutomationsProps) {
     `;
   }
 
-  return html`
-    <div class="automations-page">
-      <section class="automation-hero automation-hero--workspace">
-        <div class="automation-hero__back">
-          <button class="btn btn--sm" type="button" @click=${props.onBackToIndex}>Back</button>
-        </div>
-        <div class="automation-hero__eyebrow">Cron Workspace</div>
-        <h3 class="automation-hero__title">Your cron workspace</h3>
-        <div class="automation-hero__sub">
-          Presets live here first. Open one to review the schedules you already connected, then use
-          its history to inspect what actually ran.
-        </div>
-
+  if (props.automationView === "cron-library") {
+    return html`
+      <div class="automations-page">
         ${props.automationLocked
           ? html`
               <div class="callout warn">
@@ -152,20 +146,111 @@ export function renderAutomations(props: AutomationsProps) {
               </div>
             `
           : nothing}
-      </section>
+
+        <section class="card automation-presets-inline">
+          <div class="row automation-presets-overlay__head">
+            <div>
+              <div class="card-title">Cron presets</div>
+              <div class="card-sub">
+                Pick a preset and connect it in chat. After the user creates it, it appears in
+                Your automations.
+              </div>
+            </div>
+          </div>
+          <div class="automation-preset-grid">
+            <section class="automation-preset-card automation-preset-card--off">
+              <div class="automation-preset-card__top">
+                <div class="automation-preset-card__eyebrow">Custom</div>
+                <span class="ov-status-pill ov-status-pill--off">Blank</span>
+              </div>
+              <h4 class="automation-preset-card__title">Custom cron job</h4>
+              <p class="automation-preset-card__description">
+                Create a cron automation from scratch with your own name, schedule, prompt, and
+                delivery settings.
+              </p>
+              <div class="automation-preset-card__tags">
+                <span class="automation-preset-card__tag">custom</span>
+                <span class="automation-preset-card__tag">schedule</span>
+                <span class="automation-preset-card__tag">from scratch</span>
+              </div>
+              <div class="automation-preset-card__footer">
+                <div class="automation-preset-card__next">No preset applied</div>
+                <button
+                  class="btn btn--sm primary"
+                  ?disabled=${props.automationLocked}
+                  @click=${props.onStartCustomInChat}
+                >
+                  Create in chat
+                </button>
+              </div>
+            </section>
+            ${AUTOMATION_PRESETS.map((preset) => {
+              const job = presetJobs.get(preset.key) ?? null;
+              const enabled = job?.enabled === true;
+              const statusTone = job ? (enabled ? "ok" : "warn") : "off";
+              const statusText = job ? "Connected" : "Available";
+              return html`
+                <section class="automation-preset-card automation-preset-card--${statusTone}">
+                  <div class="automation-preset-card__top">
+                    <div class="automation-preset-card__eyebrow">${preset.category}</div>
+                    <span class="ov-status-pill ov-status-pill--${statusTone}">
+                      ${statusText}
+                    </span>
+                  </div>
+                  <h4 class="automation-preset-card__title">${preset.title}</h4>
+                  <p class="automation-preset-card__description">${preset.description}</p>
+                  <div class="automation-preset-card__tags">
+                    ${preset.tags.map(
+                      (tag) => html`<span class="automation-preset-card__tag">${tag}</span>`,
+                    )}
+                  </div>
+                  <div class="automation-preset-card__footer">
+                    <div class="automation-preset-card__next">
+                      ${job ? "Already connected" : "Ready to connect"}
+                    </div>
+                    <button
+                      class="btn btn--sm primary"
+                      ?disabled=${props.automationLocked}
+                      @click=${() =>
+                        job ? props.onStartEditInChat(job) : props.onStartPresetInChat(preset.key)}
+                    >
+                      ${job ? "Edit in chat" : "Connect in chat"}
+                    </button>
+                  </div>
+                </section>
+              `;
+            })}
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  return html`
+    <div class="automations-page">
+      ${props.automationLocked
+        ? html`
+            <div class="callout warn">
+              Automations are paused until this account has credits again.
+            </div>
+          `
+        : nothing}
 
       <section class="card automation-presets-inline">
         <div class="row automation-presets-overlay__head">
           <div>
             <div class="card-title">Cron presets</div>
             <div class="card-sub">
-              Connected presets first, arranged as a vertical workspace.
+              Only connected preset slots are shown here.
             </div>
           </div>
         </div>
         <div class="automation-preset-grid">
           ${AUTOMATION_PRESETS.map((preset) => {
             const job = presetJobs.get(preset.key) ?? null;
+            if (!job) {
+              return nothing;
+            }
             const enabled = job?.enabled === true;
             const statusTone = job ? (enabled ? "ok" : "warn") : "off";
             const statusText = job ? (enabled ? preset.badge : "Paused") : "Not set up";
@@ -193,19 +278,30 @@ export function renderAutomations(props: AutomationsProps) {
                     class="btn btn--sm primary"
                     ?disabled=${props.automationLocked}
                     @click=${() => {
-                      if (job) {
-                        props.onStartEditInChat(job);
-                      } else {
-                        props.onStartPresetInChat(preset.key);
-                      }
+                      props.onStartEditInChat(job);
                     }}
                   >
-                    ${job ? "Edit in chat" : "Create in chat"}
+                    Edit in chat
                   </button>
                 </div>
               </section>
             `;
           })}
+          ${presetJobs.size === 0
+            ? html`
+                <section class="automation-preset-card automation-preset-card--off">
+                  <div class="automation-preset-card__top">
+                    <div class="automation-preset-card__eyebrow">Connected</div>
+                    <span class="ov-status-pill ov-status-pill--off">Empty</span>
+                  </div>
+                  <h4 class="automation-preset-card__title">No connected cron automations yet</h4>
+                  <p class="automation-preset-card__description">
+                    Create a cron automation from Available automations first. It will appear here
+                    after the user connects it.
+                  </p>
+                </section>
+              `
+            : nothing}
         </div>
       </section>
       <div class="agent-panels">

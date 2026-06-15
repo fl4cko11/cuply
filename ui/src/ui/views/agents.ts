@@ -382,35 +382,10 @@ function renderAgentsList(
   agents: GatewayAgentRow[],
   defaultId: string | null,
 ) {
-  const activeAgents = agents.length;
-
   return html`
     <div class="agents-layout">
       <section class="agents-list-toolbar">
-        <div class="agents-list-toolbar__copy">
-          <div class="agents-list-toolbar__eyebrow">Workspace assistants</div>
-          <h2 class="agents-list-toolbar__title">Your agents</h2>
-          <div class="agents-list-toolbar__sub">
-            Keep one clear home for each role. Create a new agent only when you want a distinctly
-            different personality, toolset, or automation target.
-          </div>
-          <div class="agents-list-toolbar__stats">
-            <span class="agents-list-toolbar__stat">
-              <span class="agents-list-toolbar__stat-value">${activeAgents}</span>
-              <span class="agents-list-toolbar__stat-label"
-                >${activeAgents === 1 ? "agent" : "agents"}</span
-              >
-            </span>
-            ${defaultId
-              ? html`
-                  <span class="agents-list-toolbar__stat">
-                    <span class="agents-list-toolbar__stat-value">1</span>
-                    <span class="agents-list-toolbar__stat-label">default</span>
-                  </span>
-                `
-              : nothing}
-          </div>
-        </div>
+        <h2 class="agents-list-toolbar__title">Your agents</h2>
         <div class="agents-list-toolbar__actions">
           <button
             class="btn btn--sm btn--ghost"

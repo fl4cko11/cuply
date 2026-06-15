@@ -21,10 +21,49 @@ export function renderAgentChannels(params: {
 }) {
   const { channelsProps } = params;
   const channelIcons: Record<string, TemplateResult> = {
-    whatsapp: icons.smartphone,
-    telegram: icons.send,
-    discord: icons.messageSquare,
-    slack: icons.link,
+    whatsapp: html`
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill="#25D366"
+          d="M12.04 2C6.63 2 2.25 6.37 2.25 11.77c0 1.72.45 3.39 1.3 4.86L2 22l5.53-1.45a9.73 9.73 0 0 0 4.51 1.14h.01c5.4 0 9.78-4.38 9.78-9.78A9.79 9.79 0 0 0 12.04 2Z"
+        />
+        <path
+          fill="#fff"
+          d="M17.44 14.65c-.3-.15-1.8-.88-2.08-.98-.28-.1-.49-.15-.69.15-.2.3-.79.98-.96 1.18-.18.2-.35.22-.65.07-.3-.15-1.28-.47-2.43-1.5-.9-.8-1.51-1.8-1.69-2.1-.18-.3-.02-.46.13-.61.13-.13.3-.35.45-.53.15-.17.2-.3.3-.5.1-.2.05-.38-.02-.53-.08-.15-.69-1.67-.95-2.28-.25-.6-.5-.51-.69-.52h-.58c-.2 0-.53.08-.8.38-.28.3-1.06 1.03-1.06 2.5 0 1.48 1.09 2.9 1.24 3.1.15.2 2.13 3.24 5.15 4.55.72.31 1.28.5 1.71.63.72.23 1.37.2 1.89.12.58-.09 1.8-.73 2.05-1.43.25-.7.25-1.3.17-1.43-.07-.12-.27-.2-.57-.35Z"
+        />
+      </svg>
+    `,
+    telegram: html`
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="12" fill="#27A7E7"></circle>
+        <path
+          fill="#fff"
+          d="M17.72 6.77 5.94 11.3c-.8.32-.8.77-.15.97l3.02.94.7 2.24c.09.28.05.39.35.39.23 0 .33-.1.46-.23.08-.08.55-.53 1.07-1.04l2.23 1.65c.4.22.69.11.8-.37l2.01-9.47c.16-.6-.24-.88-.71-.61Z"
+        />
+      </svg>
+    `,
+    discord: html`
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect width="24" height="24" rx="12" fill="#5865F2"></rect>
+        <path
+          fill="#fff"
+          d="M17.53 8.84a12 12 0 0 0-2.98-.92l-.14.28a10.8 10.8 0 0 1 2.61 1.02 9.97 9.97 0 0 0-3.09-.97 10.6 10.6 0 0 0-3.87 0 9.97 9.97 0 0 0-3.1.97 10.8 10.8 0 0 1 2.62-1.02l-.14-.28a12 12 0 0 0-2.99.92c-1.9 2.87-2.41 5.66-2.15 8.41 1.43 1.05 2.81 1.69 4.17 2.11l.9-1.46a7.72 7.72 0 0 1-1.42-.69l.35-.26c2.74 1.28 5.72 1.28 8.43 0l.35.26c-.45.26-.93.49-1.43.69l.91 1.46c1.36-.42 2.74-1.06 4.17-2.11.3-3.18-.5-5.95-2.14-8.41Zm-7.1 6.74c-.82 0-1.49-.75-1.49-1.68 0-.92.66-1.67 1.49-1.67.83 0 1.5.75 1.49 1.67 0 .93-.66 1.68-1.49 1.68Zm5.14 0c-.82 0-1.49-.75-1.49-1.68 0-.92.66-1.67 1.49-1.67.83 0 1.5.75 1.49 1.67 0 .93-.66 1.68-1.49 1.68Z"
+        />
+      </svg>
+    `,
+    slack: html`
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect width="24" height="24" rx="12" fill="#fff"></rect>
+        <path fill="#E01E5A" d="M10.23 4a2.23 2.23 0 1 0 0 4.46h2.23V6.23A2.23 2.23 0 0 0 10.23 4Z"></path>
+        <path fill="#36C5F0" d="M20 10.23A2.23 2.23 0 0 0 15.54 10v2.23h2.23A2.23 2.23 0 0 0 20 10.23Z"></path>
+        <path fill="#2EB67D" d="M13.77 20a2.23 2.23 0 1 0 0-4.46h-2.23v2.23A2.23 2.23 0 0 0 13.77 20Z"></path>
+        <path fill="#ECB22E" d="M4 13.77A2.23 2.23 0 0 0 8.46 14v-2.23H6.23A2.23 2.23 0 0 0 4 13.77Z"></path>
+        <path fill="#E01E5A" d="M6.23 14a2.23 2.23 0 1 0 4.46 0V8.46H8.46v5.54H6.23Z"></path>
+        <path fill="#36C5F0" d="M10 6.23A2.23 2.23 0 1 0 10 10h5.54V7.77H10V6.23Z"></path>
+        <path fill="#2EB67D" d="M17.77 10a2.23 2.23 0 1 0-4.46 0v5.54h2.23V10h2.23Z"></path>
+        <path fill="#ECB22E" d="M14 17.77A2.23 2.23 0 1 0 14 13.3H8.46v2.23H14v2.24Z"></path>
+      </svg>
+    `,
     googlechat: icons.messageSquare,
     signal: icons.smartphone,
     imessage: icons.messageSquare,
@@ -100,17 +139,7 @@ export function renderAgentChannels(params: {
         <div class="agent-channel-marketplace">
           ${rows.map(
             (row) => html`
-              <button
-                type="button"
-                class="agent-channel-marketplace__item"
-                @click=${(event: Event) => {
-                  const root = (event.currentTarget as HTMLElement).closest(".agent-channels-browser");
-                  const dialog = root?.querySelector<HTMLDialogElement>(
-                    `[data-channel-dialog="${row.id}"]`,
-                  );
-                  dialog?.showModal();
-                }}
-              >
+              <div class="agent-channel-marketplace__item">
                 <span class="agent-channel-marketplace__icon">${row.icon}</span>
                 <span class="agent-channel-marketplace__body">
                   <span class="agent-channel-marketplace__name">${row.label}</span>
@@ -120,10 +149,21 @@ export function renderAgentChannels(params: {
                     ${row.count > 1 ? `${row.count} accounts` : row.accountLabel}
                   </span>
                 </span>
-                <span class="agent-channel-marketplace__action" aria-hidden="true">
-                  ${row.count > 0 ? icons.chevronRight : icons.plus}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  class="agent-channel-marketplace__action"
+                  aria-label=${row.count > 0 ? `Open ${row.label}` : `Connect ${row.label}`}
+                  @click=${(event: Event) => {
+                    const root = (event.currentTarget as HTMLElement).closest(".agent-channels-browser");
+                    const dialog = root?.querySelector<HTMLDialogElement>(
+                      `[data-channel-dialog="${row.id}"]`,
+                    );
+                    dialog?.showModal();
+                  }}
+                >
+                  ${icons.plus}
+                </button>
+              </div>
             `,
           )}
         </div>

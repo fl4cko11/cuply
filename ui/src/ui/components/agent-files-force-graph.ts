@@ -40,9 +40,6 @@ export class AgentFilesForceGraph extends LitElement {
   private resizeObserver: ResizeObserver | null = null;
   private lastGraphKey = "";
   private zoomLevel = 0.94;
-  private handleWheel = (event: WheelEvent) => {
-    event.preventDefault();
-  };
 
   static styles = css`
     :host {
@@ -57,11 +54,7 @@ export class AgentFilesForceGraph extends LitElement {
       width: 100%;
       height: 100%;
       min-height: 720px;
-      cursor: grab;
-    }
-
-    .graph:active {
-      cursor: grabbing;
+      cursor: default;
     }
 
     .controls {
@@ -112,7 +105,6 @@ export class AgentFilesForceGraph extends LitElement {
     }
 
     this.chart = echarts.init(container, undefined, { renderer: "canvas" });
-    container.addEventListener("wheel", this.handleWheel, { passive: false });
     this.chart.on("click", (params) => {
       if (params.dataType !== "node" || !params.data) {
         return;
@@ -143,8 +135,6 @@ export class AgentFilesForceGraph extends LitElement {
   override disconnectedCallback() {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
-    const container = this.renderRoot.querySelector(".graph");
-    container?.removeEventListener("wheel", this.handleWheel);
     this.chart?.dispose();
     this.chart = null;
     super.disconnectedCallback();
@@ -210,7 +200,7 @@ export class AgentFilesForceGraph extends LitElement {
           {
             type: "graph",
             layout: "force",
-            roam: "move",
+            roam: false,
             zoom: this.zoomLevel,
             scaleLimit: { min: 0.48, max: 1.5 },
             draggable: true,

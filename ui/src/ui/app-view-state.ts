@@ -338,7 +338,7 @@ export type AppViewState = {
   | "cronBusy"
 > &
   {
-    automationView: "index" | "cron-jobs";
+    automationView: "index" | "cron-library" | "cron-jobs";
   } &
   Pick<CronModelSuggestionsState, "cronModelSuggestions"> & {
     skillsLoading: boolean;
