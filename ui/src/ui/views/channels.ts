@@ -186,13 +186,28 @@ function renderChannelsSummary(props: ChannelsProps, channelOrder: ChannelKey[])
 
 export function resolveChannelOrder(snapshot: ChannelsStatusSnapshot | null): ChannelKey[] {
   const allowed = new Set<string>(VISIBLE_CHANNEL_IDS);
+  const merged: ChannelKey[] = [];
+  const append = (id: string) => {
+    if (!allowed.has(id) || merged.includes(id as ChannelKey)) {
+      return;
+    }
+    merged.push(id as ChannelKey);
+  };
+
   if (snapshot?.channelMeta?.length) {
-    return snapshot.channelMeta.map((entry) => entry.id).filter((id) => allowed.has(id));
+    for (const entry of snapshot.channelMeta) {
+      append(entry.id);
+    }
   }
   if (snapshot?.channelOrder?.length) {
-    return snapshot.channelOrder.filter((id) => allowed.has(id));
+    for (const id of snapshot.channelOrder) {
+      append(id);
+    }
   }
-  return [...VISIBLE_CHANNEL_IDS];
+  for (const id of VISIBLE_CHANNEL_IDS) {
+    append(id);
+  }
+  return merged;
 }
 
 function renderChannel(key: ChannelKey, props: ChannelsProps, data: ChannelsChannelData) {

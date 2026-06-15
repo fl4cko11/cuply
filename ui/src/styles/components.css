@@ -6396,12 +6396,30 @@ details[open] > .ov-expandable-toggle::after {
   display: grid;
   gap: 14px;
   padding: 16px;
+  min-height: 220px;
   border: 1px solid var(--border);
   border-radius: 20px;
   background:
     radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 7%, transparent), transparent 42%),
     color-mix(in srgb, var(--bg-elevated) 72%, transparent);
   box-shadow: 0 10px 24px rgb(0 0 0 / 12%);
+}
+
+.agent-ability-card--interactive {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.agent-ability-card--interactive:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  box-shadow: 0 14px 28px rgb(0 0 0 / 16%);
 }
 
 .agent-ability-card.is-on {
@@ -6448,6 +6466,11 @@ details[open] > .ov-expandable-toggle::after {
   font-size: 12px;
   line-height: 1.55;
   color: var(--muted);
+  display: -webkit-box;
+  min-height: calc(1.55em * 3);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .agent-ability-card__footer,
@@ -6651,7 +6674,17 @@ details[open] > .ov-expandable-toggle::after {
     color-mix(in srgb, var(--bg-elevated) 68%, transparent);
   color: var(--text);
   text-align: left;
-  transition: border-color var(--duration-fast) ease;
+  box-shadow: 0 12px 26px rgb(0 0 0 / 10%);
+  transition:
+    border-color var(--duration-fast) ease,
+    transform var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.agent-channel-marketplace__item:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
+  box-shadow: 0 18px 34px rgb(0 0 0 / 15%);
 }
 
 .agent-channel-marketplace__icon {
@@ -6715,16 +6748,16 @@ details[open] > .ov-expandable-toggle::after {
     background var(--duration-fast) ease;
 }
 
+.agent-channel-marketplace__action span {
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 500;
+}
+
 .agent-channel-marketplace__action:hover {
   border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
   background: color-mix(in srgb, var(--accent) 22%, var(--bg-elevated));
   transform: translateY(-1px);
-}
-
-.agent-channel-marketplace__action svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 2.4;
 }
 
 .agent-channel-dialog {
@@ -6734,26 +6767,79 @@ details[open] > .ov-expandable-toggle::after {
 .agent-channel-dialog__panel {
   width: min(1200px, calc(100vw - 40px));
   max-height: calc(100dvh - 48px);
+  border-radius: 32px;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border-strong));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%, black 4%), color-mix(in srgb, var(--panel) 88%, black 12%));
+  box-shadow: 0 34px 100px rgb(0 0 0 / 46%);
+}
+
+.agent-channel-dialog__header {
+  align-items: flex-start;
+  gap: 18px;
+  padding: 22px 28px;
+  border-bottom-color: color-mix(in srgb, var(--border) 84%, transparent);
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 10%, transparent), transparent 42%),
+    linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, black 8%), color-mix(in srgb, var(--panel) 86%, black 14%));
+}
+
+.agent-channel-dialog__hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.agent-channel-dialog__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+  background:
+    radial-gradient(circle at top left, rgb(255 255 255 / 12%), transparent 58%),
+    color-mix(in srgb, var(--bg-elevated) 76%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+
+.agent-channel-dialog__icon svg {
+  width: 30px;
+  height: 30px;
 }
 
 .agent-channel-dialog__title-wrap {
   display: grid;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .agent-channel-dialog__eyebrow {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--accent) 72%, white 28%);
 }
 
 .agent-channel-dialog__title-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+}
+
+.agent-channel-dialog__title {
+  font-size: 30px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .agent-channel-dialog__status {
@@ -6761,24 +6847,105 @@ details[open] > .ov-expandable-toggle::after {
 }
 
 .agent-channel-dialog__sub {
-  font-size: 13px;
-  line-height: 1.5;
+  max-width: 78ch;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--muted);
+}
+
+.agent-channel-dialog__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--muted) 86%, white 14%);
+}
+
+.agent-channel-dialog__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.agent-channel-dialog__meta span + span::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 36%, var(--border));
+  margin-right: 2px;
+}
+
+.agent-channel-dialog__actions {
+  gap: 10px;
+  margin-left: auto;
+}
+
+.agent-channel-dialog__button {
+  min-height: 42px;
+  padding-inline: 16px;
+  border-radius: 999px;
+  border-color: color-mix(in srgb, var(--border) 86%, transparent);
+  background: color-mix(in srgb, var(--bg-elevated) 56%, transparent);
+  backdrop-filter: blur(10px);
 }
 
 .agent-channel-dialog__body {
   display: block;
+  padding: 22px;
+  background:
+    radial-gradient(circle at top, color-mix(in srgb, var(--accent) 4%, transparent), transparent 50%),
+    color-mix(in srgb, var(--panel) 78%, black 22%);
 }
 
-.agent-channel-dialog__body .card {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
+.agent-channel-dialog__content-shell {
+  display: grid;
+  gap: 18px;
+}
+
+.agent-channel-dialog__body .channel-detail-card {
+  padding: clamp(22px, 2.6vw, 32px);
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 6%, transparent), transparent 44%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 86%, transparent), color-mix(in srgb, var(--card) 92%, transparent));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 4%),
+    0 18px 40px rgb(0 0 0 / 14%);
+}
+
+.agent-channel-dialog__body .channel-detail-card:hover {
+  transform: none;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 4%),
+    0 18px 40px rgb(0 0 0 / 14%);
+  border-color: color-mix(in srgb, var(--border) 82%, transparent);
+}
+
+.agent-channel-dialog__body .channel-detail-card .card-title {
+  font-size: clamp(28px, 3vw, 36px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+.agent-channel-dialog__body .channel-detail-card .card-sub {
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.agent-channel-dialog__body .channel-detail-card__config {
+  display: grid;
+  gap: 18px;
 }
 
 .agent-channel-dialog__body .callout {
   margin-top: 0;
+}
+
+.agent-channel-dialog__body .channel-detail-card :is(.channel-detail-card__status-list, .channel-detail-card__extra, .channel-detail-card__footer) {
+  border-radius: 22px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6819,6 +6986,31 @@ details[open] > .ov-expandable-toggle::after {
   display: grid;
   gap: 8px;
   min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .agent-channel-dialog__header {
+    padding: 18px 18px 16px;
+  }
+
+  .agent-channel-dialog__hero {
+    grid-template-columns: 1fr;
+  }
+
+  .agent-channel-dialog__actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .agent-channel-dialog__body {
+    padding: 14px;
+  }
+
+  .agent-channel-dialog__title {
+    font-size: 24px;
+  }
 }
 
 .channel-detail-card__hero-meta {
@@ -7096,6 +7288,63 @@ details[open] > .ov-expandable-toggle::after {
   color: var(--text-strong);
 }
 
+.automation-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.automation-tab {
+  appearance: none;
+  display: grid;
+  gap: 6px;
+  min-height: 108px;
+  padding: 18px 20px;
+  text-align: left;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 6%, transparent), transparent 42%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 96%, white 4%), var(--bg-elevated));
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease;
+}
+
+.automation-tab:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  box-shadow: 0 14px 26px rgb(0 0 0 / 14%);
+}
+
+.automation-tab--active {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 10%, transparent), transparent 44%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 92%, white 8%), var(--bg-elevated));
+  box-shadow: 0 16px 28px rgb(0 0 0 / 16%);
+}
+
+.automation-tab__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 78%, white 22%);
+}
+
+.automation-tab__title {
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-strong);
+}
+
 .automation-system-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 420px));
@@ -7186,6 +7435,12 @@ details[open] > .ov-expandable-toggle::after {
   display: grid;
   grid-template-columns: 1fr;
   gap: 18px;
+}
+
+@media (max-width: 860px) {
+  .automation-tabs {
+    grid-template-columns: 1fr;
+  }
 }
 
 .automation-presets-inline {

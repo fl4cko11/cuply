@@ -405,20 +405,10 @@ export async function handleCronChatWizardInput(state: AppViewState, rawMessage:
         return true;
       }
       const wasEditing = Boolean(state.cronEditingJobId);
-      let ok = false;
       try {
-        ok = await submitCronJobWithAutomationSetup(state);
+        await submitCronJobWithAutomationSetup(state);
       } catch (error) {
         state.cronError = String(error);
-      }
-      if (!ok) {
-        pushLocalChatMessage(
-          state,
-          "assistant",
-          state.automationSetupMessage?.text || state.cronError || "Cron job was not saved yet.",
-        );
-        state.chatMessage = "";
-        return true;
       }
       stopCronChatWizard(
         state,

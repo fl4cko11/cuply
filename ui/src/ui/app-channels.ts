@@ -1,5 +1,6 @@
 import {
   loadChannels,
+  logoutChannel,
   logoutWhatsApp,
   startWhatsAppLogin,
   waitWhatsAppLogin,
@@ -7,6 +8,7 @@ import {
 } from "./controllers/channels.ts";
 import {
   loadConfig,
+  removeConfigFormValue,
   saveConfig,
   type ConfigState,
   updateConfigFormValue,
@@ -141,6 +143,17 @@ export async function handleChannelConfigSave(
 }
 
 export async function handleChannelConfigReload(host: ChannelsActionHost) {
+  await loadConfig(host as ConfigState);
+  await loadChannels(host as ChannelsState, true);
+}
+
+export async function handleChannelDelete(
+  host: ChannelsActionHost,
+  channelId: HostedChannelId,
+) {
+  await logoutChannel(host as ChannelsState, channelId);
+  removeConfigFormValue(host as ConfigState, ["channels", channelId]);
+  await saveConfig(host as ConfigState);
   await loadConfig(host as ConfigState);
   await loadChannels(host as ChannelsState, true);
 }

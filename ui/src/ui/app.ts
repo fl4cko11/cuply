@@ -3,6 +3,7 @@ import { customElement, state } from "lit/decorators.js";
 import { resolveAgentIdFromSessionKey } from "../../../src/routing/session-key.js";
 import { i18n, I18nController, isSupportedLocale } from "../i18n/index.ts";
 import {
+  handleChannelDelete as handleChannelDeleteInternal,
   handleChannelConfigReload as handleChannelConfigReloadInternal,
   handleChannelConfigSave as handleChannelConfigSaveInternal,
   handleNostrProfileCancel as handleNostrProfileCancelInternal,
@@ -796,6 +797,10 @@ export class OpenClawApp extends LitElement {
 
   async handleChannelConfigReload() {
     await handleChannelConfigReloadInternal(this);
+  }
+
+  async handleChannelDelete(channelId: "telegram" | "discord" | "slack" | "whatsapp") {
+    await handleChannelDeleteInternal(this, channelId);
   }
 
   handleNostrProfileEdit(accountId: string, profile: NostrProfile | null) {

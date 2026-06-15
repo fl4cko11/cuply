@@ -27,6 +27,13 @@ import {
 } from "./agents-utils.ts";
 import { computeSkillMissing, computeSkillReasons, isUserVisibleSkill } from "./skills-shared.ts";
 
+function ensureDialogOpen(el?: Element) {
+  if (!(el instanceof HTMLDialogElement) || el.open) {
+    return;
+  }
+  el.showModal();
+}
+
 function toolTypeLabel(section: AgentToolSection, tool: AgentToolEntry): {
   label: string;
   accent: boolean;
@@ -204,11 +211,6 @@ export function renderAgentTools(params: {
       ${params.toolsCatalogLoading && !params.toolsCatalogResult && !params.toolsCatalogError
         ? html`<div class="ov-panel__empty muted">Loading tools…</div>`
         : nothing}
-
-      <div class="callout info" style="margin: 0;">
-        Tools are the direct actions this assistant can perform, like reading files, editing text,
-        or calling connected apps.
-      </div>
 
       <div class="agent-ability-grid">
         ${allRows.length === 0
@@ -480,10 +482,6 @@ export function renderAgentSkills(params: {
       ${params.error
         ? html`<div class="callout danger" style="margin: 0;">${params.error}</div>`
         : nothing}
-      <div class="callout info" style="margin: 0;">
-        Use skills for bigger packaged behaviors. If something says setup is needed, the assistant
-        cannot use it fully yet.
-      </div>
       <section class="card" style="margin-top: 14px;">
         <div class="row" style="justify-content: space-between; gap: 12px; align-items: center;">
           <div>
@@ -606,17 +604,11 @@ function renderAgentClawHubDetailDialog(params: {
   onClawHubInstall: (slug: string) => void;
 }) {
   const detail = params.clawhubDetail;
-  const ensureModalOpen = (el?: Element) => {
-    if (!(el instanceof HTMLDialogElement) || el.open) {
-      return;
-    }
-    el.showModal();
-  };
 
   return html`
     <dialog
       class="md-preview-dialog"
-      ${ref(ensureModalOpen)}
+      ${ref(ensureDialogOpen)}
       @click=${(e: Event) => {
         const dialog = e.currentTarget as HTMLDialogElement;
         if (e.target === dialog) {
@@ -722,51 +714,124 @@ function renderAgentSkillRow(
   const enabled = params.usingAllowlist ? params.allowSet.has(skill.name) : true;
   const missing = computeSkillMissing(skill);
   const reasons = computeSkillReasons(skill);
+  const fallbackDescription = "Packaged workflow helper for this assistant.";
+  const sourceLabel = skill.source.replace(/[-_]+/g, " ");
   return html`
-    <div class="agent-ability-card ${enabled ? "is-on" : ""}">
-      <div class="agent-ability-card__head">
-        <div class="agent-ability-card__icon">
-          ${skill.emoji ? html`<span>${skill.emoji}</span>` : icons.spark}
+    <div class="agent-ability-card-wrap">
+      <div
+        class="agent-ability-card agent-ability-card--interactive ${enabled ? "is-on" : ""}"
+        role="button"
+        tabindex="0"
+        @click=${(event: Event) => {
+          const root = (event.currentTarget as HTMLElement).closest(".agent-ability-card-wrap");
+          const dialog = root?.querySelector<HTMLDialogElement>("[data-skill-detail-dialog]");
+          dialog?.showModal();
+        }}
+        @keydown=${(event: KeyboardEvent) => {
+          if (event.key !== "Enter" && event.key !== " ") {
+            return;
+          }
+          event.preventDefault();
+          const root = (event.currentTarget as HTMLElement).closest(".agent-ability-card-wrap");
+          const dialog = root?.querySelector<HTMLDialogElement>("[data-skill-detail-dialog]");
+          dialog?.showModal();
+        }}
+      >
+        <div class="agent-ability-card__head">
+          <div class="agent-ability-card__icon">
+            ${skill.emoji ? html`<span>${skill.emoji}</span>` : icons.spark}
+          </div>
+          <div class="agent-ability-card__title-wrap">
+            <div class="agent-ability-card__title">${skill.name}</div>
+            <div class="agent-ability-card__description">
+              ${skill.description || fallbackDescription}
+            </div>
+          </div>
+          <label class="cfg-toggle" @click=${(e: Event) => e.stopPropagation()}>
+            <input
+              type="checkbox"
+              .checked=${enabled}
+              ?disabled=${!params.editable}
+              @click=${(e: Event) => e.stopPropagation()}
+              @change=${(e: Event) => {
+                e.stopPropagation();
+                params.onToggle(params.agentId, skill.name, (e.target as HTMLInputElement).checked);
+              }}
+            />
+            <span class="cfg-toggle__track"></span>
+          </label>
         </div>
-        <div class="agent-ability-card__title-wrap">
-          <div class="agent-ability-card__title">${skill.name}</div>
-          <div class="agent-ability-card__description">
-            ${skill.description || "Packaged workflow helper for this assistant."}
+        <div class="agent-ability-card__signals">
+          <span class="chip">${sourceLabel}</span>
+          <span class="chip ${skill.eligible ? "chip-ok" : "chip-warn"}">
+            ${skill.eligible ? "Ready" : "Needs setup"}
+          </span>
+          <span class="ov-status-pill ov-status-pill--${enabled ? "ok" : "off"}">
+            ${enabled ? "On" : "Off"}
+          </span>
+        </div>
+        ${missing.length > 0
+          ? html`<div class="agent-skills-row__warn">Setup needed: ${missing.join(", ")}</div>`
+          : nothing}
+        ${reasons.length > 0
+          ? html`<div class="agent-skills-row__warn">${reasons.join(", ")}</div>`
+          : nothing}
+        ${skill.description
+          ? nothing
+          : html`
+              <div class="agent-skills-row__desc">
+                Turn this on when you want this assistant to use the workflow.
+              </div>
+            `}
+      </div>
+      <dialog
+        class="md-preview-dialog"
+        data-skill-detail-dialog
+        ${ref(ensureDialogOpen)}
+        @click=${(e: Event) => {
+          const dialog = e.currentTarget as HTMLDialogElement;
+          if (e.target === dialog) {
+            dialog.close();
+          }
+        }}
+      >
+        <div class="md-preview-dialog__panel">
+          <div class="md-preview-dialog__header">
+            <div class="md-preview-dialog__title">${skill.name}</div>
+            <button
+              class="btn btn--sm"
+              @click=${(e: Event) => {
+                e.stopPropagation();
+                (e.currentTarget as HTMLElement).closest("dialog")?.close();
+              }}
+            >
+              Close
+            </button>
+          </div>
+          <div class="md-preview-dialog__body" style="display: grid; gap: 14px;">
+            <div style="font-size: 14px; line-height: 1.6;">
+              ${skill.description || fallbackDescription}
+            </div>
+            <div class="agent-ability-card__signals">
+              <span class="chip">${sourceLabel}</span>
+              <span class="chip ${skill.eligible ? "chip-ok" : "chip-warn"}">
+                ${skill.eligible ? "Ready" : "Needs setup"}
+              </span>
+              <span class="ov-status-pill ov-status-pill--${enabled ? "ok" : "off"}">
+                ${enabled ? "On" : "Off"}
+              </span>
+            </div>
+            ${missing.length > 0
+              ? html`<div class="callout warn" style="margin: 0;">
+                  Setup needed: ${missing.join(", ")}
+                </div>`
+              : nothing}
+            ${reasons.length > 0
+              ? html`<div class="callout info" style="margin: 0;">${reasons.join(", ")}</div>`
+              : nothing}
           </div>
         </div>
-        <label class="cfg-toggle">
-          <input
-            type="checkbox"
-            .checked=${enabled}
-            ?disabled=${!params.editable}
-            @change=${(e: Event) =>
-              params.onToggle(params.agentId, skill.name, (e.target as HTMLInputElement).checked)}
-          />
-          <span class="cfg-toggle__track"></span>
-        </label>
-      </div>
-      <div class="agent-ability-card__signals">
-        <span class="chip">${skill.source.replace(/[-_]+/g, " ")}</span>
-        <span class="chip ${skill.eligible ? "chip-ok" : "chip-warn"}">
-          ${skill.eligible ? "Ready" : "Needs setup"}
-        </span>
-        <span class="ov-status-pill ov-status-pill--${enabled ? "ok" : "off"}">
-          ${enabled ? "On" : "Off"}
-        </span>
-      </div>
-      ${missing.length > 0
-        ? html`<div class="agent-skills-row__warn">Setup needed: ${missing.join(", ")}</div>`
-        : nothing}
-      ${reasons.length > 0
-        ? html`<div class="agent-skills-row__warn">${reasons.join(", ")}</div>`
-        : nothing}
-      ${skill.description
-        ? nothing
-        : html`
-            <div class="agent-skills-row__desc">
-              Turn this on when you want this assistant to use the workflow.
-            </div>
-          `}
+      </dialog>
     </div>
   `;
 }

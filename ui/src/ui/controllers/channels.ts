@@ -101,3 +101,27 @@ export async function logoutWhatsApp(state: ChannelsState) {
     state.whatsappBusy = false;
   }
 }
+
+export async function logoutChannel(
+  state: ChannelsState,
+  channelId: string,
+): Promise<{ ok: boolean; message?: string }> {
+  if (!state.client || !state.connected) {
+    return { ok: false, message: "Gateway is not connected." };
+  }
+  try {
+    await state.client.request("channels.logout", { channel: channelId });
+    return { ok: true };
+  } catch (err) {
+    const message = String(err);
+    if (
+      /does not support logout/i.test(message) ||
+      /invalid channels\.logout channel/i.test(message) ||
+      /not configured/i.test(message) ||
+      /no session/i.test(message)
+    ) {
+      return { ok: false, message };
+    }
+    throw err;
+  }
+}

@@ -412,8 +412,13 @@ export type AppViewState = {
     handleWhatsAppStart: (force: boolean) => Promise<void>;
     handleWhatsAppWait: () => Promise<void>;
     handleWhatsAppLogout: () => Promise<void>;
-    handleChannelConfigSave: () => Promise<void>;
+    handleChannelConfigSave: (
+      channelId?: "telegram" | "discord" | "slack" | "whatsapp",
+    ) => Promise<void>;
     handleChannelConfigReload: () => Promise<void>;
+    handleChannelDelete: (
+      channelId: "telegram" | "discord" | "slack" | "whatsapp",
+    ) => Promise<void>;
     handleNostrProfileEdit: (accountId: string, profile: NostrProfile | null) => void;
     handleNostrProfileCancel: () => void;
     handleNostrProfileFieldChange: (field: keyof NostrProfile, value: string) => void;

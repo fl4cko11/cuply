@@ -1747,10 +1747,10 @@ export function renderApp(state: AppViewState) {
                     channelId as "telegram" | "discord" | "slack" | "whatsapp" | undefined,
                   ),
                 onConfigReload: () => state.handleChannelConfigReload(),
-                onConfigDelete: (channelId) => {
-                  removeConfigFormValue(state, ["channels", channelId]);
-                  void state.handleChannelConfigSave();
-                },
+                onConfigDelete: (channelId) =>
+                  void state.handleChannelDelete(
+                    channelId as "telegram" | "discord" | "slack" | "whatsapp",
+                  ),
                 onNostrProfileEdit: (accountId, profile) =>
                   state.handleNostrProfileEdit(accountId, profile),
                 onNostrProfileCancel: () => state.handleNostrProfileCancel(),
@@ -2317,10 +2317,10 @@ export function renderApp(state: AppViewState) {
                         channelId as "telegram" | "discord" | "slack" | "whatsapp" | undefined,
                       ),
                     onConfigReload: () => state.handleChannelConfigReload(),
-                    onConfigDelete: (channelId) => {
-                      removeConfigFormValue(state, ["channels", channelId]);
-                      void state.handleChannelConfigSave();
-                    },
+                    onConfigDelete: (channelId) =>
+                      void state.handleChannelDelete(
+                        channelId as "telegram" | "discord" | "slack" | "whatsapp",
+                      ),
                     onNostrProfileEdit: (accountId, profile) =>
                       state.handleNostrProfileEdit(accountId, profile),
                     onNostrProfileCancel: () => state.handleNostrProfileCancel(),
