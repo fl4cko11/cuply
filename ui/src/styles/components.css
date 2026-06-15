@@ -7288,61 +7288,142 @@ details[open] > .ov-expandable-toggle::after {
   color: var(--text-strong);
 }
 
-.automation-tabs {
+.automation-top-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 22px;
 }
 
-.automation-tab {
+.automation-entry-card,
+.automation-type-card {
   appearance: none;
   display: grid;
-  gap: 6px;
-  min-height: 108px;
-  padding: 18px 20px;
+  gap: 10px;
+  padding: 26px 28px;
   text-align: left;
-  border-radius: 24px;
+  border-radius: 28px;
   border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
   background:
     radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 6%, transparent), transparent 42%),
     linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 96%, white 4%), var(--bg-elevated));
   color: var(--text);
   cursor: pointer;
+  box-shadow: 0 16px 34px rgb(0 0 0 / 16%);
   transition:
     transform 140ms ease,
     border-color 140ms ease,
-    box-shadow 140ms ease,
-    background 140ms ease;
+    box-shadow 140ms ease;
 }
 
-.automation-tab:hover {
+.automation-entry-card:hover,
+.automation-type-card:hover {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
-  box-shadow: 0 14px 26px rgb(0 0 0 / 14%);
+  box-shadow: 0 20px 38px rgb(0 0 0 / 20%);
 }
 
-.automation-tab--active {
-  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
-  background:
-    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 10%, transparent), transparent 44%),
-    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 92%, white 8%), var(--bg-elevated));
-  box-shadow: 0 16px 28px rgb(0 0 0 / 16%);
-}
-
-.automation-tab__eyebrow {
-  font-size: 11px;
+.automation-entry-card__eyebrow,
+.automation-type-card__eyebrow,
+.automation-empty-state__eyebrow {
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--accent) 78%, white 22%);
 }
 
-.automation-tab__title {
+.automation-entry-card__title,
+.automation-empty-state__title {
   font-size: 24px;
   line-height: 1.1;
   font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--text-strong);
+}
+
+.automation-section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.automation-section-tab {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: color-mix(in srgb, var(--bg-elevated) 58%, transparent);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.automation-section-tab:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+  color: var(--text-strong);
+}
+
+.automation-section-tab--active {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-elevated));
+  color: var(--text-strong);
+}
+
+.automation-library-card,
+.automation-empty-state {
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 7%, transparent), transparent 42%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 94%, white 6%), var(--bg-elevated));
+  box-shadow: 0 16px 32px rgb(0 0 0 / 16%);
+}
+
+.automation-empty-state__description,
+.automation-type-card__description {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.automation-type-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.automation-type-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.automation-type-card__title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  color: var(--text-strong);
+}
+
+.automation-type-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .automation-system-grid {
@@ -7438,7 +7519,7 @@ details[open] > .ov-expandable-toggle::after {
 }
 
 @media (max-width: 860px) {
-  .automation-tabs {
+  .automation-top-grid {
     grid-template-columns: 1fr;
   }
 }

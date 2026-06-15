@@ -480,7 +480,13 @@ export class OpenClawApp extends LitElement {
   @state() cronRunsSortDir: import("./types.js").CronSortDir = "desc";
   @state() cronModelSuggestions: string[] = [];
   @state() cronBusy = false;
-  @state() automationView: "index" | "cron-library" | "cron-jobs" = "index";
+  @state() automationView:
+    | "index"
+    | "your-automations"
+    | "available-automations"
+    | "available-cron-jobs"
+    | "your-cron-jobs"
+    | "your-cron-runs" = "index";
   @state() automationSetupBusyKey: string | null = null;
   @state() automationSetupMessage: { kind: "success" | "error"; text: string } | null = null;
 

@@ -48,6 +48,7 @@ export type CronProps = {
   forcedAgentId?: string | null;
   embeddedMode?: boolean;
   chatSetupMode?: boolean;
+  chatSetupScreen?: "jobs" | "runs" | "all";
   loading: boolean;
   jobsLoadingMore: boolean;
   status: CronStatus | null;
@@ -1042,6 +1043,9 @@ export function renderCron(props: CronProps) {
   const isEditing = Boolean(props.editingJobId);
   const embeddedMode = props.embeddedMode === true || Boolean(props.forcedAgentId);
   const chatSetupMode = props.chatSetupMode === true;
+  const chatSetupScreen = props.chatSetupScreen ?? "all";
+  const showJobsPanel = !chatSetupMode || chatSetupScreen === "all" || chatSetupScreen === "jobs";
+  const showRunsPanel = !chatSetupMode || chatSetupScreen === "all" || chatSetupScreen === "runs";
   const isAgentTurn = props.form.payloadKind === "agentTurn";
   const isDailyNewsPreset = props.automationPresetKey === "daily-news-summary";
   const isCronSchedule = props.form.scheduleKind === "cron";
@@ -1102,7 +1106,8 @@ export function renderCron(props: CronProps) {
       : nothing}
     <section class="cron-workspace">
       <div class="cron-workspace-main">
-        <section class="card cron-jobs-panel">
+        ${showJobsPanel
+          ? html`<section class="card cron-jobs-panel">
           <div
             class="row"
             style="justify-content: space-between; align-items: flex-start; gap: 12px;"
@@ -1113,7 +1118,9 @@ export function renderCron(props: CronProps) {
               </div>
               <div class="card-sub">
                 ${chatSetupMode
-                  ? "Your saved schedules. Open one to edit it through chat, then review its history below."
+                  ? chatSetupScreen === "jobs"
+                    ? "Your saved schedules. Open one to edit it through chat."
+                    : "Your saved schedules."
                   : t("cron.jobs.subtitle")}
               </div>
             </div>
@@ -1273,15 +1280,17 @@ export function renderCron(props: CronProps) {
                 </div>
               `
             : nothing}
-        </section>
+        </section>`
+          : nothing}
 
-        <section class="card cron-runs-panel">
+        ${showRunsPanel
+          ? html`<section class="card cron-runs-panel">
           <div
             class="row"
             style="justify-content: space-between; align-items: flex-start; gap: 12px;"
           >
             <div>
-              <div class="card-title">${t("cron.runs.title")}</div>
+              <div class="card-title">${chatSetupMode ? "Run history" : t("cron.runs.title")}</div>
               <div class="card-sub">
                 ${props.runsScope === "all"
                   ? t("cron.runs.subtitleAll")
@@ -1484,7 +1493,8 @@ export function renderCron(props: CronProps) {
                 </div>
               `
             : nothing}
-        </section>
+        </section>`
+          : nothing}
       </div>
 
       ${chatSetupMode

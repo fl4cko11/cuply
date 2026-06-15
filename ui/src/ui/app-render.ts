@@ -2067,12 +2067,24 @@ export function renderApp(state: AppViewState) {
                     );
                   },
                 },
-                onOpenConnectedCronWorkspace: () => {
-                  state.automationView = "cron-jobs";
+                onOpenYourAutomations: () => {
+                  state.automationView = "your-automations";
                   requestHostUpdate?.();
                 },
-                onOpenAvailableCronWorkspace: () => {
-                  state.automationView = "cron-library";
+                onOpenAvailableAutomations: () => {
+                  state.automationView = "available-automations";
+                  requestHostUpdate?.();
+                },
+                onOpenAvailableCronJobs: () => {
+                  state.automationView = "available-cron-jobs";
+                  requestHostUpdate?.();
+                },
+                onOpenYourCronJobs: () => {
+                  state.automationView = "your-cron-jobs";
+                  requestHostUpdate?.();
+                },
+                onOpenYourCronRuns: () => {
+                  state.automationView = "your-cron-runs";
                   requestHostUpdate?.();
                 },
                 onBackToIndex: () => {
