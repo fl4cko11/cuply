@@ -72,7 +72,7 @@ export function renderAutomations(props: AutomationsProps) {
               <h4 class="automation-section__title">Your automations</h4>
             </div>
           </div>
-          <div class="automation-system-grid automation-system-grid--stacked">
+          <div class="automation-system-grid automation-system-grid--connected">
             <button
               class="automation-system-card automation-system-card--primary"
               @click=${props.onOpenCronWorkspace}
@@ -85,14 +85,46 @@ export function renderAutomations(props: AutomationsProps) {
               </div>
               <h4 class="automation-system-card__title">Cron Jobs</h4>
               <p class="automation-system-card__description">
-                Open your connected cron workspace to review presets, existing schedules, and run
-                history in one place.
+                This is your connected cron workspace. Open it to review the schedules, presets,
+                and run history already attached to this account.
               </p>
               <div class="automation-system-card__meta">
                 <span>${allJobs.length} total jobs</span>
                 <span>${latestRun ? "History available" : "No runs yet"}</span>
               </div>
               <div class="automation-system-card__cta">Open cron workspace</div>
+            </button>
+          </div>
+        </section>
+
+        <section class="automation-section">
+          <div class="automation-section__head">
+            <div>
+              <div class="automation-section__eyebrow">Automation Library</div>
+              <h4 class="automation-section__title">Available automations</h4>
+            </div>
+          </div>
+          <div class="automation-system-grid">
+            <button
+              class="automation-system-card"
+              @click=${props.onOpenCronWorkspace}
+            >
+              <div class="automation-system-card__top">
+                <span class="automation-system-card__eyebrow">Available now</span>
+                <span class="ov-status-pill ov-status-pill--off">Catalog</span>
+              </div>
+              <h4 class="automation-system-card__title">Cron Jobs</h4>
+              <p class="automation-system-card__description">
+                Connect scheduled agent work here. After you open and use this automation, it
+                appears above in Your automations.
+              </p>
+              <div class="automation-system-card__meta">
+                <span>${AUTOMATION_PRESETS.length} preset flows</span>
+                <span>Connect from here</span>
+              </div>
+              <div class="automation-system-card__cta">
+                ${allJobs.length > 0 ? "Manage automation" : "Connect automation"}
+              </div>
             </button>
           </div>
         </section>
@@ -103,6 +135,9 @@ export function renderAutomations(props: AutomationsProps) {
   return html`
     <div class="automations-page">
       <section class="automation-hero automation-hero--workspace">
+        <div class="automation-hero__back">
+          <button class="btn btn--sm" type="button" @click=${props.onBackToIndex}>Back</button>
+        </div>
         <div class="automation-hero__eyebrow">Cron Workspace</div>
         <h3 class="automation-hero__title">Your cron workspace</h3>
         <div class="automation-hero__sub">

@@ -65,7 +65,7 @@ export async function deleteAgent(state: AgentsConfigSaveState, agentId: string)
   });
   await Promise.all([loadAgents(state), loadConfig(state)]);
   if (state.agentsSelectedId === resolvedAgentId) {
-    state.agentsSelectedId = state.agentsList?.defaultId ?? state.agentsList?.agents[0]?.id ?? null;
+    state.agentsSelectedId = null;
   }
 }
 
@@ -93,8 +93,8 @@ export async function loadAgents(state: AgentsState) {
     if (res) {
       state.agentsList = res;
       const selected = state.agentsSelectedId;
-      if (!selected || !res.agents.some((entry) => entry.id === selected)) {
-        state.agentsSelectedId = res.defaultId ?? res.agents[0]?.id ?? null;
+      if (selected && !res.agents.some((entry) => entry.id === selected)) {
+        state.agentsSelectedId = null;
       }
     }
   } catch (err) {

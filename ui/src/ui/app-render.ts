@@ -670,6 +670,10 @@ export function renderApp(state: AppViewState) {
       state.agentsSelectedId = null;
       return;
     }
+    if (state.tab === "automation" && state.automationView !== "index") {
+      state.automationView = "index";
+      return;
+    }
     if (window.history.length > 1) {
       window.history.back();
       return;

@@ -677,15 +677,16 @@ export async function addCronJob(state: CronState): Promise<boolean> {
       description: form.description.trim(),
     });
     if (payload.kind === "agentTurn" && presetKey === "daily-news-summary") {
-      payload.message = buildDailyNewsSummaryPrompt(stripDailyNewsSourcesFromPrompt(form.payloadText), {
-        dailyNewsSources: {
+      payload.message = buildDailyNewsSummaryPrompt(
+        stripDailyNewsSourcesFromPrompt(form.payloadText),
+        {
           searchAcrossWeb: state.automationDailyNewsSources.searchAcrossWeb,
           siteUrls: state.automationDailyNewsSources.siteUrlsText
             .split(/\r?\n|,/)
             .map((value) => value.trim())
             .filter(Boolean),
         },
-      });
+      );
     }
     const editingJob = state.cronEditingJobId
       ? state.cronJobs.find((job) => job.id === state.cronEditingJobId)

@@ -6386,6 +6386,78 @@ details[open] > .ov-expandable-toggle::after {
   border-color: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
+.agent-ability-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.agent-ability-card {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 7%, transparent), transparent 42%),
+    color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 12%);
+}
+
+.agent-ability-card.is-on {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+}
+
+.agent-ability-card__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+.agent-ability-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: color-mix(in srgb, var(--accent) 76%, white 24%);
+}
+
+.agent-ability-card__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.agent-ability-card__title-wrap {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.agent-ability-card__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.agent-ability-card__description {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.agent-ability-card__footer,
+.agent-ability-card__signals {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 720px) {
   .agent-tools-table__head,
   .agent-tools-table__row {
@@ -6558,6 +6630,99 @@ details[open] > .ov-expandable-toggle::after {
   font-family: var(--mono);
   font-size: 11px;
   color: var(--muted);
+}
+
+.agent-channel-marketplace {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.agent-channel-marketplace__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 8%, transparent), transparent 38%),
+    color-mix(in srgb, var(--bg-elevated) 68%, transparent);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) ease,
+    transform var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.agent-channel-marketplace__item:hover {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgb(0 0 0 / 16%);
+}
+
+.agent-channel-marketplace__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: color-mix(in srgb, var(--accent) 80%, white 20%);
+}
+
+.agent-channel-marketplace__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.agent-channel-marketplace__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.agent-channel-marketplace__name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.agent-channel-marketplace__sub {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.agent-channel-marketplace__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.agent-channel-marketplace__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  background: color-mix(in srgb, var(--bg-elevated) 76%, transparent);
+  color: var(--text-strong);
+}
+
+.agent-channel-marketplace__action svg {
+  width: 18px;
+  height: 18px;
 }
 
 .agent-channel-dialog {
@@ -7106,6 +7271,11 @@ details[open] > .ov-expandable-toggle::after {
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--accent);
+}
+
+.automation-hero__back {
+  display: flex;
+  justify-content: flex-start;
 }
 
 .automation-preset-grid {

@@ -199,20 +199,22 @@ export function buildDailyNewsSummaryPrompt(
   const sourceInstructions: string[] = [];
   if (dailyNewsSources.searchAcrossWeb) {
     sourceInstructions.push(
-      "Search broadly across the web when gathering the briefing, while still preferring trustworthy sources.",
+      sourceUrls.length > 0
+        ? "Search broadly across the web only as a fallback or cross-check, while prioritizing the approved sources listed below first."
+        : "Search broadly across the web when gathering the briefing, while still preferring trustworthy sources.",
     );
   } else if (sourceUrls.length > 0) {
     sourceInstructions.push(
-      "Do not search broadly across the web by default. Prioritize the approved websites listed below.",
+      "Do not search broadly across the web by default. Prioritize the approved sources listed below.",
     );
   } else {
     sourceInstructions.push(DAILY_NEWS_SOURCE_FALLBACK_SENTENCE);
   }
   if (sourceUrls.length > 0) {
-    sourceInstructions.push(`Approved websites: ${sourceUrls.join(", ")}.`);
+    sourceInstructions.push(`Approved sources: ${sourceUrls.join(", ")}.`);
     sourceInstructions.push(DAILY_NEWS_SOURCE_NAME_RESOLUTION_SENTENCE);
     sourceInstructions.push(
-      "If a story is not available on those approved websites, mention the gap instead of silently switching to unrelated sources.",
+      "If a story is not available from those approved sources, mention the gap instead of silently switching to unrelated sources.",
     );
   }
   return `${basePrompt} ${sourceInstructions.join(" ")}`.trim();

@@ -7,6 +7,7 @@ import type {
 import { normalizeToolName } from "../../../../src/agents/tool-policy-shared.js";
 import { t } from "../../i18n/index.ts";
 import { clampText } from "../format.ts";
+import { icons } from "../icons.ts";
 import { resolveSafeExternalUrl } from "../open-external-url.ts";
 import { normalizeLowercaseStringOrEmpty } from "../string-coerce.ts";
 import type {
@@ -204,39 +205,47 @@ export function renderAgentTools(params: {
         ? html`<div class="ov-panel__empty muted">Loading tools…</div>`
         : nothing}
 
-      <div class="agent-tools-table agent-tools-table--single">
-        <div class="agent-tools-table__head">
-          <span>Tool</span>
-          <span>Type</span>
-          <span style="text-align: center;">Enabled</span>
-        </div>
+      <div class="callout info" style="margin: 0;">
+        Tools are the direct actions this assistant can perform, like reading files, editing text,
+        or calling connected apps.
+      </div>
+
+      <div class="agent-ability-grid">
         ${allRows.length === 0
           ? html`<div class="ov-panel__empty muted">No tools to display.</div>`
           : allRows.map(({ section, tool }) => {
               const { allowed } = resolveAllowed(tool.id);
               const typeInfo = toolTypeLabel(section, tool);
               return html`
-                <div class="agent-tools-table__row">
-                  <div class="agent-tools-table__name">
-                    <span class="agent-tools-table__name-text">${tool.label}</span>
-                    <span class="agent-tools-table__name-sub">${tool.description}</span>
+                <div class="agent-ability-card ${allowed ? "is-on" : ""}">
+                  <div class="agent-ability-card__head">
+                    <div class="agent-ability-card__icon">${icons.wrench}</div>
+                    <div class="agent-ability-card__title-wrap">
+                      <span class="agent-ability-card__title">${tool.label}</span>
+                      <span class="agent-ability-card__description">${tool.description}</span>
+                    </div>
+                    <label class="cfg-toggle">
+                      <input
+                        type="checkbox"
+                        .checked=${allowed}
+                        ?disabled=${!editable}
+                        @change=${(e: Event) =>
+                          updateAllow(tool.id, (e.target as HTMLInputElement).checked)}
+                      />
+                      <span class="cfg-toggle__track"></span>
+                    </label>
                   </div>
-                  <span
-                    class="agent-tools-table__type ${typeInfo.accent
-                      ? "agent-tools-table__type--accent"
-                      : ""}"
-                    >${typeInfo.label}</span
-                  >
-                  <label class="cfg-toggle" style="justify-self: center;">
-                    <input
-                      type="checkbox"
-                      .checked=${allowed}
-                      ?disabled=${!editable}
-                      @change=${(e: Event) =>
-                        updateAllow(tool.id, (e.target as HTMLInputElement).checked)}
-                    />
-                    <span class="cfg-toggle__track"></span>
-                  </label>
+                  <div class="agent-ability-card__footer">
+                    <span
+                      class="agent-tools-table__type ${typeInfo.accent
+                        ? "agent-tools-table__type--accent"
+                        : ""}"
+                      >${typeInfo.label}</span
+                    >
+                    <span class="ov-status-pill ov-status-pill--${allowed ? "ok" : "off"}">
+                      ${allowed ? "On" : "Off"}
+                    </span>
+                  </div>
                 </div>
               `;
             })}
@@ -395,8 +404,8 @@ export function renderAgentSkills(params: {
         <div class="ov-panel__heading">
           <h3 class="ov-panel__title">Skills</h3>
           <div class="ov-panel__sub">
-            Skills are packaged helpers with their own setup. Keep only the ones this assistant
-            should actually use.
+            Skills are higher-level helper packs. They usually need some setup first, then give the
+            assistant a focused new workflow.
             ${totalCount > 0
               ? html`<span class="mono">${enabledCount}/${totalCount}</span> on.`
               : nothing}
@@ -471,6 +480,10 @@ export function renderAgentSkills(params: {
       ${params.error
         ? html`<div class="callout danger" style="margin: 0;">${params.error}</div>`
         : nothing}
+      <div class="callout info" style="margin: 0;">
+        Use skills for bigger packaged behaviors. If something says setup is needed, the assistant
+        cannot use it fully yet.
+      </div>
       <section class="card" style="margin-top: 14px;">
         <div class="row" style="justify-content: space-between; gap: 12px; align-items: center;">
           <div>
@@ -511,7 +524,7 @@ export function renderAgentSkills(params: {
         ? filtered.length === 0
           ? html`<div class="ov-panel__empty muted">No skills found.</div>`
           : html`
-              <div class="agent-skills-rows">
+              <div class="agent-ability-grid">
                 ${filtered.map((skill) =>
                   renderAgentSkillRow(skill, {
                     agentId: params.agentId,
@@ -709,37 +722,51 @@ function renderAgentSkillRow(
   const enabled = params.usingAllowlist ? params.allowSet.has(skill.name) : true;
   const missing = computeSkillMissing(skill);
   const reasons = computeSkillReasons(skill);
-  const tone = enabled ? "ok" : "off";
   return html`
-    <div class="agent-skills-row ${enabled ? "is-on" : ""}">
-      <label class="cfg-toggle">
-        <input
-          type="checkbox"
-          .checked=${enabled}
-          ?disabled=${!params.editable}
-          @change=${(e: Event) =>
-            params.onToggle(params.agentId, skill.name, (e.target as HTMLInputElement).checked)}
-        />
-        <span class="cfg-toggle__track"></span>
-      </label>
-      <div class="agent-skills-row__body">
-        <div class="agent-skills-row__name">
-          ${skill.emoji ? html`<span style="margin-right: 4px;">${skill.emoji}</span>` : nothing}${skill.name}
+    <div class="agent-ability-card ${enabled ? "is-on" : ""}">
+      <div class="agent-ability-card__head">
+        <div class="agent-ability-card__icon">
+          ${skill.emoji ? html`<span>${skill.emoji}</span>` : icons.spark}
         </div>
-        ${skill.description
-          ? html`<div class="agent-skills-row__desc">${skill.description}</div>`
-          : nothing}
-        ${missing.length > 0
-          ? html`<div class="agent-skills-row__warn">Setup needed: ${missing.join(", ")}</div>`
-          : nothing}
-        ${reasons.length > 0
-          ? html`<div class="agent-skills-row__warn">${reasons.join(", ")}</div>`
-          : nothing}
+        <div class="agent-ability-card__title-wrap">
+          <div class="agent-ability-card__title">${skill.name}</div>
+          <div class="agent-ability-card__description">
+            ${skill.description || "Packaged workflow helper for this assistant."}
+          </div>
+        </div>
+        <label class="cfg-toggle">
+          <input
+            type="checkbox"
+            .checked=${enabled}
+            ?disabled=${!params.editable}
+            @change=${(e: Event) =>
+              params.onToggle(params.agentId, skill.name, (e.target as HTMLInputElement).checked)}
+          />
+          <span class="cfg-toggle__track"></span>
+        </label>
       </div>
-      <span class="ov-status-dot ov-status-dot--${tone}"></span>
-      <span class="ov-status-pill ov-status-pill--${enabled ? "ok" : "warn"}">
-        ${enabled ? "Enabled" : "Disabled"}
-      </span>
+      <div class="agent-ability-card__signals">
+        <span class="chip">${skill.source.replace(/[-_]+/g, " ")}</span>
+        <span class="chip ${skill.eligible ? "chip-ok" : "chip-warn"}">
+          ${skill.eligible ? "Ready" : "Needs setup"}
+        </span>
+        <span class="ov-status-pill ov-status-pill--${enabled ? "ok" : "off"}">
+          ${enabled ? "On" : "Off"}
+        </span>
+      </div>
+      ${missing.length > 0
+        ? html`<div class="agent-skills-row__warn">Setup needed: ${missing.join(", ")}</div>`
+        : nothing}
+      ${reasons.length > 0
+        ? html`<div class="agent-skills-row__warn">${reasons.join(", ")}</div>`
+        : nothing}
+      ${skill.description
+        ? nothing
+        : html`
+            <div class="agent-skills-row__desc">
+              Turn this on when you want this assistant to use the workflow.
+            </div>
+          `}
     </div>
   `;
 }

@@ -1,4 +1,4 @@
-import { html, nothing } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 import { t } from "../../i18n/index.ts";
 import { icons } from "../icons.ts";
 import type { AgentsFilesListResult } from "../types.ts";
@@ -20,6 +20,16 @@ export function renderAgentChannels(params: {
   channelsProps: ChannelsProps;
 }) {
   const { channelsProps } = params;
+  const channelIcons: Record<string, TemplateResult> = {
+    whatsapp: icons.smartphone,
+    telegram: icons.send,
+    discord: icons.messageSquare,
+    slack: icons.link,
+    googlechat: icons.messageSquare,
+    signal: icons.smartphone,
+    imessage: icons.messageSquare,
+    nostr: icons.spark,
+  };
   const summaries: Record<string, string> = {
     whatsapp: "Personal messaging, approvals, and recurring updates.",
     telegram: "Fast bot-based conversations and alerts.",
@@ -58,6 +68,7 @@ export function renderAgentChannels(params: {
       count: channelAccounts.length,
       accountLabel,
       summary: summaries[id] ?? "Connect this surface and manage its delivery settings here.",
+      icon: channelIcons[id] ?? icons.link,
     };
   });
 
@@ -65,7 +76,7 @@ export function renderAgentChannels(params: {
     <div class="agent-panels agent-channels-browser">
       <section class="ov-panel">
         <div class="ov-panel__head">
-            <div class="ov-panel__heading">
+          <div class="ov-panel__heading">
             <h3 class="ov-panel__title">Channels</h3>
             <div class="ov-panel__sub">
               Pick a channel, connect the account, and manage its setup without leaving this page.
@@ -86,12 +97,12 @@ export function renderAgentChannels(params: {
             </div>`
           : nothing}
 
-        <div class="agent-channels-launcher">
+        <div class="agent-channel-marketplace">
           ${rows.map(
             (row) => html`
               <button
                 type="button"
-                class="agent-channel-launcher"
+                class="agent-channel-marketplace__item"
                 @click=${(event: Event) => {
                   const root = (event.currentTarget as HTMLElement).closest(".agent-channels-browser");
                   const dialog = root?.querySelector<HTMLDialogElement>(
@@ -100,15 +111,18 @@ export function renderAgentChannels(params: {
                   dialog?.showModal();
                 }}
               >
-                <span class="ov-status-dot ov-status-dot--${row.status}"></span>
-                <span class="agent-channel-launcher__body">
-                  <span class="agent-channel-launcher__name">${row.label}</span>
-                  <span class="agent-channel-launcher__sub">${row.summary}</span>
-                  <span class="agent-channel-launcher__sub">
+                <span class="agent-channel-marketplace__icon">${row.icon}</span>
+                <span class="agent-channel-marketplace__body">
+                  <span class="agent-channel-marketplace__name">${row.label}</span>
+                  <span class="agent-channel-marketplace__sub">${row.summary}</span>
+                  <span class="agent-channel-marketplace__meta">
+                    <span class="ov-status-dot ov-status-dot--${row.status}"></span>
                     ${row.count > 1 ? `${row.count} accounts` : row.accountLabel}
                   </span>
                 </span>
-                <span class="agent-channel-launcher__meta">${row.count > 0 ? "Open" : "Connect"}</span>
+                <span class="agent-channel-marketplace__action" aria-hidden="true">
+                  ${row.count > 0 ? icons.chevronRight : icons.plus}
+                </span>
               </button>
             `,
           )}
