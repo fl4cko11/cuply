@@ -1107,13 +1107,13 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                   class="chs-terminal-btn ${_terminalOpen ? "is-active" : ""}"
                   ?disabled=${settingsDisabled}
                   title="Open terminal command runner"
+                  aria-label="Open terminal command runner"
                   @click=${() => {
                     _terminalOpen = !_terminalOpen;
                     requestUpdate();
                   }}
                 >
                   <span class="chs-terminal-btn__glyph">${icons.terminal}</span>
-                  <span class="chs-terminal-btn__label">Terminal</span>
                 </button>
                 <div class="chs-chat-settings">
                   <button

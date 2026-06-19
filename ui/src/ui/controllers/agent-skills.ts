@@ -1,6 +1,8 @@
 import type { GatewayBrowserClient } from "../gateway.ts";
 import type { SkillStatusReport } from "../types.ts";
 
+let latestSkillsRequestId = 0;
+
 export type AgentSkillsState = {
   client: GatewayBrowserClient | null;
   connected: boolean;
@@ -14,20 +16,22 @@ export async function loadAgentSkills(state: AgentSkillsState, agentId: string) 
   if (!state.client || !state.connected) {
     return;
   }
-  if (state.agentSkillsLoading) {
-    return;
-  }
+  const requestId = ++latestSkillsRequestId;
   state.agentSkillsLoading = true;
   state.agentSkillsError = null;
+  state.agentSkillsAgentId = agentId;
   try {
     const res = await state.client.request("skills.status", { agentId });
-    if (res) {
+    if (requestId === latestSkillsRequestId && res) {
       state.agentSkillsReport = res as SkillStatusReport;
-      state.agentSkillsAgentId = agentId;
     }
   } catch (err) {
-    state.agentSkillsError = String(err);
+    if (requestId === latestSkillsRequestId) {
+      state.agentSkillsError = String(err);
+    }
   } finally {
-    state.agentSkillsLoading = false;
+    if (requestId === latestSkillsRequestId) {
+      state.agentSkillsLoading = false;
+    }
   }
 }

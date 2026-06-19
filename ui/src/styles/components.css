@@ -3206,22 +3206,45 @@ td.data-table-key-col {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   border-radius: 14px;
-  border: 1px solid rgb(255 255 255 / 8%);
-  background: rgb(255 255 255 / 4%);
-  color: rgb(245 238 226 / 88%);
+  border: 1px solid color-mix(in srgb, var(--cbr) 72%, transparent);
+  background:
+    linear-gradient(180deg, rgba(255, 248, 238, 0.08), rgba(18, 12, 8, 0.2)),
+    color-mix(in srgb, var(--glass-soft) 90%, transparent);
+  color: color-mix(in srgb, var(--text-strong) 92%, var(--accent) 8%);
   cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.08),
+    0 10px 24px rgba(0, 0, 0, 0.14);
   transition:
-    background 120ms ease,
-    border-color 120ms ease,
-    transform 120ms ease;
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s,
+    opacity 0.15s,
+    box-shadow 0.15s;
+}
+
+.chs-attach-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .chs-attach-btn:hover:not(:disabled) {
-  background: rgb(255 255 255 / 8%);
-  border-color: rgb(255 255 255 / 14%);
+  border-color: color-mix(in srgb, var(--ca) 48%, transparent);
+  background:
+    linear-gradient(180deg, rgba(86, 170, 236, 0.22), rgba(17, 29, 44, 0.48)),
+    color-mix(in srgb, var(--ca) 16%, var(--glass-soft) 84%);
+  color: color-mix(in srgb, white 88%, var(--ca) 12%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 28px rgba(28, 95, 148, 0.18);
 }
 
 .chs-attach-btn:disabled {
@@ -7456,8 +7479,8 @@ details[open] > .ov-expandable-toggle::after {
 .automation-card {
   appearance: none;
   display: grid;
-  gap: 16px;
-  padding: 16px;
+  gap: 14px;
+  padding: 20px;
   text-align: left;
   border-radius: 30px;
   border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
@@ -7477,54 +7500,6 @@ details[open] > .ov-expandable-toggle::after {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
   box-shadow: 0 24px 40px rgb(0 0 0 / 22%);
-}
-
-.automation-card__media {
-  position: relative;
-  min-height: 220px;
-  overflow: hidden;
-  border-radius: 24px;
-  border: 1px solid rgb(255 255 255 / 8%);
-  background: linear-gradient(180deg, rgb(255 255 255 / 5%), rgb(255 255 255 / 1%));
-}
-
-.automation-card__orb {
-  position: absolute;
-  inset: auto;
-  width: 180px;
-  height: 180px;
-  border-radius: 999px;
-  filter: blur(0.2px);
-  animation: automation-orb-float 6.4s ease-in-out infinite;
-}
-
-.automation-card__orb {
-  right: 18px;
-  bottom: 18px;
-}
-
-.automation-card__glow {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 22% 26%, rgb(255 255 255 / 16%), transparent 28%),
-    radial-gradient(circle at 74% 78%, rgb(255 255 255 / 10%), transparent 24%);
-}
-
-.automation-card__mini-grid {
-  position: absolute;
-  left: 18px;
-  bottom: 18px;
-  display: grid;
-  grid-template-columns: repeat(3, 14px);
-  gap: 8px;
-}
-
-.automation-card__mini-grid span {
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 18%);
 }
 
 .automation-card__body {
@@ -7564,6 +7539,12 @@ details[open] > .ov-expandable-toggle::after {
   color: var(--muted);
 }
 
+.automation-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .automation-card__meta,
 .automation-card__cta {
   font-size: 13px;
@@ -7573,26 +7554,6 @@ details[open] > .ov-expandable-toggle::after {
 .automation-card__cta {
   font-weight: 700;
   color: var(--accent);
-}
-
-.automation-card--lime .automation-card__orb,
-.automation-preview-dialog__visual.automation-card--lime .automation-preview-dialog__orb {
-  background: radial-gradient(circle at 62% 36%, #d9ff9a, #98f11f 58%, #456a12);
-}
-
-.automation-card--cyan .automation-card__orb,
-.automation-preview-dialog__visual.automation-card--cyan .automation-preview-dialog__orb {
-  background: radial-gradient(circle at 62% 36%, #d8fbff, #27d8df 58%, #0a5f78);
-}
-
-.automation-card--pink .automation-card__orb,
-.automation-preview-dialog__visual.automation-card--pink .automation-preview-dialog__orb {
-  background: radial-gradient(circle at 62% 36%, #ffd7f0, #ff55bf 58%, #7a124a);
-}
-
-.automation-card--amber .automation-card__orb,
-.automation-preview-dialog__visual.automation-card--amber .automation-preview-dialog__orb {
-  background: radial-gradient(circle at 62% 36%, #ffe7be, #ffb13b 58%, #7a4810);
 }
 
 .automation-preview-dialog {
@@ -7623,30 +7584,9 @@ details[open] > .ov-expandable-toggle::after {
 
 .automation-preview-dialog__hero {
   display: grid;
-  grid-template-columns: minmax(320px, 460px) minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: 42px;
   align-items: center;
-}
-
-.automation-preview-dialog__visual {
-  position: relative;
-  min-height: 420px;
-  border-radius: 32px;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 8%);
-  background:
-    radial-gradient(circle at 22% 22%, rgb(255 255 255 / 12%), transparent 24%),
-    linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 1%));
-}
-
-.automation-preview-dialog__orb {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 300px;
-  height: 300px;
-  transform: translate(-50%, -50%);
-  animation: automation-preview-orb-float 7s ease-in-out infinite;
 }
 
 .automation-preview-dialog__copy {
@@ -7778,6 +7718,22 @@ details[open] > .ov-expandable-toggle::after {
   font-size: 15px;
   line-height: 1.7;
   color: var(--text);
+}
+
+.automation-preview-dialog__edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.automation-preview-dialog__edit-grid textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.automation-preview-dialog__toggle {
+  align-content: start;
 }
 
 @keyframes automation-orb-float {
@@ -7944,7 +7900,8 @@ details[open] > .ov-expandable-toggle::after {
   .automation-market-grid--connected,
   .automation-market-grid--store,
   .automation-preview-dialog__hero,
-  .automation-preview-dialog__metrics {
+  .automation-preview-dialog__metrics,
+  .automation-preview-dialog__edit-grid {
     grid-template-columns: 1fr;
   }
 
@@ -7952,15 +7909,6 @@ details[open] > .ov-expandable-toggle::after {
     width: min(100vw - 16px, 100vw);
     max-height: calc(100dvh - 16px);
     padding: 18px;
-  }
-
-  .automation-preview-dialog__visual {
-    min-height: 280px;
-  }
-
-  .automation-preview-dialog__orb {
-    width: 210px;
-    height: 210px;
   }
 }
 

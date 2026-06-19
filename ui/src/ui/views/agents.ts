@@ -14,6 +14,7 @@ import type {
 } from "../types.ts";
 import {
   renderAgentFiles,
+  renderAgentMemoryGraph,
   renderAgentChannels,
 } from "./agents-panels-status-files.ts";
 export type { AgentsPanel } from "./agents.types.ts";
@@ -201,13 +202,13 @@ export function renderAgentMemoryWorkspace(props: AgentsProps) {
     <div class="agents-layout">
       ${renderWorkspaceHeader(
         "Memory",
-        "Default agent memory graph and workspace files.",
+        "Memory stores workspace rules, files, and durable facts for the default agent. Drag nodes to explore, open a node to edit it, or add memory branches for future chats.",
         selectedAgent,
         props.agentIdentityById[selectedAgent.id] ?? null,
         defaultId,
       )}
       <section class="agents-main">
-        ${renderAgentFiles({
+        ${renderAgentMemoryGraph({
           agentId: selectedAgent.id,
           automationLocked: props.automationLocked,
           agentFilesList: props.agentFiles.list,

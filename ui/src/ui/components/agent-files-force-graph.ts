@@ -170,7 +170,9 @@ export class AgentFilesForceGraph extends LitElement {
     this.chart.setOption(
       {
         backgroundColor: "transparent",
-        animation: false,
+        animation: true,
+        animationDurationUpdate: 900,
+        animationEasingUpdate: "quarticInOut",
         tooltip: {
           show: true,
           trigger: "item",
@@ -200,11 +202,18 @@ export class AgentFilesForceGraph extends LitElement {
         series: [
           {
             type: "graph",
-            layout: "none",
+            layout: "force",
             roam: false,
             zoom: this.zoomLevel,
             scaleLimit: { min: 0.48, max: 1.5 },
             draggable: true,
+            force: {
+              repulsion: nodeCount > 36 ? 300 : 380,
+              edgeLength: [92, 164],
+              gravity: 0.045,
+              friction: 0.82,
+              layoutAnimation: true,
+            },
             focusNodeAdjacency: false,
             categories: this.categories,
             data: positionedNodes,

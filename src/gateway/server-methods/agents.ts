@@ -18,6 +18,7 @@ import {
   DEFAULT_SOUL_FILENAME,
   DEFAULT_TOOLS_FILENAME,
   DEFAULT_USER_FILENAME,
+  completeWorkspaceBootstrap,
   ensureAgentWorkspace,
   isWorkspaceSetupCompleted,
 } from "../../agents/workspace.js";
@@ -582,6 +583,10 @@ export const agentsHandlers: GatewayRequestHandlers = {
       }))
     ) {
       return;
+    }
+
+    if (params.presetId) {
+      await completeWorkspaceBootstrap(workspaceDir);
     }
 
     const persistedIdentity = normalizeIdentityForFile(resolveAgentIdentity(nextConfig, agentId));

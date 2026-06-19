@@ -241,7 +241,7 @@ export async function loadCronModelSuggestions(state: CronModelSuggestionsState)
   }
 }
 
-async function withCronBusy(
+export async function withCronBusy(
   state: CronState,
   run: (client: GatewayBrowserClient) => Promise<void>,
 ) {

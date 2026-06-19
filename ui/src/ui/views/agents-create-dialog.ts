@@ -104,7 +104,8 @@ export function renderAgentCreateDialog(props: AgentCreateDialogProps) {
                 <div class="agent-create-preset-card__title">Start from scratch</div>
                 <div class="agent-create-preset-card__desc">
                   Create a clean agent workspace with the standard OpenClaw bootstrap files and no
-                  extra specialization.
+                  extra specialization. Full setup is still required. Until you finish it,
+                  incomplete behavior and bugs are possible.
                 </div>
                 <div class="agent-create-preset-card__tags">
                   <span class="agent-create-preset-card__tag">Manual setup</span>
@@ -119,6 +120,14 @@ export function renderAgentCreateDialog(props: AgentCreateDialogProps) {
                 }),
               )}
             </div>
+            ${props.preset === "blank"
+              ? html`
+                  <div class="callout warn" style="margin-top: 14px;">
+                    Start from scratch skips specialization files. Until the agent is fully
+                    configured, incomplete setup can cause bugs or partial behavior.
+                  </div>
+                `
+              : html``}
           </section>
 
           <section class="agent-create-dialog__section">

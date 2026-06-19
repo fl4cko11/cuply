@@ -585,173 +585,278 @@ export function renderAgentFiles(params: {
           `
         : visibleFiles.length === 0
           ? html`<div class="ov-panel__empty muted">No files found.</div>`
-          : html`
-              <div class="agent-files-stack">
-                <section class="agent-files-graph">
-                  <div class="agent-files-graph__head">
-                    <div>
-                      <div class="agent-files-graph__eyebrow">Workspace graph</div>
-                      <h4 class="agent-files-graph__title">What Lumeris remembers</h4>
-                      <p class="agent-files-graph__sub">
-                        Open any file to edit it, or click an Add memory branch to save something
-                        Lumeris should remember in future chats.
-                      </p>
+          : renderMemoryGraphContent({
+              params,
+              graph,
+              memoryContent,
+              dialogBase,
+              dialogDraft,
+              fileDialogOpen,
+              selectedDialogFile,
+            })}
+    </section>
+  `;
+}
+
+export function renderAgentMemoryGraph(params: {
+  agentId: string;
+  automationLocked: boolean;
+  agentFilesList: AgentsFilesListResult | null;
+  agentFilesLoading: boolean;
+  agentFilesError: string | null;
+  agentFileActive: string | null;
+  agentFileContents: Record<string, string>;
+  agentFileDrafts: Record<string, string>;
+  agentFileSaving: boolean;
+  onLoadFiles: (agentId: string) => void;
+  onSelectFile: (name: string) => void;
+  onFileDraftChange: (name: string, content: string) => void;
+  onFileReset: (name: string) => void;
+  onFileSave: (name: string) => void;
+  onMemoryFactAdd: (fact: string) => void;
+  onRequestUpdate: () => void;
+  basePath: string;
+}) {
+  const list = params.agentFilesList?.agentId === params.agentId ? params.agentFilesList : null;
+  const files = list?.files ?? [];
+  const visibleFiles = files.filter((file) => file.name !== MEMORY_FILE_NAME);
+  const memoryContent =
+    params.agentFileDrafts[MEMORY_FILE_NAME] ?? params.agentFileContents[MEMORY_FILE_NAME] ?? "";
+  const memoryFacts = parseMemoryFacts(memoryContent);
+  const graphFacts = memoryFacts.slice(0, 18);
+  const graphFiles = visibleFiles.slice(0, 7);
+  const graph = buildRelationGraph(
+    graphFiles.map((file) => ({
+      name: file.name,
+      size: file.size,
+      missing: file.missing,
+    })),
+    graphFacts,
+  );
+  const fileDialogOpen = graphDialogMode === "file" && Boolean(graphDialogFileName);
+  const selectedDialogFile = fileDialogOpen ? graphDialogFileName : null;
+  const dialogBase =
+    selectedDialogFile != null ? params.agentFileContents[selectedDialogFile] ?? "" : "";
+  const dialogDraft = fileDialogOpen ? graphDialogDraft : "";
+
+  if (params.agentFilesError) {
+    return html`<div class="callout danger" style="margin: 0;">${params.agentFilesError}</div>`;
+  }
+  if (!list) {
+    return html`
+      <div class="ov-panel">
+        <div class="ov-panel__empty muted">Load assistant files to build the memory graph.</div>
+      </div>
+    `;
+  }
+  if (visibleFiles.length === 0) {
+    return html`
+      <div class="ov-panel">
+        <div class="ov-panel__empty muted">No workspace files found yet.</div>
+      </div>
+    `;
+  }
+  return renderMemoryGraphContent({
+    params,
+    graph,
+    memoryContent,
+    dialogBase,
+    dialogDraft,
+    fileDialogOpen,
+    selectedDialogFile,
+  });
+}
+
+function renderMemoryGraphContent(params: {
+  params: {
+    agentId: string;
+    automationLocked: boolean;
+    agentFileContents: Record<string, string>;
+    agentFileDrafts: Record<string, string>;
+    onSelectFile: (name: string) => void;
+    onFileDraftChange: (name: string, content: string) => void;
+    onFileSave: (name: string) => void;
+    onMemoryFactAdd: (fact: string) => void;
+    onRequestUpdate: () => void;
+  };
+  graph: {
+    nodes: AgentFilesForceGraphNode[];
+    links: AgentFilesForceGraphLink[];
+    categories: AgentFilesForceGraphCategory[];
+  };
+  memoryContent: string;
+  dialogBase: string;
+  dialogDraft: string;
+  fileDialogOpen: boolean;
+  selectedDialogFile: string | null;
+}) {
+  const { graph, memoryContent, dialogBase, dialogDraft, fileDialogOpen, selectedDialogFile } = params;
+  return html`
+    <div class="agent-files-stack">
+      <section class="agent-files-graph">
+        <div class="agent-files-graph__head">
+          <div>
+            <div class="agent-files-graph__eyebrow">Workspace graph</div>
+            <h4 class="agent-files-graph__title">What Lumeris remembers</h4>
+            <p class="agent-files-graph__sub">
+              Drag nodes to explore the graph. Open any file to edit it, or click an Add memory
+              branch to save durable context for future chats.
+            </p>
+          </div>
+        </div>
+        <div class="agent-files-graph__canvas" role="img" aria-label="Assistant memory graph">
+          <agent-files-force-graph
+            .nodes=${graph.nodes}
+            .links=${graph.links}
+            .categories=${graph.categories}
+            .onNodeActivate=${(node: AgentFilesForceGraphNode) => {
+              if (node.kind === "add") {
+                const parentNode = graph.nodes.find(
+                  (candidate) => candidate.id === (node.parentId ?? DEFAULT_MEMORY_PARENT_ID),
+                );
+                openGraphMemoryDialogForParent(
+                  node.parentId ?? DEFAULT_MEMORY_PARENT_ID,
+                  parentNode?.name ?? "Lumeris",
+                  params.params.onRequestUpdate,
+                );
+                return;
+              }
+              if (node.kind === "fact") {
+                openGraphFileDialog(
+                  MEMORY_FILE_NAME,
+                  memoryContent,
+                  params.params.onRequestUpdate,
+                );
+                return;
+              }
+              if (node.kind !== "file" || !node.fileName) {
+                return;
+              }
+              params.params.onSelectFile(node.fileName);
+              const nextContent =
+                params.params.agentFileDrafts[node.fileName] ??
+                params.params.agentFileContents[node.fileName] ??
+                "";
+              openGraphFileDialog(node.fileName, nextContent, params.params.onRequestUpdate);
+            }}
+          ></agent-files-force-graph>
+        </div>
+      </section>
+      ${graphDialogMode !== "closed"
+        ? html`
+            <div
+              class="agent-files-graph-dialog"
+              @click=${(e: Event) => {
+                if (e.target === e.currentTarget) {
+                  closeGraphDialog(params.params.onRequestUpdate);
+                }
+              }}
+            >
+              ${graphDialogMode === "memory"
+                ? html`
+                    <div class="md-preview-dialog__panel agent-files-graph-dialog__panel">
+                      <div class="md-preview-dialog__header">
+                        <div>
+                          <div class="md-preview-dialog__title">Add memory node</div>
+                          <div class="agent-files-graph__dialog-sub">
+                            Save a fact under ${graphDialogParentLabel || "this node"} in ${MEMORY_FILE_NAME}.
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          class="btn btn--sm"
+                          @click=${() => closeGraphDialog(params.params.onRequestUpdate)}
+                        >
+                          ${icons.x} Close
+                        </button>
+                      </div>
+                      <div class="md-preview-dialog__body agent-files-graph-dialog__body">
+                        <textarea
+                          class="agent-files-textarea agent-files-graph-dialog__textarea"
+                          .value=${graphDialogDraft}
+                          @input=${(e: Event) => {
+                            graphDialogDraft = (e.target as HTMLTextAreaElement).value;
+                            params.params.onRequestUpdate();
+                          }}
+                          placeholder="Describe the fact Lumeris should always remember."
+                        ></textarea>
+                        <button
+                          type="button"
+                          class="btn btn--sm primary"
+                          @click=${() => {
+                            const value = graphDialogDraft.trim();
+                            const parentId = graphDialogParentId ?? DEFAULT_MEMORY_PARENT_ID;
+                            if (!value) {
+                              return;
+                            }
+                            params.params.onMemoryFactAdd(encodeMemoryFact(parentId, value));
+                            closeGraphDialog(params.params.onRequestUpdate);
+                          }}
+                        >
+                          Save node
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                  <div class="agent-files-graph__canvas" role="img" aria-label="Assistant memory graph">
-                    <agent-files-force-graph
-                      .nodes=${graph.nodes}
-                      .links=${graph.links}
-                      .categories=${graph.categories}
-                      .onNodeActivate=${(node: AgentFilesForceGraphNode) => {
-                        if (node.kind === "add") {
-                          const parentNode = graph.nodes.find(
-                            (candidate) => candidate.id === (node.parentId ?? DEFAULT_MEMORY_PARENT_ID),
-                          );
-                          openGraphMemoryDialogForParent(
-                            node.parentId ?? DEFAULT_MEMORY_PARENT_ID,
-                            parentNode?.name ?? "Lumeris",
-                            params.onRequestUpdate,
-                          );
-                          return;
-                        }
-                        if (node.kind === "fact") {
-                          openGraphFileDialog(
-                            MEMORY_FILE_NAME,
-                            memoryContent,
-                            params.onRequestUpdate,
-                          );
-                          return;
-                        }
-                        if (node.kind !== "file" || !node.fileName) {
-                          return;
-                        }
-                        params.onSelectFile(node.fileName);
-                        const nextContent =
-                          params.agentFileDrafts[node.fileName] ??
-                          params.agentFileContents[node.fileName] ??
-                          "";
-                        openGraphFileDialog(node.fileName, nextContent, params.onRequestUpdate);
-                      }}
-                    ></agent-files-force-graph>
-                  </div>
-                </section>
-                ${graphDialogMode !== "closed"
+                  `
+                : fileDialogOpen && selectedDialogFile
                   ? html`
-                      <div
-                        class="agent-files-graph-dialog"
-                        @click=${(e: Event) => {
-                          if (e.target === e.currentTarget) {
-                            closeGraphDialog(params.onRequestUpdate);
-                          }
-                        }}
-                      >
-                        ${graphDialogMode === "memory"
-                          ? html`
-                              <div class="md-preview-dialog__panel agent-files-graph-dialog__panel">
-                                <div class="md-preview-dialog__header">
-                                  <div>
-                                    <div class="md-preview-dialog__title">Add memory node</div>
-                                    <div class="agent-files-graph__dialog-sub">
-                                      Save a fact under ${graphDialogParentLabel || "this node"} in ${MEMORY_FILE_NAME}.
-                                    </div>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    class="btn btn--sm"
-                                    @click=${() => closeGraphDialog(params.onRequestUpdate)}
-                                  >
-                                    ${icons.x} Close
-                                  </button>
-                                </div>
-                                <div class="md-preview-dialog__body agent-files-graph-dialog__body">
-                                  <textarea
-                                    class="agent-files-textarea agent-files-graph-dialog__textarea"
-                                    .value=${graphDialogDraft}
-                                    @input=${(e: Event) => {
-                                      graphDialogDraft = (e.target as HTMLTextAreaElement).value;
-                                      params.onRequestUpdate();
-                                    }}
-                                    placeholder="Опишите факт, который Lumeris должен помнить всегда."
-                                  ></textarea>
-                                  <button
-                                    type="button"
-                                    class="btn btn--sm primary"
-                                    @click=${() => {
-                                      const value = graphDialogDraft.trim();
-                                      const parentId = graphDialogParentId ?? DEFAULT_MEMORY_PARENT_ID;
-                                      if (!value) {
-                                        return;
-                                      }
-                                      params.onMemoryFactAdd(encodeMemoryFact(parentId, value));
-                                      closeGraphDialog(params.onRequestUpdate);
-                                    }}
-                                  >
-                                    Save node
-                                  </button>
-                                </div>
-                              </div>
-                            `
-                          : fileDialogOpen && selectedDialogFile
-                            ? html`
-                                <div class="md-preview-dialog__panel agent-files-graph-dialog__panel">
-                                  <div class="md-preview-dialog__header">
-                                    <div>
-                                      <div class="md-preview-dialog__title mono">${selectedDialogFile}</div>
-                                      <div class="agent-files-graph__dialog-sub">
-                                        ${describeWorkspaceFile(selectedDialogFile).detail}
-                                      </div>
-                                    </div>
-                                    <div class="md-preview-dialog__actions">
-                                      <button
-                                        type="button"
-                                        class="btn btn--sm"
-                                        @click=${() => {
-                                          graphDialogDraft = dialogBase;
-                                          params.onRequestUpdate();
-                                        }}
-                                      >
-                                        Reset
-                                      </button>
-                                      <button
-                                        type="button"
-                                        class="btn btn--sm primary"
-                                        @click=${() => {
-                                          params.onFileDraftChange(selectedDialogFile, graphDialogDraft);
-                                          params.onFileSave(selectedDialogFile);
-                                          closeGraphDialog(params.onRequestUpdate);
-                                        }}
-                                      >
-                                        Save
-                                      </button>
-                                      <button
-                                        type="button"
-                                        class="btn btn--sm"
-                                        @click=${() => closeGraphDialog(params.onRequestUpdate)}
-                                      >
-                                        ${icons.x} Close
-                                      </button>
-                                    </div>
-                                  </div>
-                                  <div class="md-preview-dialog__body agent-files-graph-dialog__body">
-                                    <textarea
-                                      class="agent-files-textarea agent-files-graph-dialog__textarea"
-                                      .value=${dialogDraft}
-                                      ?disabled=${params.automationLocked && selectedDialogFile === "HEARTBEAT.md"}
-                                      @input=${(e: Event) => {
-                                        graphDialogDraft = (e.target as HTMLTextAreaElement).value;
-                                        params.onRequestUpdate();
-                                      }}
-                                    ></textarea>
-                                  </div>
-                                </div>
-                              `
-                            : nothing}
+                      <div class="md-preview-dialog__panel agent-files-graph-dialog__panel">
+                        <div class="md-preview-dialog__header">
+                          <div>
+                            <div class="md-preview-dialog__title mono">${selectedDialogFile}</div>
+                            <div class="agent-files-graph__dialog-sub">
+                              ${describeWorkspaceFile(selectedDialogFile).detail}
+                            </div>
+                          </div>
+                          <div class="md-preview-dialog__actions">
+                            <button
+                              type="button"
+                              class="btn btn--sm"
+                              @click=${() => {
+                                graphDialogDraft = dialogBase;
+                                params.params.onRequestUpdate();
+                              }}
+                            >
+                              Reset
+                            </button>
+                            <button
+                              type="button"
+                              class="btn btn--sm primary"
+                              @click=${() => {
+                                params.params.onFileDraftChange(selectedDialogFile, graphDialogDraft);
+                                params.params.onFileSave(selectedDialogFile);
+                                closeGraphDialog(params.params.onRequestUpdate);
+                              }}
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              class="btn btn--sm"
+                              @click=${() => closeGraphDialog(params.params.onRequestUpdate)}
+                            >
+                              ${icons.x} Close
+                            </button>
+                          </div>
+                        </div>
+                        <div class="md-preview-dialog__body agent-files-graph-dialog__body">
+                          <textarea
+                            class="agent-files-textarea agent-files-graph-dialog__textarea"
+                            .value=${dialogDraft}
+                            ?disabled=${params.params.automationLocked &&
+                            selectedDialogFile === "HEARTBEAT.md"}
+                            @input=${(e: Event) => {
+                              graphDialogDraft = (e.target as HTMLTextAreaElement).value;
+                              params.params.onRequestUpdate();
+                            }}
+                          ></textarea>
+                        </div>
                       </div>
                     `
                   : nothing}
-              </div>
-            `}
-    </section>
+            </div>
+          `
+        : nothing}
+    </div>
   `;
 }

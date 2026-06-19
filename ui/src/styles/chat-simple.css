@@ -837,11 +837,14 @@
 }
 
 .chs-terminal-btn {
+  width: 38px;
+  min-width: 38px;
   min-height: 38px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 13px;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
   border: 1px solid color-mix(in srgb, var(--cbr) 72%, transparent);
   border-radius: 14px;
   background:
@@ -894,11 +897,6 @@
 
 .chs-terminal-btn__glyph svg [fill]:not([fill="none"]) {
   fill: currentColor;
-}
-
-.chs-terminal-btn__label {
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .chs-chat-settings {

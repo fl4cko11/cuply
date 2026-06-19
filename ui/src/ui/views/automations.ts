@@ -1,4 +1,5 @@
 import { html, nothing } from "lit";
+import type { CronJobPatch } from "../../../../src/cron/types.js";
 import {
   AUTOMATION_PRESETS,
   resolveAutomationPresetKeyFromCronJob,
@@ -16,8 +17,6 @@ export type AutomationView =
   | "your-cron-jobs"
   | "your-cron-runs";
 
-type AutomationAccent = "lime" | "cyan" | "pink" | "amber";
-
 type AutomationPreview = {
   id: string;
   title: string;
@@ -33,12 +32,24 @@ type AutomationPreview = {
     generations: string;
     users: string;
   };
-  accent: AutomationAccent;
 };
 
 type StoreAutomationEntry = AutomationPreview & {
   presetKey: AutomationPresetKey | null;
   connectedJob: CronJob | null;
+};
+
+type ConnectedAutomationDraft = {
+  name: string;
+  description: string;
+  enabled: boolean;
+  prompt: string;
+  scheduleKind: "at" | "every" | "cron";
+  scheduleValue: string;
+  scheduleTimezone: string;
+  deliveryMode: "none" | "announce" | "webhook";
+  deliveryChannel: string;
+  deliveryTarget: string;
 };
 
 export type AutomationsProps = {
@@ -63,6 +74,8 @@ export type AutomationsProps = {
   onStartCustomInChat: () => void;
   onStartEditInChat: (job: CronJob) => void;
   onStartCloneInChat: (job: CronJob) => void;
+  onUpdateConnectedAutomation: (job: CronJob, patch: CronJobPatch) => void;
+  onPreviewStateChange: () => void;
 };
 
 const PREVIEW_COPY: Record<AutomationPresetKey | "custom-cron", Omit<AutomationPreview, "id">> = {
@@ -89,7 +102,6 @@ const PREVIEW_COPY: Record<AutomationPresetKey | "custom-cron", Omit<AutomationP
       generations: "Any cadence",
       users: "Manual design",
     },
-    accent: "amber",
   },
   "daily-news-summary": {
     title: "Daily News Summary",
@@ -115,7 +127,6 @@ const PREVIEW_COPY: Record<AutomationPresetKey | "custom-cron", Omit<AutomationP
       generations: "8 AM brief",
       users: "Exec teams",
     },
-    accent: "lime",
   },
   "message-summary": {
     title: "Message Summary",
@@ -141,7 +152,6 @@ const PREVIEW_COPY: Record<AutomationPresetKey | "custom-cron", Omit<AutomationP
       generations: "Inbox digest",
       users: "Founders",
     },
-    accent: "pink",
   },
   "calendar-assistant": {
     title: "Calendar Assistant",
@@ -167,19 +177,17 @@ const PREVIEW_COPY: Record<AutomationPresetKey | "custom-cron", Omit<AutomationP
       generations: "Day prep",
       users: "Operators",
     },
-    accent: "cyan",
   },
 };
+
+let editingConnectedAutomationId: string | null = null;
+let connectedAutomationDrafts: Record<string, ConnectedAutomationDraft> = {};
 
 function ensureDialogOpen(el?: Element | null) {
   if (!(el instanceof HTMLDialogElement) || el.open) {
     return;
   }
   el.showModal();
-}
-
-function accentClass(accent: AutomationAccent) {
-  return `automation-card--${accent}`;
 }
 
 function buildStoreEntries(cronJobs: CronJob[]): StoreAutomationEntry[] {
@@ -191,7 +199,7 @@ function buildStoreEntries(cronJobs: CronJob[]): StoreAutomationEntry[] {
     }
   }
 
-  const entries: StoreAutomationEntry[] = [
+  return [
     {
       id: "custom-cron",
       presetKey: null,
@@ -205,8 +213,6 @@ function buildStoreEntries(cronJobs: CronJob[]): StoreAutomationEntry[] {
       ...PREVIEW_COPY[preset.key],
     })),
   ];
-
-  return entries;
 }
 
 function buildConnectedEntries(cronJobs: CronJob[]): StoreAutomationEntry[] {
@@ -220,23 +226,181 @@ function buildConnectedEntries(cronJobs: CronJob[]): StoreAutomationEntry[] {
       ...preview,
       title: job.name || preview.title,
       subtitle: preview.subtitle,
-      description:
-        preview.description ??
-        (job.description?.trim() || "Connected automation ready to run on schedule."),
+      description: job.description?.trim() || "Connected automation ready to run on schedule.",
     };
   });
 }
 
-function renderAutomationMedia(entry: StoreAutomationEntry) {
-  return html`
-    <div class="automation-card__media ${accentClass(entry.accent)}">
-      <div class="automation-card__orb"></div>
-      <div class="automation-card__glow"></div>
-      <div class="automation-card__mini-grid">
-        ${Array.from({ length: 9 }).map(() => html`<span></span>`)}
-      </div>
-    </div>
-  `;
+function resolvePayloadPrompt(job: CronJob): string {
+  return job.payload.kind === "agentTurn" ? job.payload.message : job.payload.text;
+}
+
+function resolveScheduleDraft(job: CronJob): Pick<
+  ConnectedAutomationDraft,
+  "scheduleKind" | "scheduleValue" | "scheduleTimezone"
+> {
+  if (job.schedule.kind === "at") {
+    return {
+      scheduleKind: "at",
+      scheduleValue: job.schedule.at,
+      scheduleTimezone: "",
+    };
+  }
+  if (job.schedule.kind === "every") {
+    return {
+      scheduleKind: "every",
+      scheduleValue: String(Math.max(1, Math.round(job.schedule.everyMs / 60_000))),
+      scheduleTimezone: "",
+    };
+  }
+  return {
+    scheduleKind: "cron",
+    scheduleValue: job.schedule.expr,
+    scheduleTimezone: job.schedule.tz ?? "",
+  };
+}
+
+function ensureConnectedAutomationDraft(job: CronJob): ConnectedAutomationDraft {
+  const existing = connectedAutomationDrafts[job.id];
+  if (existing) {
+    return existing;
+  }
+  const schedule = resolveScheduleDraft(job);
+  const draft: ConnectedAutomationDraft = {
+    name: job.name,
+    description: job.description ?? "",
+    enabled: job.enabled,
+    prompt: resolvePayloadPrompt(job),
+    scheduleKind: schedule.scheduleKind,
+    scheduleValue: schedule.scheduleValue,
+    scheduleTimezone: schedule.scheduleTimezone,
+    deliveryMode: job.delivery?.mode ?? "none",
+    deliveryChannel: job.delivery?.channel ?? "last",
+    deliveryTarget: job.delivery?.to ?? "",
+  };
+  connectedAutomationDrafts[job.id] = draft;
+  return draft;
+}
+
+function updateConnectedAutomationDraft(
+  jobId: string,
+  patch: Partial<ConnectedAutomationDraft>,
+): ConnectedAutomationDraft {
+  const next = {
+    ...(connectedAutomationDrafts[jobId] ?? {
+      name: "",
+      description: "",
+      enabled: true,
+      prompt: "",
+      scheduleKind: "cron" as const,
+      scheduleValue: "",
+      scheduleTimezone: "",
+      deliveryMode: "none" as const,
+      deliveryChannel: "last",
+      deliveryTarget: "",
+    }),
+    ...patch,
+  };
+  connectedAutomationDrafts = {
+    ...connectedAutomationDrafts,
+    [jobId]: next,
+  };
+  return next;
+}
+
+function resetConnectedAutomationDraft(job: CronJob): ConnectedAutomationDraft {
+  delete connectedAutomationDrafts[job.id];
+  return ensureConnectedAutomationDraft(job);
+}
+
+function buildConnectedAutomationPatch(
+  job: CronJob,
+  draft: ConnectedAutomationDraft,
+): CronJobPatch | null {
+  const name = draft.name.trim();
+  const prompt = draft.prompt.trim();
+  if (!name || !prompt) {
+    return null;
+  }
+
+  let schedule: CronJobPatch["schedule"];
+  if (draft.scheduleKind === "at") {
+    const at = draft.scheduleValue.trim();
+    if (!at || !Number.isFinite(Date.parse(at))) {
+      return null;
+    }
+    schedule = { kind: "at", at };
+  } else if (draft.scheduleKind === "every") {
+    const everyMinutes = Number(draft.scheduleValue.trim());
+    if (!Number.isFinite(everyMinutes) || everyMinutes <= 0) {
+      return null;
+    }
+    schedule = {
+      kind: "every",
+      everyMs: Math.round(everyMinutes * 60_000),
+    };
+  } else {
+    const expr = draft.scheduleValue.trim();
+    if (!expr) {
+      return null;
+    }
+    schedule = {
+      kind: "cron",
+      expr,
+      ...(draft.scheduleTimezone.trim() ? { tz: draft.scheduleTimezone.trim() } : {}),
+    };
+  }
+
+  if (draft.deliveryMode === "webhook" && !draft.deliveryTarget.trim()) {
+    return null;
+  }
+
+  const delivery: CronJobPatch["delivery"] =
+    draft.deliveryMode === "none"
+      ? { mode: "none" }
+      : draft.deliveryMode === "announce"
+        ? {
+            mode: "announce",
+            channel: draft.deliveryChannel.trim() || "last",
+            ...(draft.deliveryTarget.trim() ? { to: draft.deliveryTarget.trim() } : {}),
+          }
+        : {
+            mode: "webhook",
+            to: draft.deliveryTarget.trim(),
+          };
+
+  const payload: CronJobPatch["payload"] =
+    job.payload.kind === "agentTurn"
+      ? {
+          ...job.payload,
+          message: prompt,
+        }
+      : {
+          ...job.payload,
+          text: prompt,
+        };
+
+  return {
+    name,
+    description: draft.description.trim(),
+    enabled: draft.enabled,
+    schedule,
+    delivery,
+    payload,
+  };
+}
+
+function formatConnectedDelivery(job: CronJob): string {
+  const delivery = job.delivery;
+  if (!delivery || delivery.mode === "none") {
+    return "No automatic delivery";
+  }
+  if (delivery.mode === "webhook") {
+    return delivery.to?.trim() ? `Webhook to ${delivery.to}` : "Webhook delivery";
+  }
+  const channel = delivery.channel?.trim() || "last channel";
+  const target = delivery.to?.trim();
+  return target ? `${channel} to ${target}` : `${channel} delivery`;
 }
 
 function renderAutomationCard(params: {
@@ -253,7 +417,7 @@ function renderAutomationCard(params: {
   return html`
     <button
       type="button"
-      class="automation-card ${accentClass(entry.accent)}"
+      class="automation-card"
       @click=${(event: Event) => {
         const root = (event.currentTarget as HTMLElement).closest(".automations-page");
         const dialog = root?.querySelector<HTMLDialogElement>(
@@ -262,10 +426,11 @@ function renderAutomationCard(params: {
         ensureDialogOpen(dialog);
       }}
     >
-      ${renderAutomationMedia(entry)}
       <div class="automation-card__body">
         <div class="automation-card__top">
-          <span class="automation-card__eyebrow">${mode === "connected" ? "Your automation" : entry.eyebrow}</span>
+          <span class="automation-card__eyebrow">
+            ${mode === "connected" ? "Your automation" : entry.eyebrow}
+          </span>
           <span
             class="ov-status-pill ov-status-pill--${connected ? "ok" : "off"} automation-card__status"
           >
@@ -274,12 +439,266 @@ function renderAutomationCard(params: {
         </div>
         <h3 class="automation-card__title">${entry.title}</h3>
         <p class="automation-card__description">${entry.description}</p>
+        <div class="automation-card__tags">
+          ${entry.tags.map((tag) => html`<span class="chip">${tag}</span>`)}
+        </div>
         <div class="automation-card__footer">
           <span class="automation-card__meta">${meta}</span>
           <span class="automation-card__cta">${cta}</span>
         </div>
       </div>
     </button>
+  `;
+}
+
+function renderConnectedAutomationEditor(params: {
+  job: CronJob;
+  draft: ConnectedAutomationDraft;
+  editing: boolean;
+  automationLocked: boolean;
+  onStartEditInChat: (job: CronJob) => void;
+  onStartCloneInChat: (job: CronJob) => void;
+  onUpdateConnectedAutomation: (job: CronJob, patch: CronJobPatch) => void;
+  onPreviewStateChange: () => void;
+}) {
+  const { draft, job } = params;
+  return html`
+    <div class="automation-preview-dialog__features">
+      <div class="automation-preview-dialog__feature">
+        <span class="automation-preview-dialog__feature-dot"></span>
+        <span>${formatNextRun(job) ?? "No next run scheduled yet"}</span>
+      </div>
+      <div class="automation-preview-dialog__feature">
+        <span class="automation-preview-dialog__feature-dot"></span>
+        <span>${formatConnectedDelivery(job)}</span>
+      </div>
+      <div class="automation-preview-dialog__feature">
+        <span class="automation-preview-dialog__feature-dot"></span>
+        <span>${draft.enabled ? "Enabled and ready to run" : "Disabled until you turn it back on"}</span>
+      </div>
+    </div>
+
+    ${params.editing
+      ? html`
+          <div class="automation-preview-dialog__edit-grid">
+            <label class="field">
+              <span>Name</span>
+              <input
+                .value=${draft.name}
+                @input=${(event: Event) => {
+                  updateConnectedAutomationDraft(job.id, {
+                    name: (event.currentTarget as HTMLInputElement).value,
+                  });
+                }}
+              />
+            </label>
+            <label class="field">
+              <span>Description</span>
+              <input
+                .value=${draft.description}
+                @input=${(event: Event) => {
+                  updateConnectedAutomationDraft(job.id, {
+                    description: (event.currentTarget as HTMLInputElement).value,
+                  });
+                }}
+              />
+            </label>
+            <div class="field automation-preview-dialog__toggle">
+              <span>State</span>
+              <label class="field-inline checkbox">
+                <input
+                  type="checkbox"
+                  .checked=${draft.enabled}
+                  @change=${(event: Event) => {
+                    updateConnectedAutomationDraft(job.id, {
+                      enabled: (event.currentTarget as HTMLInputElement).checked,
+                    });
+                    params.onPreviewStateChange();
+                  }}
+                />
+                <span>Enabled</span>
+              </label>
+            </div>
+            <label class="field" style="grid-column: 1 / -1;">
+              <span>Prompt</span>
+              <textarea
+                rows="6"
+                .value=${draft.prompt}
+                @input=${(event: Event) => {
+                  updateConnectedAutomationDraft(job.id, {
+                    prompt: (event.currentTarget as HTMLTextAreaElement).value,
+                  });
+                }}
+              ></textarea>
+            </label>
+            <label class="field">
+              <span>Schedule type</span>
+              <select
+                .value=${draft.scheduleKind}
+                @change=${(event: Event) => {
+                  updateConnectedAutomationDraft(job.id, {
+                    scheduleKind: (event.currentTarget as HTMLSelectElement)
+                      .value as ConnectedAutomationDraft["scheduleKind"],
+                  });
+                  params.onPreviewStateChange();
+                }}
+              >
+                <option value="cron">Cron</option>
+                <option value="every">Every N minutes</option>
+                <option value="at">Run once</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>
+                ${draft.scheduleKind === "cron"
+                  ? "Cron expression"
+                  : draft.scheduleKind === "every"
+                    ? "Minutes"
+                    : "ISO datetime"}
+              </span>
+              <input
+                .value=${draft.scheduleValue}
+                @input=${(event: Event) => {
+                  updateConnectedAutomationDraft(job.id, {
+                    scheduleValue: (event.currentTarget as HTMLInputElement).value,
+                  });
+                }}
+              />
+            </label>
+            ${draft.scheduleKind === "cron"
+              ? html`
+                  <label class="field">
+                    <span>Timezone</span>
+                    <input
+                      .value=${draft.scheduleTimezone}
+                      @input=${(event: Event) => {
+                        updateConnectedAutomationDraft(job.id, {
+                          scheduleTimezone: (event.currentTarget as HTMLInputElement).value,
+                        });
+                      }}
+                    />
+                  </label>
+                `
+              : nothing}
+            <label class="field">
+              <span>Delivery</span>
+              <select
+                .value=${draft.deliveryMode}
+                @change=${(event: Event) => {
+                  updateConnectedAutomationDraft(job.id, {
+                    deliveryMode: (event.currentTarget as HTMLSelectElement)
+                      .value as ConnectedAutomationDraft["deliveryMode"],
+                  });
+                  params.onPreviewStateChange();
+                }}
+              >
+                <option value="none">None</option>
+                <option value="announce">Announce</option>
+                <option value="webhook">Webhook</option>
+              </select>
+            </label>
+            ${draft.deliveryMode === "announce"
+              ? html`
+                  <label class="field">
+                    <span>Channel</span>
+                    <input
+                      .value=${draft.deliveryChannel}
+                      @input=${(event: Event) => {
+                        updateConnectedAutomationDraft(job.id, {
+                          deliveryChannel: (event.currentTarget as HTMLInputElement).value,
+                        });
+                      }}
+                    />
+                  </label>
+                `
+              : nothing}
+            ${draft.deliveryMode !== "none"
+              ? html`
+                  <label class="field" style="grid-column: 1 / -1;">
+                    <span>${draft.deliveryMode === "webhook" ? "Webhook URL" : "Target"}</span>
+                    <input
+                      .value=${draft.deliveryTarget}
+                      @input=${(event: Event) => {
+                        updateConnectedAutomationDraft(job.id, {
+                          deliveryTarget: (event.currentTarget as HTMLInputElement).value,
+                        });
+                      }}
+                    />
+                  </label>
+                `
+              : nothing}
+          </div>
+        `
+      : html`
+          <div class="automation-preview-dialog__sample">
+            <div class="automation-preview-dialog__sample-title">Saved prompt</div>
+            <div class="automation-preview-dialog__sample-body">
+              <div>${draft.prompt || "No prompt saved yet."}</div>
+            </div>
+          </div>
+        `}
+
+    <div class="automation-preview-dialog__actions">
+      ${params.editing
+        ? html`
+            <button
+              type="button"
+              class="btn primary automation-preview-dialog__primary"
+              ?disabled=${params.automationLocked}
+              @click=${() => {
+                const patch = buildConnectedAutomationPatch(job, draft);
+                if (!patch) {
+                  return;
+                }
+                params.onUpdateConnectedAutomation(job, patch);
+                editingConnectedAutomationId = null;
+                params.onPreviewStateChange();
+              }}
+            >
+              Save changes
+            </button>
+            <button
+              type="button"
+              class="btn automation-preview-dialog__secondary"
+              @click=${() => {
+                resetConnectedAutomationDraft(job);
+                editingConnectedAutomationId = null;
+                params.onPreviewStateChange();
+              }}
+            >
+              Cancel
+            </button>
+          `
+        : html`
+            <button
+              type="button"
+              class="btn primary automation-preview-dialog__primary"
+              ?disabled=${params.automationLocked}
+              @click=${() => {
+                editingConnectedAutomationId = job.id;
+                params.onPreviewStateChange();
+              }}
+            >
+              Edit here
+            </button>
+            <button
+              type="button"
+              class="btn automation-preview-dialog__secondary"
+              ?disabled=${params.automationLocked}
+              @click=${() => params.onStartEditInChat(job)}
+            >
+              Edit in chat
+            </button>
+            <button
+              type="button"
+              class="btn automation-preview-dialog__secondary"
+              ?disabled=${params.automationLocked}
+              @click=${() => params.onStartCloneInChat(job)}
+            >
+              Clone in chat
+            </button>
+          `}
+    </div>
   `;
 }
 
@@ -290,16 +709,21 @@ function renderAutomationPreviewDialog(params: {
   onStartPresetInChat: (key: AutomationPresetKey) => void;
   onStartEditInChat: (job: CronJob) => void;
   onStartCloneInChat: (job: CronJob) => void;
+  onUpdateConnectedAutomation: (job: CronJob, patch: CronJobPatch) => void;
+  onPreviewStateChange: () => void;
 }) {
   const { entry } = params;
   const connectedJob = entry.connectedJob;
+  const connectedDraft = connectedJob ? ensureConnectedAutomationDraft(connectedJob) : null;
+  const editingConnected = Boolean(connectedJob && editingConnectedAutomationId === connectedJob.id);
+
   return html`
     <dialog
       class="md-preview-dialog automation-preview-dialog"
       data-automation-preview=${entry.id}
-      @click=${(e: Event) => {
-        const dialog = e.currentTarget as HTMLDialogElement;
-        if (e.target === dialog) {
+      @click=${(event: Event) => {
+        const dialog = event.currentTarget as HTMLDialogElement;
+        if (event.target === dialog) {
           dialog.close();
         }
       }}
@@ -309,98 +733,134 @@ function renderAutomationPreviewDialog(params: {
           <button
             type="button"
             class="btn btn--sm automation-preview-dialog__back"
-            @click=${(e: Event) => {
-              (e.currentTarget as HTMLElement).closest("dialog")?.close();
+            @click=${(event: Event) => {
+              (event.currentTarget as HTMLElement).closest("dialog")?.close();
             }}
           >
             Back to marketplace
           </button>
         </div>
         <div class="automation-preview-dialog__hero">
-          <div class="automation-preview-dialog__visual ${accentClass(entry.accent)}">
-            <div class="automation-preview-dialog__orb"></div>
-          </div>
           <div class="automation-preview-dialog__copy">
-            <div class="automation-preview-dialog__eyebrow">${entry.eyebrow}</div>
-            <h2 class="automation-preview-dialog__title">${entry.title}</h2>
-            <div class="automation-preview-dialog__subtitle">${entry.subtitle}</div>
+            <div class="automation-preview-dialog__eyebrow">
+              ${connectedJob ? "Your automation" : entry.eyebrow}
+            </div>
+            <h2 class="automation-preview-dialog__title">
+              ${connectedDraft ? connectedDraft.name || entry.title : entry.title}
+            </h2>
+            <div class="automation-preview-dialog__subtitle">
+              ${connectedJob
+                ? connectedDraft?.description?.trim() ||
+                  "Saved automation configuration for this workspace."
+                : entry.subtitle}
+            </div>
             <div class="automation-preview-dialog__chips">
               ${entry.tags.map((tag) => html`<span class="chip">${tag}</span>`)}
             </div>
-            <div class="automation-preview-dialog__features">
-              ${entry.features.map(
-                (feature) => html`
-                  <div class="automation-preview-dialog__feature">
-                    <span class="automation-preview-dialog__feature-dot"></span>
-                    <span>${feature}</span>
+
+            ${connectedJob && connectedDraft
+              ? renderConnectedAutomationEditor({
+                  job: connectedJob,
+                  draft: connectedDraft,
+                  editing: editingConnected,
+                  automationLocked: params.automationLocked,
+                  onStartEditInChat: params.onStartEditInChat,
+                  onStartCloneInChat: params.onStartCloneInChat,
+                  onUpdateConnectedAutomation: params.onUpdateConnectedAutomation,
+                  onPreviewStateChange: params.onPreviewStateChange,
+                })
+              : html`
+                  <div class="automation-preview-dialog__features">
+                    ${entry.features.map(
+                      (feature) => html`
+                        <div class="automation-preview-dialog__feature">
+                          <span class="automation-preview-dialog__feature-dot"></span>
+                          <span>${feature}</span>
+                        </div>
+                      `,
+                    )}
                   </div>
-                `,
-              )}
-            </div>
-            <div class="automation-preview-dialog__actions">
-              ${connectedJob
-                ? html`
-                    <button
-                      type="button"
-                      class="btn primary automation-preview-dialog__primary"
-                      ?disabled=${params.automationLocked}
-                      @click=${() => params.onStartEditInChat(connectedJob)}
-                    >
-                      Edit in chat
-                    </button>
-                    <button
-                      type="button"
-                      class="btn automation-preview-dialog__secondary"
-                      ?disabled=${params.automationLocked}
-                      @click=${() => params.onStartCloneInChat(connectedJob)}
-                    >
-                      Clone in chat
-                    </button>
-                  `
-                : entry.presetKey
-                  ? html`
-                      <button
-                        type="button"
-                        class="btn primary automation-preview-dialog__primary"
-                        ?disabled=${params.automationLocked}
-                        @click=${() => params.onStartPresetInChat(entry.presetKey as AutomationPresetKey)}
-                      >
-                        Add in chat
-                      </button>
-                    `
-                  : html`
-                      <button
-                        type="button"
-                        class="btn primary automation-preview-dialog__primary"
-                        ?disabled=${params.automationLocked}
-                        @click=${params.onStartCustomInChat}
-                      >
-                        Add in chat
-                      </button>
-                    `}
-            </div>
+                  <div class="automation-preview-dialog__actions">
+                    ${entry.presetKey
+                      ? html`
+                          <button
+                            type="button"
+                            class="btn primary automation-preview-dialog__primary"
+                            ?disabled=${params.automationLocked}
+                            @click=${() =>
+                              params.onStartPresetInChat(entry.presetKey as AutomationPresetKey)}
+                          >
+                            Add in chat
+                          </button>
+                        `
+                      : html`
+                          <button
+                            type="button"
+                            class="btn primary automation-preview-dialog__primary"
+                            ?disabled=${params.automationLocked}
+                            @click=${params.onStartCustomInChat}
+                          >
+                            Add in chat
+                          </button>
+                        `}
+                  </div>
+                `}
           </div>
         </div>
-        <div class="automation-preview-dialog__metrics">
-          <div class="automation-preview-dialog__metric">
-            <div class="automation-preview-dialog__metric-value">${entry.stats.usage}</div>
-            <div class="automation-preview-dialog__metric-label">Usage style</div>
-          </div>
-          <div class="automation-preview-dialog__metric">
-            <div class="automation-preview-dialog__metric-value">${entry.stats.generations}</div>
-            <div class="automation-preview-dialog__metric-label">Cadence</div>
-          </div>
-          <div class="automation-preview-dialog__metric">
-            <div class="automation-preview-dialog__metric-value">${entry.stats.users}</div>
-            <div class="automation-preview-dialog__metric-label">Best for</div>
-          </div>
-        </div>
-        <div class="automation-preview-dialog__sample">
-          <div class="automation-preview-dialog__sample-title">${entry.sampleTitle}</div>
-          <div class="automation-preview-dialog__sample-body">
-            ${entry.sampleLines.map((line) => html`<div>${line}</div>`)}
-          </div>
-        </div>
+
+        ${connectedJob
+          ? html`
+              <div class="automation-preview-dialog__metrics">
+                <div class="automation-preview-dialog__metric">
+                  <div class="automation-preview-dialog__metric-value">
+                    ${connectedDraft?.enabled ? "Active" : "Paused"}
+                  </div>
+                  <div class="automation-preview-dialog__metric-label">State</div>
+                </div>
+                <div class="automation-preview-dialog__metric">
+                  <div class="automation-preview-dialog__metric-value">
+                    ${connectedDraft?.scheduleKind === "every"
+                      ? "Every"
+                      : connectedDraft?.scheduleKind === "at"
+                        ? "Once"
+                        : "Cron"}
+                  </div>
+                  <div class="automation-preview-dialog__metric-label">Schedule</div>
+                </div>
+                <div class="automation-preview-dialog__metric">
+                  <div class="automation-preview-dialog__metric-value">
+                    ${connectedDraft?.deliveryMode === "announce"
+                      ? "Announce"
+                      : connectedDraft?.deliveryMode === "webhook"
+                        ? "Webhook"
+                        : "None"}
+                  </div>
+                  <div class="automation-preview-dialog__metric-label">Delivery</div>
+                </div>
+              </div>
+            `
+          : html`
+              <div class="automation-preview-dialog__metrics">
+                <div class="automation-preview-dialog__metric">
+                  <div class="automation-preview-dialog__metric-value">${entry.stats.usage}</div>
+                  <div class="automation-preview-dialog__metric-label">Usage style</div>
+                </div>
+                <div class="automation-preview-dialog__metric">
+                  <div class="automation-preview-dialog__metric-value">${entry.stats.generations}</div>
+                  <div class="automation-preview-dialog__metric-label">Cadence</div>
+                </div>
+                <div class="automation-preview-dialog__metric">
+                  <div class="automation-preview-dialog__metric-value">${entry.stats.users}</div>
+                  <div class="automation-preview-dialog__metric-label">Best for</div>
+                </div>
+              </div>
+              <div class="automation-preview-dialog__sample">
+                <div class="automation-preview-dialog__sample-title">${entry.sampleTitle}</div>
+                <div class="automation-preview-dialog__sample-body">
+                  ${entry.sampleLines.map((line) => html`<div>${line}</div>`)}
+                </div>
+              </div>
+            `}
       </div>
     </dialog>
   `;
@@ -451,7 +911,7 @@ export function renderAutomations(props: AutomationsProps) {
 
       ${renderSection({
         title: "Your Automations",
-        subtitle: "Connected automations live here. Open one to review it or edit it through chat.",
+        subtitle: "Connected automations live here. Open one to review it or edit it directly.",
         entries: connectedEntries,
         mode: "connected",
         emptyText: "Add your first automation from the Automations Store below.",
@@ -472,6 +932,8 @@ export function renderAutomations(props: AutomationsProps) {
           onStartPresetInChat: props.onStartPresetInChat,
           onStartEditInChat: props.onStartEditInChat,
           onStartCloneInChat: props.onStartCloneInChat,
+          onUpdateConnectedAutomation: props.onUpdateConnectedAutomation,
+          onPreviewStateChange: props.onPreviewStateChange,
         }),
       )}
     </div>

@@ -283,6 +283,29 @@ export async function isWorkspaceBootstrapPending(dir: string): Promise<boolean>
   return (await resolveWorkspaceBootstrapStatus(dir)) === "pending";
 }
 
+export async function completeWorkspaceBootstrap(dir: string): Promise<void> {
+  const resolvedDir = resolveUserPath(dir);
+  const bootstrapPath = path.join(resolvedDir, DEFAULT_BOOTSTRAP_FILENAME);
+  const statePath = resolveWorkspaceStatePath(resolvedDir);
+
+  try {
+    await fs.unlink(bootstrapPath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") {
+      throw error;
+    }
+  }
+
+  const state = await readWorkspaceSetupState(statePath);
+  const nowIso = new Date().toISOString();
+  const nextState: WorkspaceSetupState = {
+    ...state,
+    bootstrapSeededAt: state.bootstrapSeededAt ?? nowIso,
+    setupCompletedAt: nowIso,
+  };
+  await writeWorkspaceSetupState(statePath, nextState);
+}
+
 async function writeWorkspaceSetupState(
   statePath: string,
   state: WorkspaceSetupState,

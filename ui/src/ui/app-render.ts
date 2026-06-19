@@ -63,6 +63,7 @@ import {
 } from "./controllers/config.ts";
 import { cloneConfigObject, serializeConfigForm } from "./controllers/config/form-utils.ts";
 import {
+  loadCronStatus,
   loadCronJobsPage,
   loadCronRuns,
   loadMoreCronRuns,
@@ -79,6 +80,7 @@ import {
   getVisibleCronJobs,
   updateCronJobsFilter,
   updateCronRunsFilter,
+  withCronBusy,
 } from "./controllers/cron.ts";
 import {
   startCronChatWizard,
@@ -1658,6 +1660,7 @@ export function renderApp(state: AppViewState) {
           if (!configValue) {
             return;
           }
+          state.agentsSelectedId = agentId;
           removeConfigFormValue(state, ["agents", "defaultId"]);
           const list = (getCurrentConfigValue() as { agents?: { list?: unknown[] } } | null)?.agents
             ?.list;
@@ -1672,7 +1675,13 @@ export function renderApp(state: AppViewState) {
           if (targetIndex >= 0) {
             updateConfigFormValue(state, ["agents", "list", targetIndex, "default"], true);
           }
-          void saveAgentsConfig(state);
+          void saveAgentsConfig(state).then(() => {
+            void loadAgentIdentity(state, agentId);
+            void loadAgentFiles(state, agentId);
+            if (state.agentsPanel === "skills") {
+              void loadAgentSkills(state, agentId);
+            }
+          });
           switchChatSession(state, buildAgentMainSessionKey({ agentId }));
         },
         onRequestUpdate: () => {
@@ -2526,6 +2535,19 @@ export function renderApp(state: AppViewState) {
                     resolveAutomationPresetKeyFromCronJob(job) ?? null,
                   );
                 },
+                onUpdateConnectedAutomation: (job, patch) => {
+                  void withCronBusy(state, async (client) => {
+                    await client.request("cron.update", {
+                      id: job.id,
+                      patch,
+                    });
+                    await Promise.all([loadCronJobsPage(state), loadCronStatus(state)]);
+                    requestHostUpdate?.();
+                  });
+                },
+                onPreviewStateChange: () => {
+                  requestHostUpdate?.();
+                },
               }),
             )
           : nothing}
@@ -2746,20 +2768,41 @@ export function renderApp(state: AppViewState) {
                 presetId:
                   state.agentCreatePreset === "blank" ? null : state.agentCreatePreset,
               });
+              state.agentsSelectedId = result.agentId;
               const entryIndex = ensureAgentConfigEntry(state, result.agentId);
               if (entryIndex >= 0) {
+                removeConfigFormValue(state, ["agents", "defaultId"]);
+                const list = (getCurrentConfigValue() as { agents?: { list?: unknown[] } } | null)
+                  ?.agents?.list;
+                if (Array.isArray(list)) {
+                  list.forEach((entry, i) => {
+                    if (entry && typeof entry === "object" && "default" in entry) {
+                      removeConfigFormValue(state, ["agents", "list", i, "default"]);
+                    }
+                  });
+                }
                 updateConfigFormValue(
                   state,
                   ["agents", "list", entryIndex, "description"],
                   description,
                 );
+                updateConfigFormValue(
+                  state,
+                  ["agents", "list", entryIndex, "default"],
+                  true,
+                );
                 await saveAgentsConfig(state);
               }
+              switchChatSession(state, buildAgentMainSessionKey({ agentId: result.agentId }));
               state.agentCreateDialogOpen = false;
               state.agentCreateName = "";
               state.agentCreateDescription = "";
               state.agentCreatePreset = "blank";
               void loadAgentIdentity(state, result.agentId);
+              void loadAgentFiles(state, result.agentId);
+              if (state.agentsPanel === "skills") {
+                void loadAgentSkills(state, result.agentId);
+              }
             } catch (error) {
               state.agentCreateError = String(error);
             } finally {
