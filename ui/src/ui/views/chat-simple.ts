@@ -3,6 +3,10 @@ import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import type { ChatProps } from "./chat.ts";
+import {
+  CHAT_ATTACHMENT_ACCEPT,
+  isSupportedChatAttachmentMimeType,
+} from "../chat/attachment-support.ts";
 import { extractTextCached, extractThinkingCached } from "../chat/message-extract.ts";
 import {
   buildToolCardSidebarContent,
@@ -18,6 +22,7 @@ import {
   type SlashCommandCategory,
 } from "../chat/slash-commands.ts";
 import { icons } from "../icons.ts";
+import type { ChatAttachment } from "../ui-types.ts";
 
 marked.use({ async: false, breaks: true, gfm: true });
 
@@ -40,6 +45,9 @@ const slashState = {
   argItems: [] as string[],
   expanded: false,
 };
+
+let _editingQueueId: string | null = null;
+let _editingQueueDraft = "";
 
 function resetSlashState() {
   slashState.mode = "command";
@@ -295,6 +303,79 @@ function groupMatchesQuery(group: MsgGroup, query: string): boolean {
     if (text.toLowerCase().includes(query)) return true;
   }
   return false;
+}
+
+function formatChatTimestamp(timestamp: number | null | undefined): string | null {
+  if (typeof timestamp !== "number" || !Number.isFinite(timestamp)) {
+    return null;
+  }
+  return new Date(timestamp).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function generateAttachmentId(): string {
+  return `att-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function handleSimpleFileSelect(e: Event, props: ChatProps) {
+  const input = e.target as HTMLInputElement;
+  if (!input.files || !props.onAttachmentsChange) {
+    return;
+  }
+  const current = props.attachments ?? [];
+  const additions: ChatAttachment[] = [];
+  let pending = 0;
+  for (const file of input.files) {
+    if (!isSupportedChatAttachmentMimeType(file.type)) {
+      continue;
+    }
+    pending += 1;
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      additions.push({
+        id: generateAttachmentId(),
+        dataUrl: reader.result as string,
+        mimeType: file.type,
+      });
+      pending -= 1;
+      if (pending === 0) {
+        props.onAttachmentsChange?.([...current, ...additions]);
+      }
+    });
+    reader.readAsDataURL(file);
+  }
+  input.value = "";
+}
+
+function renderSimpleAttachmentPreview(props: ChatProps): TemplateResult | typeof nothing {
+  const attachments = props.attachments ?? [];
+  if (attachments.length === 0) {
+    return nothing;
+  }
+  return html`
+    <div class="chat-attachments-preview chs-attachments-preview">
+      ${attachments.map(
+        (att) => html`
+          <div class="chat-attachment-thumb">
+            <img src=${att.dataUrl} alt="Attachment preview" />
+            <button
+              class="chat-attachment-remove"
+              type="button"
+              aria-label="Remove attachment"
+              @click=${() => {
+                const next = (props.attachments ?? []).filter((a) => a.id !== att.id);
+                props.onAttachmentsChange?.(next);
+              }}
+            >
+              &times;
+            </button>
+          </div>
+        `,
+      )}
+    </div>
+  `;
 }
 
 function groupMessages(messages: unknown[]): MsgGroup[] {
@@ -583,6 +664,8 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
   const hideCronSessions = props.hideCronSessions ?? true;
   const hiddenCronSessionCount = props.hiddenCronSessionCount ?? 0;
   const settingsDisabled = !props.canSend && !props.canAbort;
+  const queuedCount = props.queue.length;
+  const canSubmitDraft = Boolean(props.draft.trim() || (props.attachments?.length ?? 0) > 0);
 
   return html`
     <div class="chs-root ${_logPanelOpen ? "chs-root--panel" : ""}" id="chs-root">
@@ -685,6 +768,13 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                         ${attachments ? html`<div class="chs-attach">${attachments}</div>` : nothing}
                       </div>`;
                     })}
+                    <div class="chs-group-meta">
+                      ${formatChatTimestamp(
+                        g.messages.length > 0
+                          ? normalizeMessage(g.messages[g.messages.length - 1]).timestamp ?? null
+                          : null,
+                      )}
+                    </div>
                   </div>
                 </div>`;
             })}
@@ -713,6 +803,104 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                   <div class="chs-dots"><span></span><span></span><span></span></div>
                 </div>
               </div>` : nothing}
+
+            ${queuedCount > 0
+              ? html`
+                  <div class="chs-queue-block" role="status" aria-live="polite">
+                    <div class="chs-queue-block__head">
+                      <span class="chs-queue-block__eyebrow">Queue</span>
+                      <span class="chs-queue-block__count">${queuedCount}</span>
+                    </div>
+                    <div class="chs-queue-block__list">
+                      ${props.queue.map((item, index) => {
+                        const isEditing = _editingQueueId === item.id;
+                        const summary =
+                          item.text.trim() ||
+                          (item.attachments?.length
+                            ? `Attached file${item.attachments.length > 1 ? "s" : ""} (${item.attachments.length})`
+                            : "Queued message");
+                        return html`
+                          <div class="chs-queue-card">
+                            <div class="chs-queue-card__meta">
+                              <span>Queued #${index + 1}</span>
+                              <span>${formatChatTimestamp(item.createdAt) ?? ""}</span>
+                            </div>
+                            ${isEditing
+                              ? html`
+                                  <textarea
+                                    class="chs-queue-card__editor"
+                                    .value=${_editingQueueDraft}
+                                    @input=${(e: Event) => {
+                                      _editingQueueDraft = (e.target as HTMLTextAreaElement).value;
+                                      requestUpdate();
+                                    }}
+                                  ></textarea>
+                                  <div class="chs-queue-card__actions">
+                                    <button
+                                      type="button"
+                                      class="btn btn--sm"
+                                      @click=${() => {
+                                        _editingQueueId = null;
+                                        _editingQueueDraft = "";
+                                        requestUpdate();
+                                      }}
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="btn btn--sm primary"
+                                      @click=${() => {
+                                        props.onQueueUpdate?.(item.id, _editingQueueDraft);
+                                        _editingQueueId = null;
+                                        _editingQueueDraft = "";
+                                        requestUpdate();
+                                      }}
+                                    >
+                                      Save
+                                    </button>
+                                  </div>
+                                `
+                              : html`
+                                  <div class="chs-queue-card__text">${summary}</div>
+                                  ${item.attachments?.length
+                                    ? html`
+                                        <div class="chs-queue-card__attachments">
+                                          ${item.attachments.length} file${item.attachments.length > 1
+                                            ? "s"
+                                            : ""}
+                                        </div>
+                                      `
+                                    : nothing}
+                                  <div class="chs-queue-card__actions">
+                                    <button
+                                      type="button"
+                                      class="btn btn--sm btn--ghost"
+                                      ?disabled=${!props.onQueueUpdate || Boolean(item.pendingRunId)}
+                                      @click=${() => {
+                                        _editingQueueId = item.id;
+                                        _editingQueueDraft = item.text;
+                                        requestUpdate();
+                                      }}
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="btn btn--sm btn--ghost"
+                                      @click=${() => props.onQueueRemove(item.id)}
+                                    >
+                                      Delete
+                                    </button>
+                                  </div>
+                                `}
+                          </div>
+                        `;
+                      })}
+                    </div>
+                  </div>
+                `
+              : nothing}
 
           </div>
 
@@ -782,6 +970,14 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
               : nothing}
             <div class="chs-input-box">
               ${renderSlashMenu(requestUpdate, props)}
+              ${renderSimpleAttachmentPreview(props)}
+              <input
+                type="file"
+                accept=${CHAT_ATTACHMENT_ACCEPT}
+                multiple
+                class="agent-chat__file-input"
+                @change=${(e: Event) => handleSimpleFileSelect(e, props)}
+              />
               <textarea
                 class="chs-input"
                 placeholder="Message…"
@@ -889,11 +1085,23 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                   }
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
-                    if (props.canSend && props.draft.trim()) props.onSend();
+                    if (props.canSend && canSubmitDraft) props.onSend();
                   }
                 }}
               ></textarea>
               <div class="chs-input-btn-wrap">
+                <button
+                  type="button"
+                  class="chs-attach-btn"
+                  ?disabled=${!props.connected}
+                  title="Attach file"
+                  aria-label="Attach file"
+                  @click=${() => {
+                    document.querySelector<HTMLInputElement>(".agent-chat__file-input")?.click();
+                  }}
+                >
+                  ${icons.paperclip}
+                </button>
                 <button
                   type="button"
                   class="chs-terminal-btn ${_terminalOpen ? "is-active" : ""}"
@@ -995,7 +1203,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                       </svg>
                     </button>`
                   : html`<button class="chs-send-btn"
-                      ?disabled=${!props.canSend || !props.draft.trim()}
+                      ?disabled=${!props.canSend || !canSubmitDraft}
                       @click=${() => props.onSend()}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
                         stroke="currentColor" stroke-width="2.2"

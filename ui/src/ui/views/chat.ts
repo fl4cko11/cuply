@@ -110,6 +110,7 @@ export type ChatProps = {
   onSend: () => void;
   onAbort?: () => void;
   onQueueRemove: (id: string) => void;
+  onQueueUpdate?: (id: string, text: string) => void;
   onDismissSideResult?: () => void;
   onNewSession: () => void;
   onClearHistory?: () => void;
@@ -138,6 +139,8 @@ const deletedMessagesMap = new Map<string, DeletedMessages>();
 const expandedToolCardsBySession = new Map<string, Map<string, boolean>>();
 const initializedToolCardsBySession = new Map<string, Set<string>>();
 const lastAutoExpandPrefBySession = new Map<string, boolean>();
+let editingQueueId: string | null = null;
+let editingQueueDraft = "";
 
 function getInputHistory(sessionKey: string): InputHistory {
   return getOrCreateSessionCacheValue(inputHistories, sessionKey, () => new InputHistory());
@@ -470,6 +473,16 @@ function renderFallbackIndicator(status: FallbackStatus | null | undefined) {
 
 function generateAttachmentId(): string {
   return `att-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function formatChatTimestamp(timestamp: number | null | undefined): string | null {
+  if (typeof timestamp !== "number" || !Number.isFinite(timestamp)) {
+    return null;
+  }
+  return new Date(timestamp).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 function handlePaste(e: ClipboardEvent, props: ChatProps) {
@@ -1383,24 +1396,83 @@ export function renderChat(props: ChatProps) {
             <div class="chat-queue" role="status" aria-live="polite">
               <div class="chat-queue__title">Queued (${props.queue.length})</div>
               <div class="chat-queue__list">
-                ${props.queue.map(
-                  (item) => html`
+                ${props.queue.map((item, index) => {
+                  const isEditing = editingQueueId === item.id;
+                  return html`
                     <div class="chat-queue__item">
-                      <div class="chat-queue__text">
-                        ${item.text ||
-                        (item.attachments?.length ? `Image (${item.attachments.length})` : "")}
+                      <div class="chat-queue__meta">
+                        <span>Queued #${index + 1}</span>
+                        <span>${formatChatTimestamp(item.createdAt) ?? ""}</span>
                       </div>
-                      <button
-                        class="btn chat-queue__remove"
-                        type="button"
-                        aria-label="Remove queued message"
-                        @click=${() => props.onQueueRemove(item.id)}
-                      >
-                        ${icons.x}
-                      </button>
+                      ${isEditing
+                        ? html`
+                            <textarea
+                              class="chat-queue__editor"
+                              .value=${editingQueueDraft}
+                              @input=${(e: Event) => {
+                                editingQueueDraft = (e.target as HTMLTextAreaElement).value;
+                                requestUpdate();
+                              }}
+                            ></textarea>
+                            <div class="chat-queue__actions">
+                              <button
+                                class="btn btn--sm"
+                                type="button"
+                                @click=${() => {
+                                  editingQueueId = null;
+                                  editingQueueDraft = "";
+                                  requestUpdate();
+                                }}
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                class="btn btn--sm primary"
+                                type="button"
+                                @click=${() => {
+                                  props.onQueueUpdate?.(item.id, editingQueueDraft);
+                                  editingQueueId = null;
+                                  editingQueueDraft = "";
+                                  requestUpdate();
+                                }}
+                              >
+                                Save
+                              </button>
+                            </div>
+                          `
+                        : html`
+                            <div class="chat-queue__text">
+                              ${item.text ||
+                              (item.attachments?.length
+                                ? `Attached file${item.attachments.length > 1 ? "s" : ""} (${item.attachments.length})`
+                                : "Queued message")}
+                            </div>
+                            <div class="chat-queue__actions">
+                              <button
+                                class="btn btn--sm btn--ghost"
+                                type="button"
+                                ?disabled=${!props.onQueueUpdate || Boolean(item.pendingRunId)}
+                                @click=${() => {
+                                  editingQueueId = item.id;
+                                  editingQueueDraft = item.text;
+                                  requestUpdate();
+                                }}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                class="btn chat-queue__remove"
+                                type="button"
+                                aria-label="Remove queued message"
+                                @click=${() => props.onQueueRemove(item.id)}
+                              >
+                                ${icons.x}
+                              </button>
+                            </div>
+                          `}
                     </div>
-                  `,
-                )}
+                  `;
+                })}
               </div>
             </div>
           `

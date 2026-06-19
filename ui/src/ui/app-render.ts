@@ -652,7 +652,6 @@ export function renderApp(state: AppViewState) {
   const assistantAvatarUrl = resolveAssistantAvatarUrl(state);
   const chatAvatarUrl = state.chatAvatarUrl ?? assistantAvatarUrl ?? null;
   const canNavigateBack =
-    Boolean(state.agentsSelectedId) ||
     state.chatSidebarOpen ||
     state.profileMenuOpen ||
     state.tab !== "chat";
@@ -664,10 +663,6 @@ export function renderApp(state: AppViewState) {
     if (state.chatSidebarOpen) {
       state.chatSidebarOpen = false;
       state.chatSidebarContent = null;
-      return;
-    }
-    if (state.tab === "agents" && state.agentsSelectedId) {
-      state.agentsSelectedId = null;
       return;
     }
     if (state.tab === "automation" && state.automationView !== "index") {
@@ -762,9 +757,11 @@ export function renderApp(state: AppViewState) {
     state.agentsList?.agents?.[0]?.id ??
     null;
   const resolvedAgentId = resolveSelectedAgentId();
+  const workspaceAgentId =
+    state.agentsList?.defaultId ?? state.agentsList?.agents?.[0]?.id ?? state.agentsSelectedId;
   const activeSessionAgentId = resolveAgentIdFromSessionKey(state.sessionKey);
   const toolsPanelUsesActiveSession = Boolean(
-    resolvedAgentId && activeSessionAgentId && resolvedAgentId === activeSessionAgentId,
+    workspaceAgentId && activeSessionAgentId && workspaceAgentId === activeSessionAgentId,
   );
   const getCurrentConfigValue = () =>
     state.configForm ?? (state.configSnapshot?.config as Record<string, unknown> | null);
@@ -990,7 +987,7 @@ export function renderApp(state: AppViewState) {
             },
             onBrowseSkills: () => {
               state.agentsPanel = "skills";
-              state.setTab("agents" as import("./navigation.ts").Tab);
+              state.setTab("extensions" as import("./navigation.ts").Tab);
               requestHostUpdate?.();
             },
             onConfigureMcp: () => {
@@ -1290,6 +1287,430 @@ export function renderApp(state: AppViewState) {
     }
     beginCronChatWizardForCurrentForm(presetKey);
   };
+  const renderAgentWorkspaceView = (view: "agents" | "memory" | "extensions") =>
+    lazyRender(lazyAgents, (m) => {
+      const props: Parameters<typeof m.renderAgents>[0] = {
+        basePath: state.basePath ?? "",
+        loading: state.agentsLoading,
+        error: state.agentsError,
+        automationLocked: isBillingLocked,
+        agentsList: state.agentsList,
+        selectedAgentId: state.agentsSelectedId ?? null,
+        activePanel: state.agentsPanel,
+        config: {
+          form: configValue,
+          loading: state.configLoading,
+          saving: state.configSaving,
+          dirty: state.configFormDirty,
+        },
+        channels: {
+          snapshot: state.channelsSnapshot,
+          loading: state.channelsLoading,
+          error: state.channelsError,
+          lastSuccess: state.channelsLastSuccess,
+          ui: {
+            connected: state.connected,
+            loading: state.channelsLoading,
+            snapshot: state.channelsSnapshot,
+            lastError: state.channelsError,
+            lastSuccessAt: state.channelsLastSuccess,
+            whatsappMessage: state.whatsappLoginMessage,
+            whatsappQrDataUrl: state.whatsappLoginQrDataUrl,
+            whatsappConnected: state.whatsappLoginConnected,
+            whatsappBusy: state.whatsappBusy,
+            configSchema: state.configSchema,
+            configSchemaLoading: state.configSchemaLoading,
+            configForm: state.configForm,
+            configUiHints: state.configUiHints,
+            configSaving: state.configSaving,
+            configFormDirty: state.configFormDirty,
+            nostrProfileFormState: state.nostrProfileFormState,
+            nostrProfileAccountId: state.nostrProfileAccountId,
+            onRefresh: (probe: boolean) => loadChannels(state, probe),
+            onWhatsAppStart: (force: boolean) => state.handleWhatsAppStart(force),
+            onWhatsAppWait: () => state.handleWhatsAppWait(),
+            onWhatsAppLogout: () => state.handleWhatsAppLogout(),
+            onConfigPatch: (path: Array<string | number>, value: unknown) =>
+              updateConfigFormValue(state, path, value),
+            onConfigSave: (channelId?: string) =>
+              state.handleChannelConfigSave(
+                channelId as "telegram" | "discord" | "slack" | "whatsapp" | undefined,
+              ),
+            onConfigReload: () => state.handleChannelConfigReload(),
+            onConfigDelete: (channelId: string) =>
+              void state.handleChannelDelete(
+                channelId as "telegram" | "discord" | "slack" | "whatsapp",
+              ),
+            onNostrProfileEdit: (accountId: string, profile) =>
+              state.handleNostrProfileEdit(accountId, profile),
+            onNostrProfileCancel: () => state.handleNostrProfileCancel(),
+            onNostrProfileFieldChange: (field, value) =>
+              state.handleNostrProfileFieldChange(field, value),
+            onNostrProfileSave: () => state.handleNostrProfileSave(),
+            onNostrProfileImport: () => state.handleNostrProfileImport(),
+            onNostrProfileToggleAdvanced: () => state.handleNostrProfileToggleAdvanced(),
+          },
+        },
+        agentFiles: {
+          list: state.agentFilesList,
+          loading: state.agentFilesLoading,
+          error: state.agentFilesError,
+          active: state.agentFileActive,
+          contents: state.agentFileContents,
+          drafts: state.agentFileDrafts,
+          saving: state.agentFileSaving,
+        },
+        agentIdentityLoading: state.agentIdentityLoading,
+        agentIdentityError: state.agentIdentityError,
+        agentIdentityById: state.agentIdentityById,
+        agentSkills: {
+          report: state.agentSkillsReport,
+          loading: state.agentSkillsLoading,
+          error: state.agentSkillsError,
+          agentId: state.agentSkillsAgentId,
+          filter: state.skillsFilter,
+          clawhubQuery: state.clawhubSearchQuery,
+          clawhubResults: state.clawhubSearchResults,
+          clawhubSearchLoading: state.clawhubSearchLoading,
+          clawhubSearchError: state.clawhubSearchError,
+          clawhubDetail: state.clawhubDetail,
+          clawhubDetailSlug: state.clawhubDetailSlug,
+          clawhubDetailLoading: state.clawhubDetailLoading,
+          clawhubDetailError: state.clawhubDetailError,
+          clawhubInstallSlug: state.clawhubInstallSlug,
+          clawhubInstallMessage: state.clawhubInstallMessage,
+        },
+        toolsCatalog: {
+          loading: state.toolsCatalogLoading,
+          error: state.toolsCatalogError,
+          result: state.toolsCatalogResult,
+        },
+        toolsEffective: {
+          loading: state.toolsEffectiveLoading,
+          error: state.toolsEffectiveError,
+          result: state.toolsEffectiveResult,
+        },
+        runtimeSessionKey: state.sessionKey,
+        runtimeSessionMatchesSelectedAgent: toolsPanelUsesActiveSession,
+        modelCatalog: state.chatModelCatalog ?? [],
+        onRefresh: async () => {
+          await loadAgents(state);
+          const agentIds = state.agentsList?.agents?.map((entry) => entry.id) ?? [];
+          if (agentIds.length > 0) {
+            void loadAgentIdentities(state, agentIds);
+          }
+          if (view === "agents") {
+            return;
+          }
+          if (workspaceAgentId) {
+            void loadAgentIdentity(state, workspaceAgentId);
+          }
+          if (view === "memory") {
+            if (workspaceAgentId) {
+              void loadAgentFiles(state, workspaceAgentId);
+            }
+            return;
+          }
+          if (state.agentsPanel === "skills" && workspaceAgentId) {
+            void loadAgentSkills(state, workspaceAgentId);
+            return;
+          }
+          if (state.agentsPanel === "tools" && workspaceAgentId) {
+            void loadToolsCatalog(state, workspaceAgentId);
+            void refreshVisibleToolsEffectiveForCurrentSession(state);
+            return;
+          }
+          void Promise.all([loadChannels(state, false), loadConfigSchema(state), loadConfig(state)]);
+        },
+        onSelectAgent: (agentId: string) => {
+          if (state.agentsSelectedId === agentId) {
+            return;
+          }
+          state.agentsSelectedId = agentId;
+          resetAgentSelectionPanelState();
+          void loadAgentIdentity(state, agentId);
+          loadAgentPanelDataForSelectedAgent(agentId);
+        },
+        onSelectPanel: (panel) => {
+          state.agentsPanel = panel;
+          if (panel === "files" && workspaceAgentId && state.agentFilesList?.agentId !== workspaceAgentId) {
+            resetAgentFilesState();
+            void loadAgentFiles(state, workspaceAgentId);
+          }
+          if (panel === "skills" && workspaceAgentId) {
+            void loadAgentSkills(state, workspaceAgentId);
+          }
+          if (panel === "tools" && workspaceAgentId) {
+            if (
+              state.toolsCatalogResult?.agentId !== workspaceAgentId ||
+              state.toolsCatalogError
+            ) {
+              void loadToolsCatalog(state, workspaceAgentId);
+            }
+            if (workspaceAgentId === resolveAgentIdFromSessionKey(state.sessionKey)) {
+              const toolsRequestKey = buildToolsEffectiveRequestKey(state, {
+                agentId: workspaceAgentId,
+                sessionKey: state.sessionKey,
+              });
+              if (
+                state.toolsEffectiveResultKey !== toolsRequestKey ||
+                state.toolsEffectiveError
+              ) {
+                void loadToolsEffective(state, {
+                  agentId: workspaceAgentId,
+                  sessionKey: state.sessionKey,
+                });
+              }
+            } else {
+              resetToolsEffectiveState(state);
+            }
+          }
+          refreshAgentsPanelSupplementalData(panel);
+        },
+        onLoadFiles: (agentId: string) => loadAgentFiles(state, agentId),
+        onSelectFile: (name: string) => {
+          state.agentFileActive = name;
+          if (!workspaceAgentId) {
+            return;
+          }
+          void loadAgentFileContent(state, workspaceAgentId, name);
+        },
+        onFileDraftChange: (name: string, content: string) => {
+          state.agentFileDrafts = { ...state.agentFileDrafts, [name]: content };
+        },
+        onFileReset: (name: string) => {
+          const base = state.agentFileContents[name] ?? "";
+          state.agentFileDrafts = { ...state.agentFileDrafts, [name]: base };
+        },
+        onFileSave: (name: string) => {
+          if (!workspaceAgentId) {
+            return;
+          }
+          void (async () => {
+            const content = state.agentFileDrafts[name] ?? state.agentFileContents[name] ?? "";
+            await saveAgentFile(state, workspaceAgentId, name, content);
+          })();
+        },
+        onMemoryFactAdd: (fact: string) => {
+          if (!workspaceAgentId) {
+            return;
+          }
+          void appendAgentMemoryFact(state, workspaceAgentId, fact);
+        },
+        onToolsProfileChange: (agentId, profile, clearAllow) => {
+          const basePath = resolveAgentToolsPath(agentId, Boolean(profile || clearAllow));
+          if (!basePath) {
+            return;
+          }
+          if (profile) {
+            updateConfigFormValue(state, [...basePath, "profile"], profile);
+          } else {
+            removeConfigFormValue(state, [...basePath, "profile"]);
+          }
+          if (clearAllow) {
+            removeConfigFormValue(state, [...basePath, "allow"]);
+          }
+        },
+        onToolsOverridesChange: (agentId, alsoAllow, deny) => {
+          const basePath = resolveAgentToolsPath(agentId, alsoAllow.length > 0 || deny.length > 0);
+          if (!basePath) {
+            return;
+          }
+          if (alsoAllow.length > 0) {
+            updateConfigFormValue(state, [...basePath, "alsoAllow"], alsoAllow);
+          } else {
+            removeConfigFormValue(state, [...basePath, "alsoAllow"]);
+          }
+          if (deny.length > 0) {
+            updateConfigFormValue(state, [...basePath, "deny"], deny);
+          } else {
+            removeConfigFormValue(state, [...basePath, "deny"]);
+          }
+        },
+        onConfigReload: () => loadConfig(state),
+        onConfigSave: () => saveAgentsConfig(state),
+        onChannelsRefresh: () => loadChannels(state, false),
+        onSkillsFilterChange: (next: string) => (state.skillsFilter = next),
+        onSkillsRefresh: () => {
+          if (workspaceAgentId) {
+            void loadAgentSkills(state, workspaceAgentId);
+          }
+        },
+        onAgentSkillToggle: (agentId, skillName, enabled) => {
+          const index = ensureAgentIndex(agentId);
+          if (index < 0) {
+            return;
+          }
+          const list = (getCurrentConfigValue() as { agents?: { list?: unknown[] } } | null)?.agents
+            ?.list;
+          const entry = Array.isArray(list) ? (list[index] as { skills?: unknown }) : undefined;
+          const normalizedSkill = skillName.trim();
+          if (!normalizedSkill) {
+            return;
+          }
+          const allSkills =
+            state.agentSkillsReport?.skills?.map((skill) => skill.name).filter(Boolean) ?? [];
+          const existing = Array.isArray(entry?.skills)
+            ? entry.skills.map((name) => String(name).trim()).filter(Boolean)
+            : undefined;
+          const base = existing ?? allSkills;
+          const next = new Set(base);
+          if (enabled) {
+            next.add(normalizedSkill);
+          } else {
+            next.delete(normalizedSkill);
+          }
+          updateConfigFormValue(state, ["agents", "list", index, "skills"], [...next]);
+        },
+        onAgentSkillsClear: (agentId) => {
+          const index = findAgentIndex(agentId);
+          if (index < 0) {
+            return;
+          }
+          removeConfigFormValue(state, ["agents", "list", index, "skills"]);
+        },
+        onAgentSkillsDisableAll: (agentId) => {
+          const index = ensureAgentIndex(agentId);
+          if (index < 0) {
+            return;
+          }
+          updateConfigFormValue(state, ["agents", "list", index, "skills"], []);
+        },
+        onClawHubQueryChange: (query: string) => {
+          setClawHubSearchQuery(state, query);
+          if (clawhubSearchTimer) {
+            clearTimeout(clawhubSearchTimer);
+          }
+          clawhubSearchTimer = setTimeout(() => searchClawHub(state, query), 300);
+        },
+        onClawHubDetailOpen: (slug: string) => loadClawHubDetail(state, slug),
+        onClawHubDetailClose: () => closeClawHubDetail(state),
+        onClawHubInstall: (slug: string) => installFromClawHub(state, slug),
+        onModelChange: (agentId, modelId) => {
+          const index = modelId ? ensureAgentIndex(agentId) : findAgentIndex(agentId);
+          if (index < 0) {
+            return;
+          }
+          const modelEntry = resolveAgentModelFormEntry(index);
+          const { basePath, existing } = modelEntry;
+          if (!modelId) {
+            removeConfigFormValue(state, basePath);
+          } else if (existing && typeof existing === "object" && !Array.isArray(existing)) {
+            const fallbacks = (existing as { fallbacks?: unknown }).fallbacks;
+            const next = { primary: modelId, ...(Array.isArray(fallbacks) ? { fallbacks } : {}) };
+            updateConfigFormValue(state, basePath, next);
+          } else {
+            updateConfigFormValue(state, basePath, modelId);
+          }
+          void refreshVisibleToolsEffectiveForCurrentSession(state);
+        },
+        onModelFallbacksChange: (agentId, fallbacks) => {
+          const normalized = fallbacks.map((name) => name.trim()).filter(Boolean);
+          const currentConfig = getCurrentConfigValue();
+          const resolvedConfig = resolveAgentConfig(currentConfig, agentId);
+          const effectivePrimary =
+            resolveModelPrimary(resolvedConfig.entry?.model) ??
+            resolveModelPrimary(resolvedConfig.defaults?.model);
+          const effectiveFallbacks = resolveEffectiveModelFallbacks(
+            resolvedConfig.entry?.model,
+            resolvedConfig.defaults?.model,
+          );
+          const index =
+            normalized.length > 0
+              ? effectivePrimary
+                ? ensureAgentIndex(agentId)
+                : -1
+              : (effectiveFallbacks?.length ?? 0) > 0 || findAgentIndex(agentId) >= 0
+                ? ensureAgentIndex(agentId)
+                : -1;
+          if (index < 0) {
+            return;
+          }
+          const { basePath, existing } = resolveAgentModelFormEntry(index);
+          const resolvePrimary = () => {
+            if (typeof existing === "string") {
+              return existing.trim() || null;
+            }
+            if (existing && typeof existing === "object" && !Array.isArray(existing)) {
+              const primary = (existing as { primary?: unknown }).primary;
+              if (typeof primary === "string") {
+                const trimmed = primary.trim();
+                return trimmed || null;
+              }
+            }
+            return null;
+          };
+          const primary = resolvePrimary() ?? effectivePrimary;
+          if (normalized.length === 0) {
+            if (primary) {
+              updateConfigFormValue(state, basePath, primary);
+            } else {
+              removeConfigFormValue(state, basePath);
+            }
+            return;
+          }
+          if (!primary) {
+            return;
+          }
+          updateConfigFormValue(state, basePath, { primary, fallbacks: normalized });
+        },
+        onSetDefault: (agentId: string) => {
+          if (!configValue) {
+            return;
+          }
+          removeConfigFormValue(state, ["agents", "defaultId"]);
+          const list = (getCurrentConfigValue() as { agents?: { list?: unknown[] } } | null)?.agents
+            ?.list;
+          if (Array.isArray(list)) {
+            list.forEach((entry, i) => {
+              if (entry && typeof entry === "object" && "default" in entry) {
+                removeConfigFormValue(state, ["agents", "list", i, "default"]);
+              }
+            });
+          }
+          const targetIndex = ensureAgentConfigEntry(state, agentId);
+          if (targetIndex >= 0) {
+            updateConfigFormValue(state, ["agents", "list", targetIndex, "default"], true);
+          }
+          void saveAgentsConfig(state);
+          switchChatSession(state, buildAgentMainSessionKey({ agentId }));
+        },
+        onRequestUpdate: () => {
+          requestHostUpdate?.();
+        },
+        onDeleteAgent: (agentId: string) => {
+          if (!window.confirm(`Delete agent "${agentId}" and its workspace files?`)) {
+            return;
+          }
+          void (async () => {
+            try {
+              await deleteAgent(state, agentId);
+              state.agentsSelectedId = null;
+            } catch (err) {
+              state.agentsError = String(err);
+            }
+          })();
+        },
+        onClearAgentSelection: () => {
+          state.agentsSelectedId = null;
+        },
+        onCreateAgent: () => {
+          state.agentCreateDialogOpen = true;
+          state.agentCreateError = null;
+          state.agentCreateBusy = false;
+          state.agentCreateName = "";
+          state.agentCreateDescription = "";
+          state.agentCreatePreset = "blank";
+        },
+      };
+      if (view === "memory") {
+        return m.renderAgentMemoryWorkspace(props);
+      }
+      if (view === "extensions") {
+        return m.renderAgentExtensionsWorkspace(props);
+      }
+      return m.renderAgents(props);
+    });
   return html`
     ${renderCommandPalette({
       open: state.paletteOpen,
@@ -1416,6 +1837,7 @@ export function renderApp(state: AppViewState) {
                   canAbort: Boolean(state.chatRunId),
                   onAbort: () => void state.handleAbortChat(),
                   onQueueRemove: (id) => state.removeQueuedMessage(id),
+                  onQueueUpdate: (id, text) => state.updateQueuedMessage(id, text),
                   onDismissSideResult: () => {
                     state.chatSideResult = null;
                   },
@@ -1445,7 +1867,7 @@ export function renderApp(state: AppViewState) {
                   },
                   onNavigateToAgent: () => {
                     state.agentsSelectedId = null;
-                    state.setTab("agents");
+                    state.setTab("extensions");
                   },
                   onSessionSelect: (sessionKey) => {
                     switchChatSession(state, sessionKey);
@@ -1704,8 +2126,8 @@ export function renderApp(state: AppViewState) {
               onRefresh: () => state.loadOverview({ refresh: true }),
               onNavigate: (tab) => {
                 if (tab === "channels" || tab === "skills") {
-                  state.agentsPanel = tab;
-                  state.setTab("agents" as import("./navigation.ts").Tab);
+                  state.agentsPanel = tab === "channels" ? "channels" : "skills";
+                  state.setTab("extensions" as import("./navigation.ts").Tab);
                   return;
                 }
                 if (tab === "cron") {
@@ -1989,14 +2411,8 @@ export function renderApp(state: AppViewState) {
                   },
                   onOpenAutomationSetup: () => ensureAutomationSetupNodes(state),
                   onOpenChannelManager: () => {
-                    state.agentsPreserveSelectionOnNextOpen = true;
-                    state.agentsSelectedId =
-                      state.agentsSelectedId ??
-                      state.agentsList?.defaultId ??
-                      state.agentsList?.agents?.[0]?.id ??
-                      null;
                     state.agentsPanel = "channels";
-                    state.setTab("agents" as import("./navigation.ts").Tab);
+                    state.setTab("extensions" as import("./navigation.ts").Tab);
                   },
                   onRefresh: () => state.loadCron(),
                   onAdd: () => createCronJobWithAutomationSetup(),
@@ -2213,14 +2629,8 @@ export function renderApp(state: AppViewState) {
                 },
                 onOpenAutomationSetup: () => ensureAutomationSetupNodes(state),
                 onOpenChannelManager: () => {
-                  state.agentsPreserveSelectionOnNextOpen = true;
-                  state.agentsSelectedId =
-                    state.agentsSelectedId ??
-                    state.agentsList?.defaultId ??
-                    state.agentsList?.agents?.[0]?.id ??
-                    null;
                   state.agentsPanel = "channels";
-                  state.setTab("agents" as import("./navigation.ts").Tab);
+                  state.setTab("extensions" as import("./navigation.ts").Tab);
                 },
                 onRefresh: () => state.loadCron(),
                 onAdd: () => createCronJobWithAutomationSetup(),
@@ -2280,425 +2690,9 @@ export function renderApp(state: AppViewState) {
               }),
             )
           : nothing}
-        ${state.tab === "agents"
-          ? lazyRender(lazyAgents, (m) =>
-              m.renderAgents({
-                basePath: state.basePath ?? "",
-                loading: state.agentsLoading,
-                error: state.agentsError,
-                automationLocked: isBillingLocked,
-                agentsList: state.agentsList,
-                selectedAgentId: state.agentsSelectedId ?? null,
-                activePanel: state.agentsPanel,
-                config: {
-                  form: configValue,
-                  loading: state.configLoading,
-                  saving: state.configSaving,
-                  dirty: state.configFormDirty,
-                },
-                channels: {
-                  snapshot: state.channelsSnapshot,
-                  loading: state.channelsLoading,
-                  error: state.channelsError,
-                  lastSuccess: state.channelsLastSuccess,
-                  ui: {
-                    connected: state.connected,
-                    loading: state.channelsLoading,
-                    snapshot: state.channelsSnapshot,
-                    lastError: state.channelsError,
-                    lastSuccessAt: state.channelsLastSuccess,
-                    whatsappMessage: state.whatsappLoginMessage,
-                    whatsappQrDataUrl: state.whatsappLoginQrDataUrl,
-                    whatsappConnected: state.whatsappLoginConnected,
-                    whatsappBusy: state.whatsappBusy,
-                    configSchema: state.configSchema,
-                    configSchemaLoading: state.configSchemaLoading,
-                    configForm: state.configForm,
-                    configUiHints: state.configUiHints,
-                    configSaving: state.configSaving,
-                    configFormDirty: state.configFormDirty,
-                    nostrProfileFormState: state.nostrProfileFormState,
-                    nostrProfileAccountId: state.nostrProfileAccountId,
-                    onRefresh: (probe) => loadChannels(state, probe),
-                    onWhatsAppStart: (force) => state.handleWhatsAppStart(force),
-                    onWhatsAppWait: () => state.handleWhatsAppWait(),
-                    onWhatsAppLogout: () => state.handleWhatsAppLogout(),
-                    onConfigPatch: (path, value) => updateConfigFormValue(state, path, value),
-                    onConfigSave: (channelId) =>
-                      state.handleChannelConfigSave(
-                        channelId as "telegram" | "discord" | "slack" | "whatsapp" | undefined,
-                      ),
-                    onConfigReload: () => state.handleChannelConfigReload(),
-                    onConfigDelete: (channelId) =>
-                      void state.handleChannelDelete(
-                        channelId as "telegram" | "discord" | "slack" | "whatsapp",
-                      ),
-                    onNostrProfileEdit: (accountId, profile) =>
-                      state.handleNostrProfileEdit(accountId, profile),
-                    onNostrProfileCancel: () => state.handleNostrProfileCancel(),
-                    onNostrProfileFieldChange: (field, value) =>
-                      state.handleNostrProfileFieldChange(field, value),
-                    onNostrProfileSave: () => state.handleNostrProfileSave(),
-                    onNostrProfileImport: () => state.handleNostrProfileImport(),
-                    onNostrProfileToggleAdvanced: () => state.handleNostrProfileToggleAdvanced(),
-                  },
-                },
-                agentFiles: {
-                  list: state.agentFilesList,
-                  loading: state.agentFilesLoading,
-                  error: state.agentFilesError,
-                  active: state.agentFileActive,
-                  contents: state.agentFileContents,
-                  drafts: state.agentFileDrafts,
-                  saving: state.agentFileSaving,
-                },
-                agentIdentityLoading: state.agentIdentityLoading,
-                agentIdentityError: state.agentIdentityError,
-                agentIdentityById: state.agentIdentityById,
-                agentSkills: {
-                  report: state.agentSkillsReport,
-                  loading: state.agentSkillsLoading,
-                  error: state.agentSkillsError,
-                  agentId: state.agentSkillsAgentId,
-                  filter: state.skillsFilter,
-                  clawhubQuery: state.clawhubSearchQuery,
-                  clawhubResults: state.clawhubSearchResults,
-                  clawhubSearchLoading: state.clawhubSearchLoading,
-                  clawhubSearchError: state.clawhubSearchError,
-                  clawhubDetail: state.clawhubDetail,
-                  clawhubDetailSlug: state.clawhubDetailSlug,
-                  clawhubDetailLoading: state.clawhubDetailLoading,
-                  clawhubDetailError: state.clawhubDetailError,
-                  clawhubInstallSlug: state.clawhubInstallSlug,
-                  clawhubInstallMessage: state.clawhubInstallMessage,
-                },
-                toolsCatalog: {
-                  loading: state.toolsCatalogLoading,
-                  error: state.toolsCatalogError,
-                  result: state.toolsCatalogResult,
-                },
-                toolsEffective: {
-                  loading: state.toolsEffectiveLoading,
-                  error: state.toolsEffectiveError,
-                  result: state.toolsEffectiveResult,
-                },
-                runtimeSessionKey: state.sessionKey,
-                runtimeSessionMatchesSelectedAgent: toolsPanelUsesActiveSession,
-                modelCatalog: state.chatModelCatalog ?? [],
-                onRefresh: async () => {
-                  await loadAgents(state);
-                  const agentIds = state.agentsList?.agents?.map((entry) => entry.id) ?? [];
-                  if (agentIds.length > 0) {
-                    void loadAgentIdentities(state, agentIds);
-                  }
-                  loadAgentPanelDataForSelectedAgent(resolveSelectedAgentId());
-                  refreshAgentsPanelSupplementalData(state.agentsPanel);
-                },
-                onSelectAgent: (agentId) => {
-                  if (state.agentsSelectedId === agentId) {
-                    return;
-                  }
-                  state.agentsSelectedId = agentId;
-                  resetAgentSelectionPanelState();
-                  void loadAgentIdentity(state, agentId);
-                  loadAgentPanelDataForSelectedAgent(agentId);
-                },
-                onSelectPanel: (panel) => {
-                  state.agentsPanel = panel;
-                  if (panel === "files" && resolvedAgentId && state.agentFilesList?.agentId !== resolvedAgentId) {
-                    resetAgentFilesState();
-                    void loadAgentFiles(state, resolvedAgentId);
-                  }
-                  if (panel === "skills" && resolvedAgentId) {
-                    void loadAgentSkills(state, resolvedAgentId);
-                  }
-                  if (panel === "tools" && resolvedAgentId) {
-                    if (
-                      state.toolsCatalogResult?.agentId !== resolvedAgentId ||
-                      state.toolsCatalogError
-                    ) {
-                      void loadToolsCatalog(state, resolvedAgentId);
-                    }
-                    if (resolvedAgentId === resolveAgentIdFromSessionKey(state.sessionKey)) {
-                      const toolsRequestKey = buildToolsEffectiveRequestKey(state, {
-                        agentId: resolvedAgentId,
-                        sessionKey: state.sessionKey,
-                      });
-                      if (
-                        state.toolsEffectiveResultKey !== toolsRequestKey ||
-                        state.toolsEffectiveError
-                      ) {
-                        void loadToolsEffective(state, {
-                          agentId: resolvedAgentId,
-                          sessionKey: state.sessionKey,
-                        });
-                      }
-                    } else {
-                      resetToolsEffectiveState(state);
-                    }
-                  }
-                  refreshAgentsPanelSupplementalData(panel);
-                },
-                onLoadFiles: (agentId) => loadAgentFiles(state, agentId),
-                onSelectFile: (name) => {
-                  state.agentFileActive = name;
-                  if (!resolvedAgentId) {
-                    return;
-                  }
-                  void loadAgentFileContent(state, resolvedAgentId, name);
-                },
-                onFileDraftChange: (name, content) => {
-                  state.agentFileDrafts = { ...state.agentFileDrafts, [name]: content };
-                },
-                onFileReset: (name) => {
-                  const base = state.agentFileContents[name] ?? "";
-                  state.agentFileDrafts = { ...state.agentFileDrafts, [name]: base };
-                },
-                onFileSave: (name) => {
-                  if (!resolvedAgentId) {
-                    return;
-                  }
-                  void (async () => {
-                    const content =
-                      state.agentFileDrafts[name] ?? state.agentFileContents[name] ?? "";
-                    await saveAgentFile(state, resolvedAgentId, name, content);
-                  })();
-                },
-                onMemoryFactAdd: (fact) => {
-                  if (!resolvedAgentId) {
-                    return;
-                  }
-                  void appendAgentMemoryFact(state, resolvedAgentId, fact);
-                },
-                onToolsProfileChange: (agentId, profile, clearAllow) => {
-                  const basePath = resolveAgentToolsPath(agentId, Boolean(profile || clearAllow));
-                  if (!basePath) {
-                    return;
-                  }
-                  if (profile) {
-                    updateConfigFormValue(state, [...basePath, "profile"], profile);
-                  } else {
-                    removeConfigFormValue(state, [...basePath, "profile"]);
-                  }
-                  if (clearAllow) {
-                    removeConfigFormValue(state, [...basePath, "allow"]);
-                  }
-                },
-                onToolsOverridesChange: (agentId, alsoAllow, deny) => {
-                  const basePath = resolveAgentToolsPath(
-                    agentId,
-                    alsoAllow.length > 0 || deny.length > 0,
-                  );
-                  if (!basePath) {
-                    return;
-                  }
-                  if (alsoAllow.length > 0) {
-                    updateConfigFormValue(state, [...basePath, "alsoAllow"], alsoAllow);
-                  } else {
-                    removeConfigFormValue(state, [...basePath, "alsoAllow"]);
-                  }
-                  if (deny.length > 0) {
-                    updateConfigFormValue(state, [...basePath, "deny"], deny);
-                  } else {
-                    removeConfigFormValue(state, [...basePath, "deny"]);
-                  }
-                },
-                onConfigReload: () => loadConfig(state),
-                onConfigSave: () => saveAgentsConfig(state),
-                onChannelsRefresh: () => loadChannels(state, false),
-                onSkillsFilterChange: (next) => (state.skillsFilter = next),
-                onSkillsRefresh: () => {
-                  if (resolvedAgentId) {
-                    void loadAgentSkills(state, resolvedAgentId);
-                  }
-                },
-                onAgentSkillToggle: (agentId, skillName, enabled) => {
-                  const index = ensureAgentIndex(agentId);
-                  if (index < 0) {
-                    return;
-                  }
-                  const list = (getCurrentConfigValue() as { agents?: { list?: unknown[] } } | null)
-                    ?.agents?.list;
-                  const entry = Array.isArray(list)
-                    ? (list[index] as { skills?: unknown })
-                    : undefined;
-                  const normalizedSkill = skillName.trim();
-                  if (!normalizedSkill) {
-                    return;
-                  }
-                  const allSkills =
-                    state.agentSkillsReport?.skills?.map((skill) => skill.name).filter(Boolean) ??
-                    [];
-                  const existing = Array.isArray(entry?.skills)
-                    ? entry.skills.map((name) => String(name).trim()).filter(Boolean)
-                    : undefined;
-                  const base = existing ?? allSkills;
-                  const next = new Set(base);
-                  if (enabled) {
-                    next.add(normalizedSkill);
-                  } else {
-                    next.delete(normalizedSkill);
-                  }
-                  updateConfigFormValue(state, ["agents", "list", index, "skills"], [...next]);
-                },
-                onAgentSkillsClear: (agentId) => {
-                  const index = findAgentIndex(agentId);
-                  if (index < 0) {
-                    return;
-                  }
-                  removeConfigFormValue(state, ["agents", "list", index, "skills"]);
-                },
-                onAgentSkillsDisableAll: (agentId) => {
-                  const index = ensureAgentIndex(agentId);
-                  if (index < 0) {
-                    return;
-                  }
-                  updateConfigFormValue(state, ["agents", "list", index, "skills"], []);
-                },
-                onClawHubQueryChange: (query) => {
-                  setClawHubSearchQuery(state, query);
-                  if (clawhubSearchTimer) {
-                    clearTimeout(clawhubSearchTimer);
-                  }
-                  clawhubSearchTimer = setTimeout(() => searchClawHub(state, query), 300);
-                },
-                onClawHubDetailOpen: (slug) => loadClawHubDetail(state, slug),
-                onClawHubDetailClose: () => closeClawHubDetail(state),
-                onClawHubInstall: (slug) => installFromClawHub(state, slug),
-                onModelChange: (agentId, modelId) => {
-                  const index = modelId ? ensureAgentIndex(agentId) : findAgentIndex(agentId);
-                  if (index < 0) {
-                    return;
-                  }
-                  const modelEntry = resolveAgentModelFormEntry(index);
-                  const { basePath, existing } = modelEntry;
-                  if (!modelId) {
-                    removeConfigFormValue(state, basePath);
-                  } else {
-                    if (existing && typeof existing === "object" && !Array.isArray(existing)) {
-                      const fallbacks = (existing as { fallbacks?: unknown }).fallbacks;
-                      const next = {
-                        primary: modelId,
-                        ...(Array.isArray(fallbacks) ? { fallbacks } : {}),
-                      };
-                      updateConfigFormValue(state, basePath, next);
-                    } else {
-                      updateConfigFormValue(state, basePath, modelId);
-                    }
-                  }
-                  void refreshVisibleToolsEffectiveForCurrentSession(state);
-                },
-                onModelFallbacksChange: (agentId, fallbacks) => {
-                  const normalized = fallbacks.map((name) => name.trim()).filter(Boolean);
-                  const currentConfig = getCurrentConfigValue();
-                  const resolvedConfig = resolveAgentConfig(currentConfig, agentId);
-                  const effectivePrimary =
-                    resolveModelPrimary(resolvedConfig.entry?.model) ??
-                    resolveModelPrimary(resolvedConfig.defaults?.model);
-                  const effectiveFallbacks = resolveEffectiveModelFallbacks(
-                    resolvedConfig.entry?.model,
-                    resolvedConfig.defaults?.model,
-                  );
-                  const index =
-                    normalized.length > 0
-                      ? effectivePrimary
-                        ? ensureAgentIndex(agentId)
-                        : -1
-                      : (effectiveFallbacks?.length ?? 0) > 0 || findAgentIndex(agentId) >= 0
-                        ? ensureAgentIndex(agentId)
-                        : -1;
-                  if (index < 0) {
-                    return;
-                  }
-                  const { basePath, existing } = resolveAgentModelFormEntry(index);
-                  const resolvePrimary = () => {
-                    if (typeof existing === "string") {
-                      return existing.trim() || null;
-                    }
-                    if (existing && typeof existing === "object" && !Array.isArray(existing)) {
-                      const primary = (existing as { primary?: unknown }).primary;
-                      if (typeof primary === "string") {
-                        const trimmed = primary.trim();
-                        return trimmed || null;
-                      }
-                    }
-                    return null;
-                  };
-                  const primary = resolvePrimary() ?? effectivePrimary;
-                  if (normalized.length === 0) {
-                    if (primary) {
-                      updateConfigFormValue(state, basePath, primary);
-                    } else {
-                      removeConfigFormValue(state, basePath);
-                    }
-                    return;
-                  }
-                  if (!primary) {
-                    return;
-                  }
-                  updateConfigFormValue(state, basePath, { primary, fallbacks: normalized });
-                },
-                onSetDefault: (agentId) => {
-                  if (!configValue) {
-                    return;
-                  }
-                  // Schema stores default as agents.list[i].default = true on
-                  // exactly one entry — `agents.defaultId` is a derived read
-                  // field on the gateway response, not a writeable key.
-                  // Clear any leaked top-level defaultId, then flip flags.
-                  removeConfigFormValue(state, ["agents", "defaultId"]);
-                  const list =
-                    (getCurrentConfigValue() as { agents?: { list?: unknown[] } } | null)?.agents
-                      ?.list;
-                  if (Array.isArray(list)) {
-                    list.forEach((entry, i) => {
-                      if (entry && typeof entry === "object" && "default" in entry) {
-                        removeConfigFormValue(state, ["agents", "list", i, "default"]);
-                      }
-                    });
-                  }
-                  const targetIndex = ensureAgentConfigEntry(state, agentId);
-                  if (targetIndex >= 0) {
-                    updateConfigFormValue(
-                      state,
-                      ["agents", "list", targetIndex, "default"],
-                      true,
-                    );
-                  }
-                  // Persist immediately so refresh doesn't lose the change
-                  // and the user doesn't have to hunt for the Tools-tab Save.
-                  void saveAgentsConfig(state);
-                  // Switch the chat to this agent's main session so the URL
-                  // and the chat dropdown reflect the new default right away.
-                  switchChatSession(state, buildAgentMainSessionKey({ agentId }));
-                },
-                onDeleteAgent: (agentId) => {
-                  if (!window.confirm(`Delete agent "${agentId}" and its workspace files?`)) {
-                    return;
-                  }
-                  void (async () => {
-                    try {
-                      await deleteAgent(state, agentId);
-                      state.agentsSelectedId = null;
-                    } catch (err) {
-                      state.agentsError = String(err);
-                    }
-                  })();
-                },
-                onClearAgentSelection: () => {
-                  state.agentsSelectedId = null;
-                },
-                onCreateAgent: () => {
-                  state.agentCreateDialogOpen = true;
-                  state.agentCreateError = null;
-                  state.agentCreateBusy = false;
-                  state.agentCreateName = "";
-                  state.agentCreateDescription = "";
-                  state.agentCreatePreset = "blank";
-                },
-              }),
-            )
-          : nothing}
+        ${state.tab === "agents" ? renderAgentWorkspaceView("agents") : nothing}
+        ${state.tab === "memory" ? renderAgentWorkspaceView("memory") : nothing}
+        ${state.tab === "extensions" ? renderAgentWorkspaceView("extensions") : nothing}
         ${renderAgentCreateDialog({
           open: state.tab === "agents" && state.agentCreateDialogOpen,
           busy: state.agentCreateBusy,
@@ -2765,9 +2759,6 @@ export function renderApp(state: AppViewState) {
               state.agentCreateName = "";
               state.agentCreateDescription = "";
               state.agentCreatePreset = "blank";
-              state.agentsSelectedId = result.agentId;
-              state.agentsPanel = "files";
-              void loadAgentFiles(state, result.agentId);
               void loadAgentIdentity(state, result.agentId);
             } catch (error) {
               state.agentCreateError = String(error);
@@ -2984,6 +2975,7 @@ export function renderApp(state: AppViewState) {
               canAbort: Boolean(state.chatRunId),
               onAbort: () => void state.handleAbortChat(),
               onQueueRemove: (id) => state.removeQueuedMessage(id),
+              onQueueUpdate: (id, text) => state.updateQueuedMessage(id, text),
               onDismissSideResult: () => {
                 state.chatSideResult = null;
               },
@@ -3010,7 +3002,7 @@ export function renderApp(state: AppViewState) {
               },
               onNavigateToAgent: () => {
                 state.agentsSelectedId = null;
-                state.setTab("agents" as import("./navigation.ts").Tab);
+                state.setTab("extensions" as import("./navigation.ts").Tab);
               },
               onSessionSelect: (key: string) => {
                 switchChatSession(state, key);

@@ -159,6 +159,8 @@ export const en: TranslationMap = {
   },
   tabs: {
     agents: "Agents",
+    memory: "Memory",
+    extensions: "Extensions",
     overview: "Overview",
     channels: "Channels",
     instances: "Instances",
@@ -180,6 +182,8 @@ export const en: TranslationMap = {
   },
   subtitles: {
     agents: "Workspaces, tools, identities.",
+    memory: "Graph memory and workspace files for the default agent.",
+    extensions: "Channels, tools, and skills for the default agent.",
     overview: "Status, entry points, health.",
     channels: "Channels and settings.",
     instances: "Connected clients and nodes.",

@@ -236,7 +236,8 @@ export function startCronChatWizard(state: AppViewState) {
     [
       state.cronEditingJobId ? "Editing cron job in chat." : "Creating cron job in chat.",
       "I will walk through the same setup in short steps and register the job after confirmation.",
-      "Reply `cancel` at any step to stop.",
+      "Reply `STOP` at any step to immediately cancel this setup.",
+      "You can also reply `cancel` if you prefer.",
     ].join("\n"),
   );
   pushLocalChatMessage(state, "assistant", buildWizardQuestion(state));
@@ -295,7 +296,13 @@ export async function handleCronChatWizardInput(state: AppViewState, rawMessage:
     return true;
   }
 
-  if (message.toLowerCase() === "cancel" || message.toLowerCase() === "/cancel") {
+  const normalized = message.toLowerCase();
+  if (
+    normalized === "cancel" ||
+    normalized === "/cancel" ||
+    normalized === "stop" ||
+    normalized === "/stop"
+  ) {
     stopCronChatWizard(state, "Cron setup canceled.");
     state.chatMessage = "";
     return true;

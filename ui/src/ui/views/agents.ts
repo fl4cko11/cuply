@@ -129,6 +129,7 @@ export type AgentsProps = {
   onClawHubDetailClose: () => void;
   onClawHubInstall: (slug: string) => void;
   onSetDefault: (agentId: string) => void;
+  onRequestUpdate: () => void;
   onDeleteAgent?: (agentId: string) => void;
   onClearAgentSelection?: () => void;
   onCreateAgent?: () => void;
@@ -162,17 +163,85 @@ export function renderAgents(props: AgentsProps) {
   const liveAgents = props.agentsList?.agents ?? [];
   const agents = mergeDraftAgents(liveAgents, props.config.form);
   const defaultId = props.agentsList?.defaultId ?? null;
-  // List mode = no agent explicitly selected. We do not fall back to defaultId
-  // here so the user lands on the cards grid first.
-  const selectedId = props.selectedAgentId ?? null;
-  const selectedAgent = selectedId
-    ? (agents.find((agent) => agent.id === selectedId) ?? null)
-    : null;
+  return renderAgentsList(props, agents, defaultId);
+}
 
-  if (!selectedAgent) {
-    return renderAgentsList(props, agents, defaultId);
+function resolveWorkspaceAgent(
+  agents: GatewayAgentRow[],
+  defaultId: string | null,
+  selectedId: string | null,
+) {
+  if (defaultId) {
+    const defaultAgent = agents.find((agent) => agent.id === defaultId) ?? null;
+    if (defaultAgent) {
+      return defaultAgent;
+    }
   }
+  if (selectedId) {
+    const selectedAgent = agents.find((agent) => agent.id === selectedId) ?? null;
+    if (selectedAgent) {
+      return selectedAgent;
+    }
+  }
+  return agents[0] ?? null;
+}
 
+export function renderAgentMemoryWorkspace(props: AgentsProps) {
+  const liveAgents = props.agentsList?.agents ?? [];
+  const agents = mergeDraftAgents(liveAgents, props.config.form);
+  const defaultId = props.agentsList?.defaultId ?? null;
+  const selectedAgent = resolveWorkspaceAgent(agents, defaultId, props.selectedAgentId ?? null);
+  if (!selectedAgent) {
+    return renderAgentWorkspaceEmpty(
+      "No default agent yet",
+      "Create an agent first, then set it as default to unlock the memory graph.",
+    );
+  }
+  return html`
+    <div class="agents-layout">
+      ${renderWorkspaceHeader(
+        "Memory",
+        "Default agent memory graph and workspace files.",
+        selectedAgent,
+        props.agentIdentityById[selectedAgent.id] ?? null,
+        defaultId,
+      )}
+      <section class="agents-main">
+        ${renderAgentFiles({
+          agentId: selectedAgent.id,
+          automationLocked: props.automationLocked,
+          agentFilesList: props.agentFiles.list,
+          agentFilesLoading: props.agentFiles.loading,
+          agentFilesError: props.agentFiles.error,
+          agentFileActive: props.agentFiles.active,
+          agentFileContents: props.agentFiles.contents,
+          agentFileDrafts: props.agentFiles.drafts,
+          agentFileSaving: props.agentFiles.saving,
+          onLoadFiles: props.onLoadFiles,
+          onSelectFile: props.onSelectFile,
+          onFileDraftChange: props.onFileDraftChange,
+          onFileReset: props.onFileReset,
+          onFileSave: props.onFileSave,
+          onMemoryFactAdd: props.onMemoryFactAdd,
+          onRequestUpdate: props.onRequestUpdate,
+          basePath: props.basePath,
+        })}
+      </section>
+    </div>
+  `;
+}
+
+export function renderAgentExtensionsWorkspace(props: AgentsProps) {
+  const liveAgents = props.agentsList?.agents ?? [];
+  const agents = mergeDraftAgents(liveAgents, props.config.form);
+  const defaultId = props.agentsList?.defaultId ?? null;
+  const selectedAgent = resolveWorkspaceAgent(agents, defaultId, props.selectedAgentId ?? null);
+  if (!selectedAgent) {
+    return renderAgentWorkspaceEmpty(
+      "No default agent yet",
+      "Create an agent first, then set it as default to manage channels, tools, and skills.",
+    );
+  }
   const selectedSkillCount =
     props.agentSkills.agentId === selectedAgent.id
       ? (props.agentSkills.report?.skills?.filter(isUserVisibleSkill).length ?? null)
@@ -185,38 +254,27 @@ export function renderAgents(props: AgentsProps) {
     skills: selectedSkillCount,
     channels: channelEntryCount,
   };
+  const activePanel: AgentsPanel =
+    props.activePanel === "files" ? "channels" : props.activePanel;
 
   return html`
     <div class="agents-layout">
-      ${renderAgentDetailHeader(props, selectedAgent, defaultId)}
+      ${renderWorkspaceHeader(
+        "Extensions",
+        "Channels, tools, and skills for the default agent.",
+        selectedAgent,
+        props.agentIdentityById[selectedAgent.id] ?? null,
+        defaultId,
+      )}
       <section class="agents-main">
         ${html`
               ${renderAgentTabs(
-                props.activePanel,
+                activePanel,
                 (panel) => props.onSelectPanel(panel),
                 tabCounts,
+                ["channels", "tools", "skills"],
               )}
-              ${props.activePanel === "files"
-                ? renderAgentFiles({
-                    agentId: selectedAgent.id,
-                    automationLocked: props.automationLocked,
-                    agentFilesList: props.agentFiles.list,
-                    agentFilesLoading: props.agentFiles.loading,
-                    agentFilesError: props.agentFiles.error,
-                    agentFileActive: props.agentFiles.active,
-                    agentFileContents: props.agentFiles.contents,
-                    agentFileDrafts: props.agentFiles.drafts,
-                    agentFileSaving: props.agentFiles.saving,
-                    onLoadFiles: props.onLoadFiles,
-                    onSelectFile: props.onSelectFile,
-                    onFileDraftChange: props.onFileDraftChange,
-                    onFileReset: props.onFileReset,
-                    onFileSave: props.onFileSave,
-                    onMemoryFactAdd: props.onMemoryFactAdd,
-                    basePath: props.basePath,
-                  })
-                : nothing}
-              ${props.activePanel === "tools"
+              ${activePanel === "tools"
                 ? renderAgentTools({
                     agentId: selectedAgent.id,
                     configForm: props.config.form,
@@ -237,7 +295,7 @@ export function renderAgents(props: AgentsProps) {
                     onConfigSave: props.onConfigSave,
                   })
                 : nothing}
-              ${props.activePanel === "skills"
+              ${activePanel === "skills"
                 ? renderAgentSkills({
                     agentId: selectedAgent.id,
                     report: props.agentSkills.report,
@@ -272,7 +330,7 @@ export function renderAgents(props: AgentsProps) {
                     onClawHubInstall: props.onClawHubInstall,
                   })
                 : nothing}
-              ${props.activePanel === "channels"
+              ${activePanel === "channels"
                 ? renderAgentChannels({
                     channelsProps: props.channels.ui,
                   })
@@ -287,6 +345,7 @@ function renderAgentTabs(
   active: AgentsPanel,
   onSelect: (panel: AgentsPanel) => void,
   counts: Record<string, number | null>,
+  allowedTabs?: AgentsPanel[],
 ) {
   const tabs: Array<{ id: AgentsPanel; label: string }> = [
     { id: "files", label: "Files" },
@@ -294,9 +353,10 @@ function renderAgentTabs(
     { id: "skills", label: "Skills" },
     { id: "channels", label: "Channels" },
   ];
+  const visibleTabs = allowedTabs ? tabs.filter((tab) => allowedTabs.includes(tab.id)) : tabs;
   return html`
     <div class="agent-tabs">
-      ${tabs.map(
+      ${visibleTabs.map(
         (tab) => html`
           <button
             class="agent-tab ${active === tab.id ? "active" : ""}"
@@ -449,12 +509,7 @@ function renderAgentsList(
                 const cfgTools = Array.isArray(cfgEntry?.tools?.allow) ? cfgEntry.tools.allow : [];
                 const toolChips = cfgTools.slice(0, 3);
                 return html`
-                  <button
-                    type="button"
-                    class="agent-card"
-                    @click=${() => props.onSelectAgent(agent.id)}
-                    aria-label=${`Open ${normalizeAgentLabel(agent)}`}
-                  >
+                  <article class="agent-card agent-card--static">
                     <div class="agent-card__head">
                       ${renderAgentAvatar(agent, identity, "md")}
                       <div class="agent-card__head-text">
@@ -495,7 +550,17 @@ function renderAgentsList(
                       </span>
                       <span class="agent-card__last">${lastActive}</span>
                     </div>
-                  </button>
+                    <div class="agents-list-card__actions">
+                      <button
+                        type="button"
+                        class="btn btn--sm ${isDefault ? "btn--ghost" : "primary"}"
+                        ?disabled=${isDefault}
+                        @click=${() => props.onSetDefault(agent.id)}
+                      >
+                        ${isDefault ? "Default agent" : "Set as default"}
+                      </button>
+                    </div>
+                  </article>
                 `;
               })}
             </section>
@@ -588,5 +653,49 @@ function renderAgentDetailHeader(
     ${props.error
       ? html`<div class="callout danger" style="margin-bottom: 12px;">${props.error}</div>`
       : nothing}
+  `;
+}
+
+function renderWorkspaceHeader(
+  title: string,
+  subtitle: string,
+  agent: GatewayAgentRow,
+  identity: AgentIdentityResult | null,
+  defaultId: string | null,
+) {
+  const isDefault = defaultId === agent.id;
+  const status = deriveAgentStatus(agent.id, identity, defaultId);
+  return html`
+    <section class="agents-detail-header">
+      <div class="agents-detail-header__main">
+        ${renderAgentAvatar(agent, identity, "lg")}
+        <div class="agents-detail-header__copy">
+          <div class="agents-detail-header__title-row">
+            <h1 class="agents-detail-header__name">${title}</h1>
+            ${isDefault ? html`<span class="agent-card__badge">DEFAULT AGENT</span>` : nothing}
+          </div>
+          <p class="agents-detail-header__desc">${subtitle}</p>
+          <div class="agents-detail-header__chips">
+            <span class="agent-card__chip mono">${normalizeAgentLabel(agent)}</span>
+            <span class="agent-card__chip agent-card__chip--accent">
+              <span class="ov-status-dot ov-status-dot--${status.tone}"></span>
+              ${status.label}
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderAgentWorkspaceEmpty(title: string, subtitle: string) {
+  return html`
+    <div class="agents-layout">
+      <section class="agents-empty card">
+        <div class="agents-empty__eyebrow">Unavailable</div>
+        <h3 class="agents-empty__title">${title}</h3>
+        <p class="agents-empty__sub">${subtitle}</p>
+      </section>
+    </div>
   `;
 }

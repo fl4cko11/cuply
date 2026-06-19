@@ -305,12 +305,22 @@ async function refreshAgentsTab(host: SettingsHost, app: SettingsAppHost) {
   if (agentIds.length > 0) {
     void loadAgentIdentities(app, agentIds);
   }
+  if (host.tab === "agents") {
+    return;
+  }
   const agentId =
-    host.agentsSelectedId ?? host.agentsList?.defaultId ?? host.agentsList?.agents?.[0]?.id;
+    host.agentsList?.defaultId ?? host.agentsList?.agents?.[0]?.id ?? host.agentsSelectedId;
   if (!agentId) {
     return;
   }
   void loadAgentIdentity(app, agentId);
+  if (host.tab === "memory") {
+    void loadAgentFiles(app, agentId);
+    return;
+  }
+  if (host.tab === "extensions" && host.agentsPanel === "files") {
+    host.agentsPanel = "channels";
+  }
   switch (host.agentsPanel) {
     case "files":
       void loadAgentFiles(app, agentId);
@@ -360,6 +370,8 @@ export async function refreshActiveTab(host: SettingsHost) {
       await loadSkills(app);
       return;
     case "agents":
+    case "memory":
+    case "extensions":
       await refreshAgentsTab(host, app);
       return;
     case "nodes":

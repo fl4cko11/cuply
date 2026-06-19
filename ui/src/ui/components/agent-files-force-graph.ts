@@ -23,6 +23,8 @@ export type AgentFilesForceGraphNode = {
   kind: "root" | "file" | "fact" | "add";
   itemStyle?: { color?: string; borderColor?: string; borderWidth?: number };
   label?: { color?: string };
+  x?: number;
+  y?: number;
 };
 
 export type AgentFilesForceGraphLink = {
@@ -163,8 +165,7 @@ export class AgentFilesForceGraph extends LitElement {
     const nodeCount = this.nodes.length;
     const zoom = nodeCount > 60 ? 0.72 : nodeCount > 36 ? 0.82 : 0.94;
     this.zoomLevel = Math.min(1.5, Math.max(0.48, zoom));
-    const edgeLength = nodeCount > 60 ? 108 : nodeCount > 36 ? 138 : 172;
-    const repulsion = nodeCount > 60 ? 620 : nodeCount > 36 ? 900 : 1180;
+    const positionedNodes = layoutGraphNodes(this.nodes, this.links);
 
     this.chart.setOption(
       {
@@ -199,14 +200,14 @@ export class AgentFilesForceGraph extends LitElement {
         series: [
           {
             type: "graph",
-            layout: "force",
+            layout: "none",
             roam: false,
             zoom: this.zoomLevel,
             scaleLimit: { min: 0.48, max: 1.5 },
             draggable: true,
             focusNodeAdjacency: false,
             categories: this.categories,
-            data: this.nodes,
+            data: positionedNodes,
             links: this.links,
             label: {
               show: true,
@@ -233,14 +234,6 @@ export class AgentFilesForceGraph extends LitElement {
                 width: 1.8,
               },
             },
-            force: {
-              initLayout: "circular",
-              layoutAnimation: false,
-              repulsion,
-              gravity: 0.05,
-              edgeLength,
-              friction: 0.12,
-            },
           },
         ],
       },
@@ -262,6 +255,68 @@ export class AgentFilesForceGraph extends LitElement {
       ],
     });
   }
+}
+
+function layoutGraphNodes(
+  nodes: AgentFilesForceGraphNode[],
+  links: AgentFilesForceGraphLink[],
+): AgentFilesForceGraphNode[] {
+  const rootNode = nodes.find((node) => node.kind === "root") ?? nodes[0];
+  if (!rootNode) {
+    return nodes;
+  }
+
+  const positioned = new Map<string, AgentFilesForceGraphNode>();
+  const outgoing = new Map<string, AgentFilesForceGraphNode[]>();
+  const nodeById = new Map(nodes.map((node) => [node.id, node] as const));
+
+  for (const link of links) {
+    const sourceNode = nodeById.get(link.source);
+    const targetNode = nodeById.get(link.target);
+    if (!sourceNode || !targetNode) {
+      continue;
+    }
+    const list = outgoing.get(sourceNode.id) ?? [];
+    list.push(targetNode);
+    outgoing.set(sourceNode.id, list);
+  }
+
+  const placeNode = (
+    node: AgentFilesForceGraphNode,
+    x: number,
+    y: number,
+    depth: number,
+    angle: number,
+  ) => {
+    positioned.set(node.id, { ...node, x, y });
+    const children = outgoing.get(node.id) ?? [];
+    if (children.length === 0) {
+      return;
+    }
+    const radius = depth === 0 ? 250 : Math.max(110, 165 - depth * 18);
+    const spread = depth === 0 ? Math.PI * 2 : Math.min(Math.PI * 0.9, 1.8 + children.length * 0.14);
+    const startAngle = depth === 0 ? -Math.PI / 2 : angle - spread / 2;
+    const step = depth === 0
+      ? spread / Math.max(children.length, 1)
+      : children.length === 1
+        ? 0
+        : spread / (children.length - 1);
+
+    children.forEach((child, index) => {
+      const childAngle = depth === 0 ? startAngle + step * index : startAngle + step * index;
+      placeNode(
+        child,
+        x + Math.cos(childAngle) * radius,
+        y + Math.sin(childAngle) * radius,
+        depth + 1,
+        childAngle,
+      );
+    });
+  };
+
+  placeNode(rootNode, 0, 0, 0, -Math.PI / 2);
+
+  return nodes.map((node) => positioned.get(node.id) ?? node);
 }
 
 if (!customElements.get("agent-files-force-graph")) {

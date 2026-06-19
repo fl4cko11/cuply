@@ -251,6 +251,17 @@ export function removeQueuedMessage(host: ChatHost, id: string) {
   host.chatQueue = host.chatQueue.filter((item) => item.id !== id);
 }
 
+export function updateQueuedMessage(host: ChatHost, id: string, text: string) {
+  host.chatQueue = host.chatQueue.map((item) =>
+    item.id === id
+      ? {
+          ...item,
+          text,
+        }
+      : item,
+  );
+}
+
 export function clearPendingQueueItemsForRun(host: ChatHost, runId: string | undefined) {
   if (!runId) {
     return;

@@ -20,6 +20,7 @@ import {
   handleAbortChat as handleAbortChatInternal,
   handleSendChat as handleSendChatInternal,
   removeQueuedMessage as removeQueuedMessageInternal,
+  updateQueuedMessage as updateQueuedMessageInternal,
 } from "./app-chat.ts";
 import { handleCronChatWizardInput } from "./controllers/cron-chat-wizard.ts";
 import { loadBillingStatus as loadBillingStatusInternal } from "./controllers/billing.ts";
@@ -764,6 +765,14 @@ export class OpenClawApp extends LitElement {
     removeQueuedMessageInternal(
       this as unknown as Parameters<typeof removeQueuedMessageInternal>[0],
       id,
+    );
+  }
+
+  updateQueuedMessage(id: string, text: string) {
+    updateQueuedMessageInternal(
+      this as unknown as Parameters<typeof updateQueuedMessageInternal>[0],
+      id,
+      text,
     );
   }
 

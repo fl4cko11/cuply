@@ -28,13 +28,6 @@ function buildSlashPaletteItems(): PaletteItem[] {
 function getPaletteBaseItems(): PaletteItem[] {
   return [
     {
-      id: "nav-overview",
-      label: "Overview",
-      icon: "barChart",
-      category: "navigation",
-      action: "nav:overview",
-    },
-    {
       id: "nav-sessions",
       label: "Sessions",
       icon: "fileText",
@@ -47,6 +40,20 @@ function getPaletteBaseItems(): PaletteItem[] {
       icon: "scrollText",
       category: "navigation",
       action: "nav:cron",
+    },
+    {
+      id: "nav-memory",
+      label: "Memory",
+      icon: "brain",
+      category: "navigation",
+      action: "nav:memory",
+    },
+    {
+      id: "nav-extensions",
+      label: "Extensions",
+      icon: "spark",
+      category: "navigation",
+      action: "nav:extensions",
     },
     {
       id: "nav-skills",
