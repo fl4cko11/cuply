@@ -31,7 +31,6 @@ export async function resolveAttemptBootstrapContext<
   }
 > {
   const isContinuationTurn =
-    params.bootstrapMode !== "full" &&
     params.contextInjectionMode === "continuation-skip" &&
     params.bootstrapContextRunKind !== "heartbeat" &&
     (await params.hasCompletedBootstrapTurn(params.sessionFile));

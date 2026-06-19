@@ -68,6 +68,29 @@ export async function loadAgentFiles(state: AgentFilesState, agentId: string) {
     });
     if (res) {
       state.agentFilesList = res;
+      const contentEntries = await Promise.all(
+        res.files.map(async (file) => {
+          try {
+            const detail = await state.client?.request<AgentsFilesGetResult | null>("agents.files.get", {
+              agentId,
+              name: file.name,
+            });
+            return [file.name, detail?.file?.content ?? ""] as const;
+          } catch {
+            return [file.name, state.agentFileContents[file.name] ?? ""] as const;
+          }
+        }),
+      );
+      state.agentFileContents = {
+        ...state.agentFileContents,
+        ...Object.fromEntries(contentEntries),
+      };
+      state.agentFileDrafts = {
+        ...state.agentFileDrafts,
+        ...Object.fromEntries(
+          contentEntries.map(([name, content]) => [name, state.agentFileDrafts[name] ?? content]),
+        ),
+      };
       if (state.agentFileActive && !res.files.some((file) => file.name === state.agentFileActive)) {
         state.agentFileActive = null;
       }

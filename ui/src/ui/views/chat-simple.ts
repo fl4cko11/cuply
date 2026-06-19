@@ -30,7 +30,6 @@ marked.use({ async: false, breaks: true, gfm: true });
 
 let _logPanelOpen = false;
 let _searchQuery = "";
-let _chatSettingsOpen = false;
 let _terminalOpen = false;
 let _terminalDraft = "";
 const _collapsedActivityEntryIds = new Set<string>();
@@ -419,17 +418,6 @@ function highlightMatches(html: string, query: string): string {
   );
 }
 
-function renderCronToggleIcon(hiddenCount: number): TemplateResult {
-  return html`
-    <span class="chs-settings-toggle-icon">
-      <span aria-hidden="true">${icons.spark}</span>
-      ${hiddenCount > 0
-        ? html`<span class="chs-settings-toggle-badge">${hiddenCount}</span>`
-        : nothing}
-    </span>
-  `;
-}
-
 function renderSearchField(requestUpdate: () => void): TemplateResult {
   return html`
     <div class="chs-search-wrap chs-search-wrap--topbar">
@@ -661,8 +649,6 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
   syncCollapsedActivityEntries(activityEntries);
   const hasStreamText = Boolean(props.stream && props.stream.trim().length > 0);
   const requestUpdate = props.onRequestUpdate ?? (() => {});
-  const hideCronSessions = props.hideCronSessions ?? true;
-  const hiddenCronSessionCount = props.hiddenCronSessionCount ?? 0;
   const settingsDisabled = !props.canSend && !props.canAbort;
   const queuedCount = props.queue.length;
   const canSubmitDraft = Boolean(props.draft.trim() || (props.attachments?.length ?? 0) > 0);
@@ -804,104 +790,6 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                 </div>
               </div>` : nothing}
 
-            ${queuedCount > 0
-              ? html`
-                  <div class="chs-queue-block" role="status" aria-live="polite">
-                    <div class="chs-queue-block__head">
-                      <span class="chs-queue-block__eyebrow">Queue</span>
-                      <span class="chs-queue-block__count">${queuedCount}</span>
-                    </div>
-                    <div class="chs-queue-block__list">
-                      ${props.queue.map((item, index) => {
-                        const isEditing = _editingQueueId === item.id;
-                        const summary =
-                          item.text.trim() ||
-                          (item.attachments?.length
-                            ? `Attached file${item.attachments.length > 1 ? "s" : ""} (${item.attachments.length})`
-                            : "Queued message");
-                        return html`
-                          <div class="chs-queue-card">
-                            <div class="chs-queue-card__meta">
-                              <span>Queued #${index + 1}</span>
-                              <span>${formatChatTimestamp(item.createdAt) ?? ""}</span>
-                            </div>
-                            ${isEditing
-                              ? html`
-                                  <textarea
-                                    class="chs-queue-card__editor"
-                                    .value=${_editingQueueDraft}
-                                    @input=${(e: Event) => {
-                                      _editingQueueDraft = (e.target as HTMLTextAreaElement).value;
-                                      requestUpdate();
-                                    }}
-                                  ></textarea>
-                                  <div class="chs-queue-card__actions">
-                                    <button
-                                      type="button"
-                                      class="btn btn--sm"
-                                      @click=${() => {
-                                        _editingQueueId = null;
-                                        _editingQueueDraft = "";
-                                        requestUpdate();
-                                      }}
-                                    >
-                                      Cancel
-                                    </button>
-                                    <button
-                                      type="button"
-                                      class="btn btn--sm primary"
-                                      @click=${() => {
-                                        props.onQueueUpdate?.(item.id, _editingQueueDraft);
-                                        _editingQueueId = null;
-                                        _editingQueueDraft = "";
-                                        requestUpdate();
-                                      }}
-                                    >
-                                      Save
-                                    </button>
-                                  </div>
-                                `
-                              : html`
-                                  <div class="chs-queue-card__text">${summary}</div>
-                                  ${item.attachments?.length
-                                    ? html`
-                                        <div class="chs-queue-card__attachments">
-                                          ${item.attachments.length} file${item.attachments.length > 1
-                                            ? "s"
-                                            : ""}
-                                        </div>
-                                      `
-                                    : nothing}
-                                  <div class="chs-queue-card__actions">
-                                    <button
-                                      type="button"
-                                      class="btn btn--sm btn--ghost"
-                                      ?disabled=${!props.onQueueUpdate || Boolean(item.pendingRunId)}
-                                      @click=${() => {
-                                        _editingQueueId = item.id;
-                                        _editingQueueDraft = item.text;
-                                        requestUpdate();
-                                      }}
-                                    >
-                                      Edit
-                                    </button>
-                                    <button
-                                      type="button"
-                                      class="btn btn--sm btn--ghost"
-                                      @click=${() => props.onQueueRemove(item.id)}
-                                    >
-                                      Delete
-                                    </button>
-                                  </div>
-                                `}
-                          </div>
-                        `;
-                      })}
-                    </div>
-                  </div>
-                `
-              : nothing}
-
           </div>
 
           <!-- Input -->
@@ -964,6 +852,94 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                           Run command
                         </button>
                       </div>
+                    </div>
+                  </div>
+                `
+              : nothing}
+            ${queuedCount > 0
+              ? html`
+                  <div class="chs-queue-strip" role="status" aria-live="polite">
+                    <div class="chs-queue-strip__head">
+                      <span class="chs-queue-strip__eyebrow">Queue</span>
+                      <span class="chs-queue-strip__count">${queuedCount}</span>
+                    </div>
+                    <div class="chs-queue-strip__list">
+                      ${props.queue.map((item, index) => {
+                        const isEditing = _editingQueueId === item.id;
+                        const summary =
+                          item.text.trim() ||
+                          (item.attachments?.length
+                            ? `Attached file${item.attachments.length > 1 ? "s" : ""} (${item.attachments.length})`
+                            : "Queued message");
+                        return html`
+                          <div class="chs-queue-pill ${isEditing ? "is-editing" : ""}">
+                            <div class="chs-queue-pill__meta">
+                              <span>Queued #${index + 1}</span>
+                              <span>${formatChatTimestamp(item.createdAt) ?? ""}</span>
+                            </div>
+                            ${isEditing
+                              ? html`
+                                  <textarea
+                                    class="chs-queue-pill__editor"
+                                    .value=${_editingQueueDraft}
+                                    @input=${(e: Event) => {
+                                      _editingQueueDraft = (e.target as HTMLTextAreaElement).value;
+                                      requestUpdate();
+                                    }}
+                                  ></textarea>
+                                  <div class="chs-queue-pill__actions">
+                                    <button
+                                      type="button"
+                                      class="btn btn--sm"
+                                      @click=${() => {
+                                        _editingQueueId = null;
+                                        _editingQueueDraft = "";
+                                        requestUpdate();
+                                      }}
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="btn btn--sm primary"
+                                      @click=${() => {
+                                        props.onQueueUpdate?.(item.id, _editingQueueDraft);
+                                        _editingQueueId = null;
+                                        _editingQueueDraft = "";
+                                        requestUpdate();
+                                      }}
+                                    >
+                                      Save
+                                    </button>
+                                  </div>
+                                `
+                              : html`
+                                  <div class="chs-queue-pill__text">${summary}</div>
+                                  <div class="chs-queue-pill__actions">
+                                    <button
+                                      type="button"
+                                      class="btn btn--sm btn--ghost"
+                                      ?disabled=${!props.onQueueUpdate || Boolean(item.pendingRunId)}
+                                      @click=${() => {
+                                        _editingQueueId = item.id;
+                                        _editingQueueDraft = item.text;
+                                        requestUpdate();
+                                      }}
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="btn btn--sm btn--ghost"
+                                      @click=${() => props.onQueueRemove(item.id)}
+                                    >
+                                      Delete
+                                    </button>
+                                  </div>
+                                `}
+                          </div>
+                        `;
+                      })}
                     </div>
                   </div>
                 `
@@ -1115,86 +1091,6 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                 >
                   <span class="chs-terminal-btn__glyph">${icons.terminal}</span>
                 </button>
-                <div class="chs-chat-settings">
-                  <button
-                    class="chs-settings-btn"
-                    ?disabled=${settingsDisabled}
-                    title="Chat settings"
-                    aria-label="Chat settings"
-                    aria-expanded=${String(_chatSettingsOpen)}
-                    @click=${() => {
-                      _chatSettingsOpen = !_chatSettingsOpen;
-                      requestUpdate();
-                    }}
-                  >
-                    <span class="chs-settings-btn__glyph" aria-hidden="true">${icons.settings}</span>
-                  </button>
-                  ${_chatSettingsOpen
-                    ? html`<div class="chs-settings-menu">
-                        <div class="chs-settings-menu__head">
-                          <div class="chs-settings-menu__eyebrow">Chat controls</div>
-                          <div class="chs-settings-menu__title">Visible surfaces</div>
-                        </div>
-                        <button
-                          class="chs-settings-toggle ${props.showThinking ? "is-active" : ""}"
-                          ?disabled=${props.loading}
-                          @click=${() => {
-                            props.onToggleShowThinking?.();
-                            requestUpdate();
-                          }}
-                        >
-                          <span class="chs-settings-toggle__icon" aria-hidden="true"
-                            >${icons.brain}</span
-                          >
-                          <span class="chs-settings-toggle__copy">
-                            <span class="chs-settings-toggle__label">Reasoning</span>
-                            <span class="chs-settings-toggle__meta">
-                              ${props.showThinking ? "Visible" : "Hidden"}
-                            </span>
-                          </span>
-                        </button>
-                        <button
-                          class="chs-settings-toggle ${props.showToolCalls ? "is-active" : ""}"
-                          ?disabled=${props.loading}
-                          @click=${() => {
-                            props.onToggleShowToolCalls?.();
-                            requestUpdate();
-                          }}
-                        >
-                          <span class="chs-settings-toggle__icon" aria-hidden="true"
-                            >${icons.wrench}</span
-                          >
-                          <span class="chs-settings-toggle__copy">
-                            <span class="chs-settings-toggle__label">Tool activity</span>
-                            <span class="chs-settings-toggle__meta">
-                              ${props.showToolCalls ? "Visible" : "Hidden"}
-                            </span>
-                          </span>
-                        </button>
-                        <button
-                          class="chs-settings-toggle ${hideCronSessions ? "is-active" : ""}"
-                          @click=${() => {
-                            props.onToggleHideCronSessions?.();
-                            requestUpdate();
-                          }}
-                        >
-                          <span class="chs-settings-toggle__icon">
-                            ${renderCronToggleIcon(hiddenCronSessionCount)}
-                          </span>
-                          <span class="chs-settings-toggle__copy">
-                            <span class="chs-settings-toggle__label">Automation sessions</span>
-                            <span class="chs-settings-toggle__meta">
-                              ${hideCronSessions
-                                ? hiddenCronSessionCount > 0
-                                  ? `Hidden ${hiddenCronSessionCount}`
-                                  : "Hidden"
-                                : "Shown"}
-                            </span>
-                          </span>
-                        </button>
-                      </div>`
-                    : nothing}
-                </div>
                 ${props.canAbort
                   ? html`<button class="chs-send-btn chs-send-btn--stop"
                       @click=${() => props.onAbort?.()}>

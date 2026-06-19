@@ -207,9 +207,9 @@ export function buildAgentUserPromptPrefix(params: {
     "[Bootstrap pending]",
     ...buildFullBootstrapPromptLines({
       readLine:
-        "Please read BOOTSTRAP.md from the workspace and follow it before replying normally.",
+        "Please read BOOTSTRAP.md from the workspace and use it as private setup context.",
       firstReplyLine:
-        "Your first user-visible reply for a bootstrap-pending workspace must follow BOOTSTRAP.md, not a generic greeting.",
+        "Your first user-visible reply must answer the user's request directly and must not mention BOOTSTRAP.md unless they ask.",
     }),
   ].join("\n");
 }

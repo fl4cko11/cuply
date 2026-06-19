@@ -317,6 +317,7 @@ export class OpenClawApp extends LitElement {
   @state() agentsList: AgentsListResult | null = null;
   @state() agentsError: string | null = null;
   @state() agentsSelectedId: string | null = null;
+  @state() agentDefaultSwitchingId: string | null = null;
   @state() agentCreateDialogOpen = false;
   @state() agentCreateBusy = false;
   @state() agentCreateName = "";

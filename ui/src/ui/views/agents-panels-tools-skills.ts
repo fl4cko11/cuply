@@ -406,11 +406,9 @@ export function renderAgentSkills(params: {
         <div class="ov-panel__heading">
           <h3 class="ov-panel__title">Skills</h3>
           <div class="ov-panel__sub">
-            Skills are higher-level helper packs. They usually need some setup first, then give the
-            assistant a focused new workflow.
             ${totalCount > 0
-              ? html`<span class="mono">${enabledCount}/${totalCount}</span> on.`
-              : nothing}
+              ? html`<span class="mono">${enabledCount}/${totalCount}</span> active.`
+              : "Open any skill to review what it can do."}
           </div>
         </div>
         <div class="agent-files-main__actions">

@@ -19,7 +19,6 @@ import { DEFAULT_CRON_FORM } from "./app-defaults.ts";
 import { renderUsageTab } from "./app-render-usage-tab.ts";
 import { VISIBLE_CHANNEL_IDS } from "./views/channels.visible.ts";
 import {
-  countHiddenCronSessions,
   renderChatControls,
   renderChatModelSettings,
   renderChatSessionSelect,
@@ -645,12 +644,10 @@ export function renderApp(state: AppViewState) {
   const chatFocus = isChat && (state.settings.chatFocusMode || state.onboarding);
   const navDrawerOpen = false;
   const navCollapsed = false;
-  const showThinking = state.onboarding ? false : state.settings.chatShowThinking;
-  const showToolCalls = state.onboarding ? true : state.settings.chatShowToolCalls;
-  const hideCronSessions = state.sessionsHideCron ?? true;
-  const hiddenCronSessionCount = hideCronSessions
-    ? countHiddenCronSessions(state.sessionKey, state.sessionsResult)
-    : 0;
+  const showThinking = true;
+  const showToolCalls = true;
+  const hideCronSessions = false;
+  const hiddenCronSessionCount = 0;
   const assistantAvatarUrl = resolveAssistantAvatarUrl(state);
   const chatAvatarUrl = state.chatAvatarUrl ?? assistantAvatarUrl ?? null;
   const canNavigateBack =
@@ -1392,6 +1389,7 @@ export function renderApp(state: AppViewState) {
           error: state.toolsEffectiveError,
           result: state.toolsEffectiveResult,
         },
+        defaultSwitchingAgentId: state.agentDefaultSwitchingId,
         runtimeSessionKey: state.sessionKey,
         runtimeSessionMatchesSelectedAgent: toolsPanelUsesActiveSession,
         modelCatalog: state.chatModelCatalog ?? [],
@@ -1660,6 +1658,7 @@ export function renderApp(state: AppViewState) {
           if (!configValue) {
             return;
           }
+          state.agentDefaultSwitchingId = agentId;
           state.agentsSelectedId = agentId;
           removeConfigFormValue(state, ["agents", "defaultId"]);
           const list = (getCurrentConfigValue() as { agents?: { list?: unknown[] } } | null)?.agents
@@ -1675,13 +1674,17 @@ export function renderApp(state: AppViewState) {
           if (targetIndex >= 0) {
             updateConfigFormValue(state, ["agents", "list", targetIndex, "default"], true);
           }
-          void saveAgentsConfig(state).then(() => {
-            void loadAgentIdentity(state, agentId);
-            void loadAgentFiles(state, agentId);
-            if (state.agentsPanel === "skills") {
-              void loadAgentSkills(state, agentId);
-            }
-          });
+          void saveAgentsConfig(state)
+            .then(() => {
+              void loadAgentIdentity(state, agentId);
+              void loadAgentFiles(state, agentId);
+              if (state.agentsPanel === "skills") {
+                void loadAgentSkills(state, agentId);
+              }
+            })
+            .finally(() => {
+              state.agentDefaultSwitchingId = null;
+            });
           switchChatSession(state, buildAgentMainSessionKey({ agentId }));
         },
         onRequestUpdate: () => {

@@ -887,8 +887,9 @@
 }
 
 .chs-terminal-btn__glyph svg {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
+  stroke-width: 2px;
 }
 
 .chs-terminal-btn__glyph svg [stroke]:not([stroke="none"]) {

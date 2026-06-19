@@ -253,13 +253,14 @@ export function renderAgentChannels(params: {
 const MEMORY_FILE_NAME = "MEMORY.md";
 const MEMORY_FACTS_HEADING = "## Memory Graph Facts";
 const DEFAULT_MEMORY_PARENT_ID = "root:lumeris";
-const ADD_MEMORY_BRANCHES_PER_NODE = 3;
+const ADD_MEMORY_BRANCHES_PER_NODE = 2;
 
 let graphDialogMode: "closed" | "file" | "memory" = "closed";
 let graphDialogFileName: string | null = null;
 let graphDialogDraft = "";
 let graphDialogParentId: string | null = null;
 let graphDialogParentLabel = "";
+let graphDialogFactId: string | null = null;
 
 type MemoryFactEntry = {
   id: string;
@@ -361,6 +362,32 @@ function encodeMemoryFact(parentId: string, text: string): string {
   return `@parent(${parentId}) ${text.trim().replace(/\s+/g, " ")}`;
 }
 
+function replaceMemoryFactContent(content: string, factId: string, nextText: string): string {
+  const headingIndex = content.indexOf(MEMORY_FACTS_HEADING);
+  if (headingIndex < 0) {
+    return content;
+  }
+  const before = content.slice(0, headingIndex + MEMORY_FACTS_HEADING.length);
+  const lines = content.slice(headingIndex + MEMORY_FACTS_HEADING.length).split("\n");
+  let factIndex = -1;
+  const nextLines = lines.map((line) => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("- ")) {
+      return line;
+    }
+    factIndex += 1;
+    if (`fact:${factIndex}` !== factId) {
+      return line;
+    }
+    const raw = trimmed.slice(2).trim();
+    const match = raw.match(/^@parent\(([^)]+)\)\s+(.+)$/);
+    const parentId = match?.[1]?.trim() || DEFAULT_MEMORY_PARENT_ID;
+    const indent = line.slice(0, line.indexOf("- "));
+    return `${indent}- ${encodeMemoryFact(parentId, nextText)}`;
+  });
+  return `${before}${nextLines.join("\n")}`.replace(/\n{3,}/g, "\n\n");
+}
+
 function buildRelationGraph(
   files: Array<{ name: string; size?: number | null; missing?: boolean }>,
   memoryFacts: MemoryFactEntry[],
@@ -376,7 +403,7 @@ function buildRelationGraph(
       name: "Lumeris",
       category: 0,
       symbol: "circle",
-      symbolSize: 92,
+      symbolSize: 74,
       kind: "root",
       value: "Workspace core",
       itemStyle: {
@@ -399,7 +426,7 @@ function buildRelationGraph(
       name: describeWorkspaceFile(file.name).label,
       category: 1,
       symbol: "roundRect",
-      symbolSize: 44,
+      symbolSize: 38,
       kind: "file",
       value: file.missing
         ? "missing"
@@ -428,7 +455,7 @@ function buildRelationGraph(
       name: truncateGraphLabel(fact.text, 22),
       category: 2,
       symbol: "diamond",
-      symbolSize: 28,
+      symbolSize: 24,
       kind: "fact",
       value: fact.text,
       fileName: MEMORY_FILE_NAME,
@@ -456,10 +483,10 @@ function buildRelationGraph(
       const placeholderId = `add:${parentId}:${branch}`;
       nodes.push({
         id: placeholderId,
-        name: "Add memory",
+        name: "+",
         category: 2,
-        symbol: "roundRect",
-        symbolSize: 24,
+        symbol: "rect",
+        symbolSize: 20,
         kind: "add",
         value: "Create a memory branch from this node.",
         parentId,
@@ -489,6 +516,19 @@ function openGraphFileDialog(
   graphDialogMode = "file";
   graphDialogFileName = fileName;
   graphDialogDraft = content;
+  graphDialogFactId = null;
+  requestUpdate();
+}
+
+function openGraphFactDialog(
+  factId: string,
+  factText: string,
+  requestUpdate: () => void,
+) {
+  graphDialogMode = "file";
+  graphDialogFileName = MEMORY_FILE_NAME;
+  graphDialogDraft = factText;
+  graphDialogFactId = factId;
   requestUpdate();
 }
 
@@ -502,6 +542,7 @@ function openGraphMemoryDialogForParent(
   graphDialogDraft = "";
   graphDialogParentId = parentId;
   graphDialogParentLabel = parentLabel;
+  graphDialogFactId = null;
   requestUpdate();
 }
 
@@ -511,6 +552,7 @@ function closeGraphDialog(requestUpdate: () => void) {
   graphDialogDraft = "";
   graphDialogParentId = null;
   graphDialogParentLabel = "";
+  graphDialogFactId = null;
   requestUpdate();
 }
 
@@ -691,6 +733,11 @@ function renderMemoryGraphContent(params: {
   selectedDialogFile: string | null;
 }) {
   const { graph, memoryContent, dialogBase, dialogDraft, fileDialogOpen, selectedDialogFile } = params;
+  const selectedMemoryFact =
+    graphDialogFactId != null
+      ? parseMemoryFacts(memoryContent).find((entry) => entry.id === graphDialogFactId) ?? null
+      : null;
+  const effectiveDialogBase = selectedMemoryFact?.text ?? dialogBase;
   return html`
     <div class="agent-files-stack">
       <section class="agent-files-graph">
@@ -699,8 +746,8 @@ function renderMemoryGraphContent(params: {
             <div class="agent-files-graph__eyebrow">Workspace graph</div>
             <h4 class="agent-files-graph__title">What Lumeris remembers</h4>
             <p class="agent-files-graph__sub">
-              Drag nodes to explore the graph. Open any file to edit it, or click an Add memory
-              branch to save durable context for future chats.
+              Drag nodes to explore the graph. Open any file to edit it, or click a + node to save
+              durable context for future chats.
             </p>
           </div>
         </div>
@@ -722,11 +769,10 @@ function renderMemoryGraphContent(params: {
                 return;
               }
               if (node.kind === "fact") {
-                openGraphFileDialog(
-                  MEMORY_FILE_NAME,
-                  memoryContent,
-                  params.params.onRequestUpdate,
-                );
+                const fact = parseMemoryFacts(memoryContent).find((entry) => entry.id === node.id);
+                if (fact) {
+                  openGraphFactDialog(node.id, fact.text, params.params.onRequestUpdate);
+                }
                 return;
               }
               if (node.kind !== "file" || !node.fileName) {
@@ -805,7 +851,9 @@ function renderMemoryGraphContent(params: {
                           <div>
                             <div class="md-preview-dialog__title mono">${selectedDialogFile}</div>
                             <div class="agent-files-graph__dialog-sub">
-                              ${describeWorkspaceFile(selectedDialogFile).detail}
+                              ${graphDialogFactId
+                                ? "Edit only the memory note stored on this branch."
+                                : describeWorkspaceFile(selectedDialogFile).detail}
                             </div>
                           </div>
                           <div class="md-preview-dialog__actions">
@@ -813,7 +861,7 @@ function renderMemoryGraphContent(params: {
                               type="button"
                               class="btn btn--sm"
                               @click=${() => {
-                                graphDialogDraft = dialogBase;
+                                graphDialogDraft = effectiveDialogBase;
                                 params.params.onRequestUpdate();
                               }}
                             >
@@ -823,8 +871,18 @@ function renderMemoryGraphContent(params: {
                               type="button"
                               class="btn btn--sm primary"
                               @click=${() => {
-                                params.params.onFileDraftChange(selectedDialogFile, graphDialogDraft);
-                                params.params.onFileSave(selectedDialogFile);
+                                if (graphDialogFactId) {
+                                  const nextMemoryContent = replaceMemoryFactContent(
+                                    params.memoryContent,
+                                    graphDialogFactId,
+                                    graphDialogDraft,
+                                  );
+                                  params.params.onFileDraftChange(MEMORY_FILE_NAME, nextMemoryContent);
+                                  params.params.onFileSave(MEMORY_FILE_NAME);
+                                } else {
+                                  params.params.onFileDraftChange(selectedDialogFile, graphDialogDraft);
+                                  params.params.onFileSave(selectedDialogFile);
+                                }
                                 closeGraphDialog(params.params.onRequestUpdate);
                               }}
                             >

@@ -101,6 +101,7 @@ export type AgentsProps = {
   agentSkills: AgentSkillsState;
   toolsCatalog: ToolsCatalogState;
   toolsEffective: ToolsEffectiveState;
+  defaultSwitchingAgentId: string | null;
   runtimeSessionKey: string;
   runtimeSessionMatchesSelectedAgent: boolean;
   modelCatalog: ModelCatalogEntry[];
@@ -496,6 +497,7 @@ function renderAgentsList(
               ${agents.map((agent) => {
                 const identity = props.agentIdentityById[agent.id] ?? null;
                 const isDefault = defaultId === agent.id;
+                const isSwitchingDefault = props.defaultSwitchingAgentId === agent.id;
                 const status = deriveAgentStatus(agent.id, identity, defaultId);
                 const modelLabel = resolveModelLabel(agent.model) || "—";
                 const channelsCount = props.channels.snapshot
@@ -555,10 +557,15 @@ function renderAgentsList(
                       <button
                         type="button"
                         class="btn btn--sm ${isDefault ? "btn--ghost" : "primary"}"
-                        ?disabled=${isDefault}
+                        ?disabled=${isDefault || isSwitchingDefault}
                         @click=${() => props.onSetDefault(agent.id)}
                       >
-                        ${isDefault ? "Default agent" : "Set as default"}
+                        ${isDefault
+                          ? "Default agent"
+                          : isSwitchingDefault
+                            ? html`<span class="agent-inline-spinner" aria-hidden="true"></span
+                                ><span>Setting…</span>`
+                            : "Set as default"}
                       </button>
                     </div>
                   </article>
@@ -577,6 +584,7 @@ function renderAgentDetailHeader(
 ) {
   const identity = props.agentIdentityById[agent.id] ?? null;
   const isDefault = defaultId === agent.id;
+  const isSwitchingDefault = props.defaultSwitchingAgentId === agent.id;
   const status = deriveAgentStatus(agent.id, identity, defaultId);
   const modelLabel = resolveModelLabel(agent.model) || "—";
   const desc = shortDescription(agent, identity, props.config.form);
@@ -634,11 +642,15 @@ function renderAgentDetailHeader(
         <button
           type="button"
           class="btn btn--sm btn--ghost"
-          ?disabled=${isDefault}
+          ?disabled=${isDefault || isSwitchingDefault}
           @click=${() => props.onSetDefault(agent.id)}
           title=${isDefault ? "Already the default agent" : "Set as the default agent"}
         >
-          ${isDefault ? "Default" : "Set Default"}
+          ${isDefault
+            ? "Default"
+            : isSwitchingDefault
+              ? html`<span class="agent-inline-spinner" aria-hidden="true"></span><span>Setting…</span>`
+              : "Set Default"}
         </button>
         <button
           type="button"
@@ -665,7 +677,6 @@ function renderWorkspaceHeader(
   defaultId: string | null,
 ) {
   const isDefault = defaultId === agent.id;
-  const status = deriveAgentStatus(agent.id, identity, defaultId);
   return html`
     <section class="agents-detail-header">
       <div class="agents-detail-header__main">
@@ -678,10 +689,6 @@ function renderWorkspaceHeader(
           <p class="agents-detail-header__desc">${subtitle}</p>
           <div class="agents-detail-header__chips">
             <span class="agent-card__chip mono">${normalizeAgentLabel(agent)}</span>
-            <span class="agent-card__chip agent-card__chip--accent">
-              <span class="ov-status-dot ov-status-dot--${status.tone}"></span>
-              ${status.label}
-            </span>
           </div>
         </div>
       </div>

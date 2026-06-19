@@ -319,6 +319,36 @@ export function normalizeMessage(message: unknown): NormalizedMessage {
         ];
       }
       if (
+        item.type === "image" &&
+        item.source &&
+        typeof item.source === "object" &&
+        !Array.isArray(item.source)
+      ) {
+        const source = item.source as {
+          type?: unknown;
+          media_type?: unknown;
+          data?: unknown;
+        };
+        if (
+          source.type !== "base64" ||
+          typeof source.media_type !== "string" ||
+          typeof source.data !== "string"
+        ) {
+          return [];
+        }
+        return [
+          {
+            type: "attachment" as const,
+            attachment: {
+              url: `data:${source.media_type};base64,${source.data}`,
+              kind: "image",
+              label: source.media_type.split("/")[1] || "image",
+              mimeType: source.media_type,
+            },
+          },
+        ];
+      }
+      if (
         item.type === "canvas" &&
         item.preview &&
         typeof item.preview === "object" &&
