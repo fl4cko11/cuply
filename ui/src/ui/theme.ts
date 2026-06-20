@@ -14,11 +14,11 @@ export const VALID_THEME_MODES = new Set<ThemeMode>(["system", "light", "dark"])
 type ThemeSelection = { theme: ThemeName; mode: ThemeMode };
 
 const LEGACY_MAP: Record<string, ThemeSelection> = {
-  defaultTheme: { theme: "knot", mode: "dark" },
+  defaultTheme: { theme: "knot", mode: "light" },
   docsTheme: { theme: "claw", mode: "light" },
-  lightTheme: { theme: "knot", mode: "dark" },
-  landingTheme: { theme: "knot", mode: "dark" },
-  newTheme: { theme: "knot", mode: "dark" },
+  lightTheme: { theme: "knot", mode: "light" },
+  landingTheme: { theme: "knot", mode: "light" },
+  newTheme: { theme: "knot", mode: "light" },
   dark: { theme: "claw", mode: "dark" },
   light: { theme: "claw", mode: "light" },
   openknot: { theme: "knot", mode: "dark" },
@@ -28,11 +28,14 @@ const LEGACY_MAP: Record<string, ThemeSelection> = {
 };
 
 export function prefersLightScheme(): boolean {
-  return false;
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return true;
+  }
+  return window.matchMedia("(prefers-color-scheme: light)").matches;
 }
 
 export function resolveSystemTheme(): ResolvedTheme {
-  return "dark";
+  return prefersLightScheme() ? "light" : "dark";
 }
 
 export function parseThemeSelection(
@@ -47,13 +50,19 @@ export function parseThemeSelection(
     : (LEGACY_MAP[theme]?.theme ?? "claw");
   const normalizedMode = VALID_THEME_MODES.has(mode as ThemeMode)
     ? (mode as ThemeMode)
-    : (LEGACY_MAP[theme]?.mode ?? "dark");
+    : (LEGACY_MAP[theme]?.mode ?? "light");
 
-  return { theme: normalizedTheme, mode: normalizedMode === "dark" ? "dark" : "dark" };
+  return { theme: normalizedTheme, mode: normalizedMode };
 }
 
 function resolveMode(mode: ThemeMode): "light" | "dark" {
-  return mode === "dark" ? "dark" : "dark";
+  if (mode === "system") {
+    const systemTheme = resolveSystemTheme();
+    return systemTheme === "dark" || systemTheme === "openknot" || systemTheme === "dash"
+      ? "dark"
+      : "light";
+  }
+  return mode === "dark" ? "dark" : "light";
 }
 
 export function resolveTheme(theme: ThemeName, mode: ThemeMode): ResolvedTheme {

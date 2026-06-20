@@ -493,15 +493,16 @@
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  transform-origin: top right;
+  transform-origin: bottom left;
   animation: profile-fan-open 220ms var(--ease-out, ease);
 }
 
 .profile-menu__panel--sidebar {
-  left: 28px;
-  bottom: 112px;
+  left: 32px;
+  bottom: 96px;
   top: auto;
   right: auto;
+  width: min(272px, calc(var(--shell-nav-width) - 30px));
   transform-origin: bottom left;
 }
 
@@ -516,42 +517,45 @@
 .profile-menu__fan,
 .profile-menu__metrics {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   perspective: 1200px;
 }
 
 .profile-menu__island {
-  border: 1px solid color-mix(in srgb, var(--border) 84%, transparent);
-  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  border-radius: 18px;
   background:
-    radial-gradient(circle at top right, rgba(120, 191, 234, 0.14), transparent 34%),
-    radial-gradient(circle at top left, var(--accent-2-subtle), transparent 28%),
+    radial-gradient(
+      circle at top right,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 34%
+    ),
+    radial-gradient(circle at top left, var(--accent-2-subtle), transparent 24%),
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--card-foreground) 10%, transparent),
-      color-mix(in srgb, var(--bg-accent) 52%, transparent)
+      color-mix(in srgb, var(--card-foreground) 6%, transparent),
+      color-mix(in srgb, var(--bg-elevated) 90%, transparent)
     ),
-    color-mix(in srgb, var(--glass-card) 97%, transparent);
+    color-mix(in srgb, var(--glass-card) 95%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(246, 238, 220, 0.1),
-    0 26px 64px rgba(0, 0, 0, 0.28),
-    0 0 0 1px rgba(120, 191, 234, 0.06);
+    inset 0 1px 0 color-mix(in srgb, var(--card-foreground) 8%, transparent),
+    0 12px 28px color-mix(in srgb, black 12%, transparent);
   backdrop-filter: blur(28px) saturate(155%);
   -webkit-backdrop-filter: blur(28px) saturate(155%);
 }
 
 .profile-menu__island--metric {
-  min-height: 112px;
+  min-height: 98px;
 }
 
 .profile-menu__island--link {
-  min-height: 64px;
+  min-height: 50px;
 }
 
 @keyframes profile-fan-open {
   from {
     opacity: 0;
-    transform: translateY(-10px) scale(0.97);
+    transform: translateY(18px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -579,24 +583,24 @@
 }
 
 .profile-menu__metric-label {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--muted);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .profile-menu__metrics {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .profile-menu__metric {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 18px 18px 20px;
-  border-radius: 24px;
+  gap: 10px;
+  padding: 14px 14px 16px;
+  border-radius: 18px;
 }
 
 .profile-menu__metric-icon,
@@ -631,7 +635,8 @@
 }
 
 .profile-menu__metric-value {
-  font-size: 22px;
+  margin-top: 6px;
+  font-size: 24px;
   font-weight: 700;
   color: var(--text-strong);
   letter-spacing: -0.03em;
@@ -641,10 +646,12 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 18px;
-  border-radius: 24px;
+  padding: 0 14px;
+  border-radius: 18px;
   color: var(--text);
   text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
   transition:
     border-color var(--duration-fast) ease,
     background var(--duration-fast) ease,
@@ -653,7 +660,7 @@
 }
 
 .profile-menu__fan-item {
-  transform-origin: top right;
+  transform-origin: bottom left;
   animation: profile-fan-card-in 340ms cubic-bezier(0.18, 0.88, 0.22, 1) backwards;
   animation-delay: calc(var(--fan-order, 0) * 36ms);
   will-change: transform, opacity;
@@ -774,31 +781,26 @@
 }
 
 .sidebar-shell__footer {
-  padding: 16px 4px 0;
+  padding: 14px 8px 0;
   border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
 }
 
 .sidebar-profile-trigger {
   width: 100%;
-  min-height: 64px;
+  min-height: 56px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
-  border-radius: 22px;
-  background:
-    radial-gradient(circle at top right, rgba(120, 191, 234, 0.12), transparent 34%),
-    linear-gradient(180deg, rgba(255, 248, 238, 0.08), rgba(18, 12, 8, 0.24)),
-    color-mix(in srgb, var(--glass-card) 96%, transparent);
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgba(246, 238, 220, 0.08),
-    0 16px 34px rgba(0, 0, 0, 0.16);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card-foreground) 8%, transparent);
   transition:
     border-color var(--duration-fast) ease,
     transform var(--duration-fast) ease,
@@ -807,28 +809,30 @@
 }
 
 .sidebar-profile-trigger:hover {
-  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
   transform: translateY(-1px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 20px 40px rgba(0, 0, 0, 0.2);
+    inset 0 1px 0 color-mix(in srgb, var(--card-foreground) 10%, transparent),
+    0 10px 24px color-mix(in srgb, black 12%, transparent);
 }
 
 .sidebar-profile-trigger__avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background:
-    radial-gradient(circle at top left, rgba(120, 191, 234, 0.24), transparent 42%),
-    linear-gradient(135deg, rgba(42, 30, 23, 0.92), rgba(18, 14, 12, 0.96));
+    radial-gradient(
+      circle at top left,
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      transparent 42%
+    ),
+    color-mix(in srgb, var(--bg-hover) 94%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(246, 238, 220, 0.1),
-    0 10px 20px rgba(0, 0, 0, 0.16);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card-foreground) 8%, transparent);
 }
 
 .sidebar-profile-trigger__avatar-image {
@@ -876,13 +880,13 @@
 }
 
 .sidebar-profile-trigger__label {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-strong);
 }
 
 .sidebar-profile-trigger__sub {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--muted);
 }
 

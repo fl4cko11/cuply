@@ -186,7 +186,7 @@ export function loadSettings(): UiSettings {
     sessionKey: "main",
     lastActiveSessionKey: "main",
     theme: "knot",
-    themeMode: "dark",
+    themeMode: "light",
     chatFocusMode: false,
     chatShowThinking: true,
     chatShowToolCalls: true,
@@ -222,7 +222,7 @@ export function loadSettings(): UiSettings {
       sessionKey: scopedSessionSelection.sessionKey,
       lastActiveSessionKey: scopedSessionSelection.lastActiveSessionKey,
       theme,
-      themeMode: "dark",
+      themeMode: theme === "knot" && mode === "dark" ? "light" : mode,
       chatFocusMode:
         typeof parsed.chatFocusMode === "boolean" ? parsed.chatFocusMode : defaults.chatFocusMode,
       chatShowThinking:
