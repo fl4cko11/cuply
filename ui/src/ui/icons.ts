@@ -261,10 +261,10 @@ export const icons = {
     </svg>
   `,
   terminal: html`
-    <svg viewBox="0 0 24 24">
-      <rect x="3" y="4" width="18" height="16" rx="4" />
-      <path d="m8 10 3 2.5L8 15" />
-      <path d="M13.5 15H17" />
+    <svg viewBox="0 0 24 24" fill="none">
+      <rect x="3" y="4" width="18" height="16" rx="4" fill="none" />
+      <path d="m8 10 3 2.5L8 15" fill="none" />
+      <path d="M13.5 15H17" fill="none" />
     </svg>
   `,
   chevronDown: html`

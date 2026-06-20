@@ -54,6 +54,8 @@ export function renderProfileMenu(props: ProfileMenuProps) {
   if (!props.open) {
     return nothing;
   }
+  const subtitle = props.subtitle.trim();
+  const showSubtitle = subtitle.length > 0 && subtitle.toLowerCase() !== "main";
 
   return html`
     <button
@@ -68,14 +70,15 @@ export function renderProfileMenu(props: ProfileMenuProps) {
           <span class="profile-menu__avatar">${renderAvatar(props)}</span>
           <span class="profile-menu__user-copy">
             <span class="profile-menu__user-name">${props.assistantName || "Lumeris"}</span>
-            <span class="profile-menu__user-subtitle">${props.subtitle}</span>
+            ${showSubtitle
+              ? html`<span class="profile-menu__user-subtitle">${subtitle}</span>`
+              : nothing}
           </span>
         </div>
       </section>
 
-      <section class="profile-menu__fan">
-        <div class="profile-menu__metrics">
-          <div class="profile-menu__metric profile-menu__island profile-menu__island--metric">
+      <section class="profile-menu__metrics">
+        <div class="profile-menu__metric profile-menu__island profile-menu__island--metric">
           <span class="profile-menu__metric-icon">${icons.wallet}</span>
           <span class="profile-menu__metric-copy">
             <span class="profile-menu__metric-label">Credits</span>
@@ -83,8 +86,8 @@ export function renderProfileMenu(props: ProfileMenuProps) {
               >${formatCredits(props.billingCreditsAvailable)}</strong
             >
           </span>
-          </div>
-          <div class="profile-menu__metric profile-menu__island profile-menu__island--metric">
+        </div>
+        <div class="profile-menu__metric profile-menu__island profile-menu__island--metric">
           <span class="profile-menu__metric-icon">${icons.terminal}</span>
           <span class="profile-menu__metric-copy">
             <span class="profile-menu__metric-label">Last request</span>
@@ -92,14 +95,16 @@ export function renderProfileMenu(props: ProfileMenuProps) {
               >${formatCredits(props.billingLastRequestCredits)}</strong
             >
           </span>
-          </div>
         </div>
+      </section>
 
+      <nav class="profile-menu__fan" aria-label="Profile links">
         ${PROFILE_LINKS.map(
           (link, index) => html`
             <a
               class="profile-menu__link profile-menu__island profile-menu__island--link"
               data-fan-index=${String(index)}
+              style=${`--fan-index: ${index};`}
               href=${link.href}
               @click=${props.onClose}
             >
@@ -108,7 +113,7 @@ export function renderProfileMenu(props: ProfileMenuProps) {
             </a>
           `,
         )}
-      </section>
+      </nav>
     </div>
   `;
 }

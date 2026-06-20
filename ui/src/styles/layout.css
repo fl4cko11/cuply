@@ -525,9 +525,9 @@
   top: 76px;
   right: 26px;
   z-index: 71;
-  width: min(360px, calc(100vw - 24px));
+  width: min(388px, calc(100vw - 24px));
   display: grid;
-  gap: 18px;
+  gap: 14px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -541,6 +541,7 @@
 .profile-menu__fan {
   display: grid;
   gap: 12px;
+  perspective: 1200px;
 }
 
 .profile-menu__island {
@@ -564,23 +565,23 @@
 }
 
 .profile-menu__island--metric {
-  min-height: 106px;
+  min-height: 112px;
 }
 
 .profile-menu__island--link {
-  min-height: 58px;
+  min-height: 64px;
 }
 
 .profile-menu__fan .profile-menu__island--link[data-fan-index="0"] {
-  transform: translateX(-6px) rotate(-3deg);
+  transform: translate3d(6px, 0, 0) rotate(-1.4deg);
 }
 
 .profile-menu__fan .profile-menu__island--link[data-fan-index="1"] {
-  transform: translateX(10px) rotate(2deg);
+  transform: translate3d(-3px, 0, 0) rotate(0.9deg);
 }
 
 .profile-menu__fan .profile-menu__island--link[data-fan-index="2"] {
-  transform: translateX(-2px) rotate(-1deg);
+  transform: translate3d(4px, 0, 0) rotate(-0.5deg);
 }
 
 @keyframes profile-fan-open {
@@ -591,6 +592,16 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes profile-fan-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -657,19 +668,16 @@
 
 .profile-menu__metrics {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .profile-menu__metric {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  padding: 16px 16px 18px;
-  border-radius: 20px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+  padding: 18px 18px 20px;
+  border-radius: 24px;
 }
 
 .profile-menu__metric-icon,
@@ -714,12 +722,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 16px;
-  border-radius: 22px;
-  border: 0;
-  background: transparent;
+  padding: 0 18px;
+  border-radius: 24px;
   color: var(--text);
   text-decoration: none;
+  transform-origin: center top;
+  animation: profile-fan-card-in 220ms var(--ease-out, ease) backwards;
+  animation-delay: calc(var(--fan-index, 0) * 28ms);
   transition:
     border-color var(--duration-fast) ease,
     background var(--duration-fast) ease,
@@ -735,6 +744,10 @@
 @media (max-width: 640px) {
   .profile-menu__metrics {
     grid-template-columns: 1fr;
+  }
+
+  .profile-menu__fan .profile-menu__island--link[data-fan-index] {
+    transform: none;
   }
 }
 

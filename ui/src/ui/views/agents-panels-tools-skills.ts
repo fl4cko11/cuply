@@ -785,7 +785,6 @@ function renderAgentSkillRow(
       <dialog
         class="md-preview-dialog"
         data-skill-detail-dialog
-        ${ref(ensureDialogOpen)}
         @click=${(e: Event) => {
           const dialog = e.currentTarget as HTMLDialogElement;
           if (e.target === dialog) {
