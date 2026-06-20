@@ -140,11 +140,20 @@
   background: none;
   border: none;
   outline: none;
+  appearance: none;
+  -webkit-appearance: none;
   font-size: 13px;
   font-family: inherit;
   color: var(--ct);
 }
 .chs-search::placeholder { color: var(--cm2); }
+.chs-search::-webkit-search-decoration,
+.chs-search::-webkit-search-cancel-button,
+.chs-search::-webkit-search-results-button,
+.chs-search::-webkit-search-results-decoration {
+  appearance: none;
+  -webkit-appearance: none;
+}
 
 /* Right-side actions */
 .chs-header-actions {
