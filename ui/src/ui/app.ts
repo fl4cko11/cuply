@@ -1,6 +1,7 @@
 import { LitElement } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { resolveAgentIdFromSessionKey } from "../../../src/routing/session-key.js";
+import { AGENT_WORKSPACE_PRESET_IDS } from "../../../src/shared/agent-presets.js";
 import { i18n, I18nController, isSupportedLocale } from "../i18n/index.ts";
 import {
   handleChannelDelete as handleChannelDeleteInternal,
@@ -135,6 +136,7 @@ declare global {
 }
 
 const bootAssistantIdentity = normalizeAssistantIdentity({});
+const DEFAULT_AGENT_CREATE_PRESET = AGENT_WORKSPACE_PRESET_IDS[0];
 
 function resolveOnboardingMode(): boolean {
   if (!window.location.search) {
@@ -329,7 +331,7 @@ export class OpenClawApp extends LitElement {
   @state() agentCreateBusy = false;
   @state() agentCreateName = "";
   @state() agentCreateDescription = "";
-  @state() agentCreatePreset: AgentCreatePresetChoice = "blank";
+  @state() agentCreatePreset: AgentCreatePresetChoice = DEFAULT_AGENT_CREATE_PRESET;
   @state() agentCreateError: string | null = null;
   @state() toolsCatalogLoading = false;
   @state() toolsCatalogError: string | null = null;

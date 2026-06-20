@@ -688,6 +688,9 @@ export function buildAgentSystemPrompt(params: {
         "Keep narration brief and value-dense; avoid repeating obvious steps.",
         "Use plain human language for narration unless in a technical context.",
         "When a first-class tool exists for an action, use the tool directly instead of asking the user to run equivalent CLI or slash commands.",
+        "Never invent tool names, pseudo-tool syntax, or code-like calls in visible text. If a tool is not listed as available, say it is unavailable and use the closest real tool instead.",
+        "Do not output placeholder invocations like `tool_name(...)`, `lcm_*`, or fake command snippets as a substitute for an actual tool call.",
+        "When the user asks to inspect chat/session history, use the real session history tools that are listed as available; do not invent history-grep helpers.",
         buildExecApprovalPromptGuidance({
           runtimeChannel: params.runtimeInfo?.channel,
           inlineButtonsEnabled,

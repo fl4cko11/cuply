@@ -70,7 +70,7 @@ export function renderAgentCreateDialog(props: AgentCreateDialogProps) {
           <div>
             <div class="md-preview-dialog__title">Create agent</div>
             <div class="agent-create-dialog__sub">
-              Pick a ready preset or start from scratch, then name the new agent.
+              Pick a ready preset, then name the new agent.
             </div>
           </div>
           <button
@@ -88,30 +88,6 @@ export function renderAgentCreateDialog(props: AgentCreateDialogProps) {
           <section class="agent-create-dialog__section">
             <div class="cron-form-section__title">Preset</div>
             <div class="agent-create-preset-grid">
-              <button
-                type="button"
-                class="agent-create-preset-card ${props.preset === "blank"
-                  ? "agent-create-preset-card--active"
-                  : ""}"
-                @click=${() => props.onPresetChange("blank")}
-              >
-                <div class="agent-create-preset-card__top">
-                  <span class="agent-create-preset-card__badge">Blank</span>
-                  <span class="agent-create-preset-card__check"
-                    >${props.preset === "blank" ? "Selected" : ""}</span
-                  >
-                </div>
-                <div class="agent-create-preset-card__title">Start from scratch</div>
-                <div class="agent-create-preset-card__desc">
-                  Create a clean agent workspace with the standard OpenClaw bootstrap files and no
-                  extra specialization. Full setup is still required. Until you finish it,
-                  incomplete behavior and bugs are possible.
-                </div>
-                <div class="agent-create-preset-card__tags">
-                  <span class="agent-create-preset-card__tag">Manual setup</span>
-                  <span class="agent-create-preset-card__tag">Default</span>
-                </div>
-              </button>
               ${AGENT_WORKSPACE_PRESETS.map((preset) =>
                 renderPresetCard({
                   ...preset,
@@ -120,14 +96,6 @@ export function renderAgentCreateDialog(props: AgentCreateDialogProps) {
                 }),
               )}
             </div>
-            ${props.preset === "blank"
-              ? html`
-                  <div class="callout warn" style="margin-top: 14px;">
-                    Start from scratch skips specialization files. Until the agent is fully
-                    configured, incomplete setup can cause bugs or partial behavior.
-                  </div>
-                `
-              : html``}
           </section>
 
           <section class="agent-create-dialog__section">

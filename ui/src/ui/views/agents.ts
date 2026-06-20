@@ -196,7 +196,7 @@ export function renderAgentMemoryWorkspace(props: AgentsProps) {
   if (!selectedAgent) {
     return renderAgentWorkspaceEmpty(
       "No default agent yet",
-      "Create an agent first, then set it as default to unlock the memory graph.",
+      "Create an agent from a preset first, then set it as default to unlock the memory graph.",
     );
   }
   return html`
@@ -479,7 +479,7 @@ function renderAgentsList(
               <div class="agents-empty__eyebrow">Start here</div>
               <h3 class="agents-empty__title">Create your first agent</h3>
               <p class="agents-empty__sub">
-                Choose a preset or start from scratch, then fine-tune channels, tools, and
+                Choose a preset, then fine-tune channels, tools, and
                 automations after the agent is created.
               </p>
               <div class="agents-empty__actions">

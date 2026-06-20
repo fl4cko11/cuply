@@ -1,5 +1,6 @@
 import { html, nothing } from "lit";
 import { applyMergePatch } from "../../../src/config/merge-patch.ts";
+import { AGENT_WORKSPACE_PRESET_IDS } from "../../../src/shared/agent-presets.js";
 import {
   buildDailyNewsSummaryPrompt,
   buildAutomationCronJobCreate,
@@ -205,6 +206,7 @@ const lazyLogs = createLazy(() => import("./views/logs.ts"));
 const lazyNodes = createLazy(() => import("./views/nodes.ts"));
 const lazySessions = createLazy(() => import("./views/sessions.ts"));
 const lazySkills = createLazy(() => import("./views/skills.ts"));
+const DEFAULT_AGENT_CREATE_PRESET = AGENT_WORKSPACE_PRESET_IDS[0];
 
 function formatDreamNextCycle(nextRunAtMs: number | undefined): string | null {
   if (typeof nextRunAtMs !== "number" || !Number.isFinite(nextRunAtMs)) {
@@ -1727,7 +1729,7 @@ export function renderApp(state: AppViewState) {
           state.agentCreateBusy = false;
           state.agentCreateName = "";
           state.agentCreateDescription = "";
-          state.agentCreatePreset = "blank";
+          state.agentCreatePreset = DEFAULT_AGENT_CREATE_PRESET;
         },
       };
       if (view === "memory") {
@@ -2764,6 +2766,7 @@ export function renderApp(state: AppViewState) {
             state.agentCreateBusy = false;
             state.agentCreateError = null;
             state.agentCreateDescription = "";
+            state.agentCreatePreset = DEFAULT_AGENT_CREATE_PRESET;
           },
           onNameChange: (next) => {
             state.agentCreateName = next;
@@ -2802,8 +2805,7 @@ export function renderApp(state: AppViewState) {
             try {
               const result = await createAgent(state, {
                 name,
-                presetId:
-                  state.agentCreatePreset === "blank" ? null : state.agentCreatePreset,
+                presetId: state.agentCreatePreset,
               });
               state.agentsSelectedId = result.agentId;
               const entryIndex = ensureAgentConfigEntry(state, result.agentId);
@@ -2834,7 +2836,7 @@ export function renderApp(state: AppViewState) {
               state.agentCreateDialogOpen = false;
               state.agentCreateName = "";
               state.agentCreateDescription = "";
-              state.agentCreatePreset = "blank";
+              state.agentCreatePreset = DEFAULT_AGENT_CREATE_PRESET;
               void loadAgentIdentity(state, result.agentId);
               void loadAgentFiles(state, result.agentId);
               if (state.agentsPanel === "skills") {

@@ -39,7 +39,7 @@ export type AutomationMessageSummaryFormState = {
   gmailNodeId: string;
 };
 
-export type AgentCreatePresetChoice = AgentWorkspacePresetId | "blank";
+export type AgentCreatePresetChoice = AgentWorkspacePresetId;
 
 export type AgentCreateFormState = {
   name: string;

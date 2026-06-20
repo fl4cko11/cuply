@@ -402,11 +402,11 @@ function buildRelationGraph(
       kind: "root",
       value: "Workspace core",
       itemStyle: {
-        color: "#f3ebdd",
-        borderColor: "#8ebfe0",
+        color: "#f8f4e8",
+        borderColor: "#0e6ba8",
         borderWidth: 3,
       },
-      label: { color: "#f5eee2" },
+      label: { color: "#343434" },
     },
   ];
   const links: AgentFilesForceGraphLink[] = [];
@@ -430,11 +430,11 @@ function buildRelationGraph(
           : describeWorkspaceFile(file.name).summary,
       fileName: file.name,
       itemStyle: {
-        color: "#223244",
-        borderColor: "#84b5d6",
+        color: "#dcecff",
+        borderColor: "#2f7fc0",
         borderWidth: 2,
       },
-      label: { color: "#f5eee2" },
+      label: { color: "#24384d" },
     };
     nodes.push(fileNode);
     nodeIndex.set(fileNode.id, fileNode);
@@ -456,11 +456,11 @@ function buildRelationGraph(
       fileName: MEMORY_FILE_NAME,
       parentId,
       itemStyle: {
-        color: "#3a2a21",
-        borderColor: "#dbc6aa",
+        color: "#fff6dc",
+        borderColor: "#c9a24d",
         borderWidth: 1.6,
       },
-      label: { color: "rgba(244, 232, 214, 0.86)" },
+      label: { color: "#5d4a1f" },
     };
     nodes.push(factNode);
     nodeIndex.set(factNode.id, factNode);
@@ -486,11 +486,11 @@ function buildRelationGraph(
         value: "Create a memory branch from this node.",
         parentId,
         itemStyle: {
-          color: "#241a14",
-          borderColor: "#c8b08f",
+          color: "#fffaf0",
+          borderColor: "#d4b37a",
           borderWidth: 1.2,
         },
-        label: { color: "rgba(244, 232, 214, 0.7)" },
+        label: { color: "#8c6d31" },
       });
       links.push({ source: parentId, target: placeholderId });
     }

@@ -126,6 +126,14 @@ export type ChatEventPayload = {
   errorMessage?: string;
 };
 
+type OptimisticChatMessage = {
+  role: "user";
+  content: Array<Record<string, unknown>>;
+  timestamp: number;
+  clientOptimistic?: boolean;
+  clientRunId?: string;
+};
+
 function upsertReasoningEntry(
   state: Pick<ChatState, "chatReasoningEntries">,
   entry: { runId: string; text: string; ts: number },
@@ -160,6 +168,38 @@ function deriveReasoningEntriesFromMessages(
     .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 }
 
+function collectActiveOptimisticMessages(state: ChatState): OptimisticChatMessage[] {
+  const activeRunId = state.chatRunId?.trim();
+  if (!activeRunId) {
+    return [];
+  }
+  return state.chatMessages.filter((message): message is OptimisticChatMessage => {
+    if (!message || typeof message !== "object") {
+      return false;
+    }
+    const candidate = message as Record<string, unknown>;
+    return (
+      candidate.clientOptimistic === true &&
+      candidate.clientRunId === activeRunId &&
+      candidate.role === "user"
+    );
+  });
+}
+
+function shouldAdoptIncomingRunId(state: ChatState, payload: ChatEventPayload): boolean {
+  if (!state.chatRunId || payload.runId === state.chatRunId || payload.sessionKey !== state.sessionKey) {
+    return false;
+  }
+  const hasVisibleLiveOutput = Boolean(
+    (state.chatStream && state.chatStream.trim().length > 0) ||
+      (state.chatThinkingStream && state.chatThinkingStream.trim().length > 0),
+  );
+  if (hasVisibleLiveOutput) {
+    return false;
+  }
+  return collectActiveOptimisticMessages(state).length > 0;
+}
+
 function maybeResetToolStream(state: ChatState) {
   const toolHost = state as ChatState & Partial<Parameters<typeof resetToolStream>[0]>;
   if (
@@ -179,6 +219,10 @@ export async function loadChatHistory(state: ChatState) {
   const sessionKey = state.sessionKey;
   const requestVersion = beginChatHistoryRequest(state);
   const startedAt = Date.now();
+  const hasActiveRun = Boolean(state.chatRunId?.trim());
+  const activeThinkingStream = hasActiveRun ? state.chatThinkingStream : null;
+  const activeTextStream = hasActiveRun ? state.chatStream : null;
+  const activeStreamStartedAt = hasActiveRun ? state.chatStreamStartedAt : null;
   state.chatLoading = true;
   state.lastError = null;
   try {
@@ -213,21 +257,30 @@ export async function loadChatHistory(state: ChatState) {
       return;
     }
     const existingReasoningEntries = [...state.chatReasoningEntries];
+    const optimisticMessages = collectActiveOptimisticMessages(state);
     const messages = Array.isArray(res.messages) ? res.messages : [];
-    state.chatMessages = messages.filter((message) => !shouldHideHistoryMessage(message));
+    state.chatMessages = [
+      ...messages.filter((message) => !shouldHideHistoryMessage(message)),
+      ...optimisticMessages,
+    ];
     state.chatThinkingLevel = res.thinkingLevel ?? null;
-    state.chatThinkingStream = null;
+    state.chatThinkingStream = hasActiveRun ? activeThinkingStream : null;
     const historyReasoningEntries = deriveReasoningEntriesFromMessages(sessionKey, state.chatMessages);
     const historyRunIds = new Set(historyReasoningEntries.map((entry) => entry.runId));
     const preservedReasoningEntries = existingReasoningEntries.filter(
       (entry) => entry.runId.trim() && !historyRunIds.has(entry.runId),
     );
     state.chatReasoningEntries = [...historyReasoningEntries, ...preservedReasoningEntries];
-    // Clear all streaming state — history includes tool results and text
-    // inline, so keeping streaming artifacts would cause duplicates.
-    maybeResetToolStream(state);
-    state.chatStream = null;
-    state.chatStreamStartedAt = null;
+    if (!hasActiveRun) {
+      // Once the run is finished, history is the source of truth and any
+      // leftover streaming artifacts would only duplicate rendered content.
+      maybeResetToolStream(state);
+      state.chatStream = null;
+      state.chatStreamStartedAt = null;
+    } else {
+      state.chatStream = activeTextStream;
+      state.chatStreamStartedAt = activeStreamStartedAt;
+    }
   } catch (err) {
     if (!shouldApplyChatHistoryResult(state, requestVersion, sessionKey)) {
       return;
@@ -399,6 +452,7 @@ export async function sendChatMessage(
   }
 
   const now = Date.now();
+  const runId = generateUUID();
   const imageAttachments = (attachments ?? []).filter(isImageAttachment);
   const messageWithFiles = buildMessageWithFileContext(msg, attachments);
 
@@ -427,12 +481,13 @@ export async function sendChatMessage(
       role: "user",
       content: contentBlocks,
       timestamp: now,
+      clientOptimistic: true,
+      clientRunId: runId,
     },
   ];
 
   state.chatSending = true;
   state.lastError = null;
-  const runId = generateUUID();
   state.chatRunId = runId;
   state.chatStream = "";
   state.chatStreamStartedAt = now;
@@ -525,6 +580,21 @@ export function handleChatEvent(state: ChatState, payload?: ChatEventPayload) {
   }
   if (payload.sessionKey !== state.sessionKey) {
     return null;
+  }
+
+  if (payload.runId && shouldAdoptIncomingRunId(state, payload)) {
+    const previousRunId = state.chatRunId;
+    state.chatRunId = payload.runId;
+    state.chatMessages = state.chatMessages.map((message) => {
+      if (!message || typeof message !== "object") {
+        return message;
+      }
+      const candidate = message as Record<string, unknown>;
+      if (candidate.clientOptimistic === true && candidate.clientRunId === previousRunId) {
+        return { ...candidate, clientRunId: payload.runId };
+      }
+      return message;
+    });
   }
 
   // Final from another run (e.g. sub-agent announce): refresh history to show new message.

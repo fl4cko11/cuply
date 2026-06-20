@@ -71,22 +71,22 @@ export class AgentFilesForceGraph extends LitElement {
     .control-btn {
       width: 40px;
       height: 40px;
-      border: 1px solid rgb(219 198 170 / 24%);
+      border: 1px solid rgb(52 52 52 / 12%);
       border-radius: 999px;
-      background: rgb(22 16 13 / 78%);
-      color: rgb(245 238 226 / 92%);
+      background: rgb(255 255 255 / 88%);
+      color: rgb(52 52 52 / 92%);
       font: inherit;
       font-size: 18px;
       line-height: 1;
       cursor: pointer;
       box-shadow:
-        inset 0 1px 0 rgb(246 238 220 / 8%),
-        0 12px 24px rgb(0 0 0 / 22%);
+        inset 0 1px 0 rgb(255 255 255 / 85%),
+        0 10px 20px rgb(0 0 0 / 10%);
     }
 
     .control-btn:hover {
-      border-color: rgb(142 191 224 / 38%);
-      background: rgb(27 20 16 / 88%);
+      border-color: rgb(14 107 168 / 28%);
+      background: rgb(255 255 255 / 96%);
     }
   `;
 
@@ -176,9 +176,9 @@ export class AgentFilesForceGraph extends LitElement {
         tooltip: {
           show: true,
           trigger: "item",
-          backgroundColor: "rgba(20, 14, 10, 0.94)",
-          borderColor: "rgba(120, 191, 234, 0.18)",
-          textStyle: { color: "#f5eee2", fontSize: 12 },
+          backgroundColor: "rgba(255, 255, 255, 0.96)",
+          borderColor: "rgba(14, 107, 168, 0.18)",
+          textStyle: { color: "#343434", fontSize: 12 },
           formatter: (params: { dataType?: string; data?: AgentFilesForceGraphNode }) => {
             if (params.dataType !== "node" || !params.data) {
               return "";
@@ -194,7 +194,7 @@ export class AgentFilesForceGraph extends LitElement {
           itemWidth: 12,
           itemHeight: 12,
           textStyle: {
-            color: "rgba(245, 238, 226, 0.72)",
+            color: "rgba(52, 52, 52, 0.72)",
             fontSize: 12,
           },
           data: this.categories.map((category) => category.name),
@@ -222,7 +222,7 @@ export class AgentFilesForceGraph extends LitElement {
               show: true,
               position: "right",
               distance: 10,
-              color: "#f5eee2",
+              color: "#343434",
               fontSize: 12,
               fontWeight: 600,
             },
@@ -230,17 +230,18 @@ export class AgentFilesForceGraph extends LitElement {
               hideOverlap: true,
             },
             lineStyle: {
-              color: "rgba(151, 191, 222, 0.28)",
-              opacity: 0.42,
-              width: 1.3,
-              curveness: 0.08,
+              color: "rgba(80, 124, 166, 0.62)",
+              opacity: 0.9,
+              width: 2.1,
+              curveness: 0.06,
             },
             emphasis: {
               focus: "none",
               scale: 1.08,
               lineStyle: {
-                opacity: 0.7,
-                width: 1.8,
+                opacity: 1,
+                width: 2.8,
+                color: "rgba(14, 107, 168, 0.95)",
               },
             },
           },

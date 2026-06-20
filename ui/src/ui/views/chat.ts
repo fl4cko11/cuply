@@ -143,6 +143,31 @@ const initializedToolCardsBySession = new Map<string, Set<string>>();
 const lastAutoExpandPrefBySession = new Map<string, boolean>();
 let editingQueueId: string | null = null;
 let editingQueueDraft = "";
+const streamTypingLengths = new Map<string, number>();
+const streamTypingTimers = new Map<string, number>();
+
+function animateStreamText(
+  key: string,
+  text: string,
+  requestUpdate: () => void,
+): string {
+  const currentLength = streamTypingLengths.get(key) ?? 0;
+  if (text.length <= currentLength) {
+    streamTypingLengths.set(key, text.length);
+    return text;
+  }
+  const nextLength =
+    currentLength === 0 ? 1 : Math.min(text.length, currentLength + Math.max(1, Math.ceil((text.length - currentLength) * 0.18)));
+  streamTypingLengths.set(key, nextLength);
+  if (!streamTypingTimers.has(key) && nextLength < text.length) {
+    const timer = window.setTimeout(() => {
+      streamTypingTimers.delete(key);
+      requestUpdate();
+    }, 22);
+    streamTypingTimers.set(key, timer);
+  }
+  return text.slice(0, nextLength);
+}
 
 function getInputHistory(sessionKey: string): InputHistory {
   return getOrCreateSessionCacheValue(inputHistories, sessionKey, () => new InputHistory());
@@ -1170,8 +1195,9 @@ export function renderChat(props: ChatProps) {
               return renderReadingIndicatorGroup(assistantIdentity, props.basePath);
             }
             if (item.kind === "stream") {
+              const animatedText = animateStreamText(item.key, item.text, requestUpdate);
               return renderStreamingGroup(
-                item.text,
+                animatedText,
                 item.startedAt,
                 props.onOpenSidebar,
                 assistantIdentity,
