@@ -498,12 +498,12 @@
 }
 
 .profile-menu__panel--sidebar {
-  left: 32px;
-  bottom: 96px;
-  top: auto;
-  right: auto;
-  width: min(272px, calc(var(--shell-nav-width) - 30px));
-  transform-origin: bottom left;
+  position: static;
+  z-index: auto;
+  width: 100%;
+  margin: 0 0 10px;
+  animation-duration: 260ms;
+  transform-origin: bottom center;
 }
 
 .profile-menu__panel--topbar {
@@ -578,8 +578,10 @@
 }
 .profile-menu__metric-copy {
   display: grid;
-  gap: 4px;
+  grid-template-rows: minmax(34px, auto) auto;
+  gap: 6px;
   min-width: 0;
+  align-content: start;
 }
 
 .profile-menu__metric-label {
@@ -587,20 +589,22 @@
   color: var(--muted);
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  line-height: 1.35;
 }
 
 .profile-menu__metrics {
   display: grid;
   gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .profile-menu__metric {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 10px;
   padding: 14px 14px 16px;
   border-radius: 18px;
+  align-items: start;
 }
 
 .profile-menu__metric-icon,
@@ -640,6 +644,8 @@
   font-weight: 700;
   color: var(--text-strong);
   letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .profile-menu__link {
@@ -781,6 +787,7 @@
 }
 
 .sidebar-shell__footer {
+  position: relative;
   padding: 14px 8px 0;
   border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
 }
@@ -814,6 +821,10 @@
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--card-foreground) 10%, transparent),
     0 10px 24px color-mix(in srgb, black 12%, transparent);
+}
+
+.sidebar-profile-trigger--open .sidebar-profile-trigger__chevron {
+  transform: rotate(180deg);
 }
 
 .sidebar-profile-trigger__avatar {
@@ -861,6 +872,10 @@
   stroke-width: 1.8px;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.sidebar-profile-trigger__chevron {
+  transition: transform var(--duration-normal) var(--ease-out);
 }
 
 .sidebar-profile-trigger__avatar-icon svg [stroke]:not([stroke="none"]),

@@ -76,10 +76,16 @@
 
   /* Typography */
   --mono:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
-  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-accent: "Newsreader", Georgia, serif;
+    "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco,
+    Consolas, monospace;
+  --font-body:
+    "TT Neoris Trial Variable", "TT Neoris", "Neoris", "Inter", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+  --font-display:
+    "TT Neoris Trial Variable", "TT Neoris", "Neoris", "Inter", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+  --font-accent:
+    "TT Neoris Trial Variable", "TT Neoris", "Neoris", "Newsreader", Georgia, serif;
 
   /* Liquid-glass surfaces — subtle white-lift, never frosted milk */
   --glass-nav: rgba(22, 16, 14, 0.38);
@@ -118,49 +124,49 @@
 
 /* Light theme tokens apply to every light-mode family. */
 :root[data-theme-mode="light"] {
-  --bg: #f7f0e1;
-  --bg-accent: #efe6d6;
-  --bg-elevated: rgba(255, 251, 244, 0.98);
-  --bg-hover: #e8dcc8;
-  --bg-muted: #f1e6d7;
-  --bg-content: #f3e9da;
+  --bg: #f5f5f1;
+  --bg-accent: #efefeb;
+  --bg-elevated: rgba(255, 255, 255, 0.78);
+  --bg-hover: #fafaf7;
+  --bg-muted: #e8e8e2;
+  --bg-content: #f2f2ee;
 
-  --card: rgba(255, 248, 238, 0.9);
-  --card-foreground: #2a1a12;
-  --card-highlight: rgba(42, 26, 18, 0.03);
-  --popover: rgba(255, 248, 238, 0.96);
-  --popover-foreground: #2a1a12;
+  --card: rgba(255, 255, 255, 0.78);
+  --card-foreground: #343434;
+  --card-highlight: rgba(120, 191, 234, 0.05);
+  --popover: rgba(255, 255, 255, 0.92);
+  --popover-foreground: #343434;
 
-  --panel: rgba(255, 248, 238, 0.7);
-  --panel-strong: rgba(255, 248, 238, 0.92);
-  --panel-hover: rgba(250, 239, 223, 0.98);
-  --chrome: rgba(246, 238, 220, 0.86);
-  --chrome-strong: rgba(246, 238, 220, 0.96);
+  --panel: rgba(255, 255, 255, 0.7);
+  --panel-strong: rgba(255, 255, 255, 0.9);
+  --panel-hover: rgba(255, 255, 255, 0.82);
+  --chrome: rgba(255, 255, 255, 0.78);
+  --chrome-strong: rgba(255, 255, 255, 0.9);
 
-  --text: #433126;
-  --text-strong: #241810;
-  --chat-text: #433126;
-  --muted: rgba(67, 49, 38, 0.64);
-  --muted-strong: rgba(67, 49, 38, 0.78);
-  --muted-foreground: rgba(67, 49, 38, 0.64);
+  --text: #343434;
+  --text-strong: #202020;
+  --chat-text: #343434;
+  --muted: rgba(52, 52, 52, 0.64);
+  --muted-strong: rgba(52, 52, 52, 0.78);
+  --muted-foreground: rgba(52, 52, 52, 0.64);
 
-  --border: rgba(42, 26, 18, 0.1);
-  --border-strong: rgba(42, 26, 18, 0.16);
-  --border-hover: rgba(42, 26, 18, 0.24);
-  --input: rgba(42, 26, 18, 0.1);
+  --border: rgba(30, 30, 30, 0.1);
+  --border-strong: rgba(30, 30, 30, 0.14);
+  --border-hover: rgba(30, 30, 30, 0.2);
+  --input: rgba(30, 30, 30, 0.1);
 
-  --accent: #3d7fae;
-  --accent-hover: #2f8cc9;
-  --accent-muted: #3d7fae;
+  --accent: #0e6ba8;
+  --accent-hover: #1178b8;
+  --accent-muted: #0e6ba8;
   --accent-subtle: rgba(120, 191, 234, 0.14);
   --accent-foreground: #ffffff;
   --accent-glow: rgba(120, 191, 234, 0.18);
-  --primary: #3d7fae;
+  --primary: #0e6ba8;
   --primary-foreground: #ffffff;
   --ring: #78bfea;
 
-  --secondary: rgba(42, 26, 18, 0.04);
-  --secondary-foreground: #463127;
+  --secondary: rgba(52, 52, 52, 0.04);
+  --secondary-foreground: #343434;
   --accent-2: #f6c86e;
   --accent-2-muted: rgba(246, 200, 110, 0.72);
   --accent-2-subtle: rgba(246, 200, 110, 0.1);
@@ -176,7 +182,7 @@
   --danger: #f47d6f;
   --danger-muted: rgba(244, 125, 111, 0.78);
   --danger-subtle: rgba(244, 125, 111, 0.1);
-  --info: #3d7fae;
+  --info: #0e6ba8;
 
   --focus: rgba(120, 191, 234, 0.16);
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 3px color-mix(in srgb, var(--ring) 70%, transparent);
@@ -184,11 +190,19 @@
 
   --grid-line: rgba(0, 0, 0, 0.04);
 
+  --glass-nav: rgba(255, 255, 255, 0.72);
+  --glass-card: rgba(255, 255, 255, 0.7);
+  --glass-soft: rgba(255, 255, 255, 0.58);
+  --glass-badge: rgba(255, 255, 255, 0.66);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-blur: blur(18px) saturate(120%);
+  --glass-blur-sm: blur(12px) saturate(120%);
+
   /* Light shadows - Subtle, clean */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.08);
-  --shadow-xl: 0 24px 48px rgba(0, 0, 0, 0.1);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.08);
+  --shadow-xl: 0 24px 52px rgba(0, 0, 0, 0.1);
   --shadow-glow: 0 0 20px var(--accent-glow);
 
   color-scheme: light;
@@ -264,57 +278,64 @@
 }
 
 :root[data-theme="openknot-light"] {
-  --bg: #f7f0e1;
-  --bg-accent: #efe6d6;
-  --bg-elevated: rgba(255, 251, 244, 0.98);
-  --bg-hover: #e8dcc8;
-  --bg-muted: #f1e6d7;
-  --bg-content: #f3e9da;
+  --bg: #f5f5f1;
+  --bg-accent: #efefeb;
+  --bg-elevated: rgba(255, 255, 255, 0.82);
+  --bg-hover: #fafaf7;
+  --bg-muted: #e8e8e2;
+  --bg-content: #f2f2ee;
 
-  --card: rgba(255, 248, 238, 0.92);
-  --card-foreground: #2a1a12;
-  --card-highlight: rgba(42, 26, 18, 0.03);
-  --popover: rgba(255, 248, 238, 0.98);
-  --popover-foreground: #241710;
+  --card: rgba(255, 255, 255, 0.8);
+  --card-foreground: #343434;
+  --card-highlight: rgba(120, 191, 234, 0.05);
+  --popover: rgba(255, 255, 255, 0.94);
+  --popover-foreground: #343434;
 
-  --panel: rgba(255, 248, 238, 0.72);
-  --panel-strong: rgba(255, 248, 238, 0.94);
-  --panel-hover: rgba(250, 239, 223, 1);
-  --chrome: rgba(246, 238, 220, 0.88);
-  --chrome-strong: rgba(246, 238, 220, 0.97);
+  --panel: rgba(255, 255, 255, 0.74);
+  --panel-strong: rgba(255, 255, 255, 0.9);
+  --panel-hover: rgba(255, 255, 255, 0.84);
+  --chrome: rgba(255, 255, 255, 0.8);
+  --chrome-strong: rgba(255, 255, 255, 0.9);
 
-  --text: #433126;
-  --text-strong: #241810;
-  --chat-text: #433126;
-  --muted: rgba(67, 49, 38, 0.64);
-  --muted-strong: rgba(67, 49, 38, 0.78);
-  --muted-foreground: rgba(67, 49, 38, 0.64);
+  --text: #343434;
+  --text-strong: #202020;
+  --chat-text: #343434;
+  --muted: rgba(52, 52, 52, 0.64);
+  --muted-strong: rgba(52, 52, 52, 0.78);
+  --muted-foreground: rgba(52, 52, 52, 0.64);
 
-  --border: rgba(42, 26, 18, 0.1);
-  --border-strong: rgba(42, 26, 18, 0.16);
-  --border-hover: rgba(42, 26, 18, 0.24);
-  --input: rgba(42, 26, 18, 0.1);
+  --border: rgba(30, 30, 30, 0.1);
+  --border-strong: rgba(30, 30, 30, 0.14);
+  --border-hover: rgba(30, 30, 30, 0.2);
+  --input: rgba(30, 30, 30, 0.1);
 
   --ring: #78bfea;
-  --accent: #3d7fae;
-  --accent-hover: #2f8cc9;
-  --accent-muted: #3d7fae;
+  --accent: #0e6ba8;
+  --accent-hover: #1178b8;
+  --accent-muted: #0e6ba8;
   --accent-subtle: rgba(120, 191, 234, 0.14);
   --accent-glow: rgba(120, 191, 234, 0.18);
-  --primary: #3d7fae;
+  --primary: #0e6ba8;
   --primary-foreground: #ffffff;
 
-  --secondary: rgba(42, 26, 18, 0.04);
-  --secondary-foreground: #463127;
+  --secondary: rgba(52, 52, 52, 0.04);
+  --secondary-foreground: #343434;
   --accent-2: #f6c86e;
   --accent-2-muted: rgba(246, 200, 110, 0.72);
   --accent-2-subtle: rgba(246, 200, 110, 0.1);
 
-  --shadow-sm: 0 6px 18px rgba(60, 32, 14, 0.06);
-  --shadow-md: 0 14px 28px rgba(60, 32, 14, 0.08);
-  --shadow-lg: 0 24px 40px rgba(60, 32, 14, 0.12);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.08);
 
-  --grid-line: rgba(42, 26, 18, 0.04);
+  --grid-line: rgba(30, 30, 30, 0.04);
+  --glass-nav: rgba(255, 255, 255, 0.72);
+  --glass-card: rgba(255, 255, 255, 0.7);
+  --glass-soft: rgba(255, 255, 255, 0.58);
+  --glass-badge: rgba(255, 255, 255, 0.66);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-blur: blur(18px) saturate(120%);
+  --glass-blur-sm: blur(12px) saturate(120%);
 }
 
 :root[data-theme="dash"] {
@@ -505,7 +526,9 @@ openclaw-app {
 :root[data-theme-mode="light"] body::before,
 :root[data-theme="openknot-light"] body::before,
 :root[data-theme="dash-light"] body::before {
-  background: none;
+  background:
+    radial-gradient(circle at 86% 18%, rgba(120, 191, 234, 0.08), transparent 34%),
+    linear-gradient(180deg, #fafaf7 0%, #f2f2ee 100%);
 }
 
 :root[data-theme-mode="light"] body::after,
@@ -513,6 +536,12 @@ openclaw-app {
 :root[data-theme="dash-light"] body::after {
   opacity: 0.04;
   mix-blend-mode: multiply;
+}
+
+:root[data-theme-mode="light"] body,
+:root[data-theme="openknot-light"] body,
+:root[data-theme="dash-light"] body {
+  background: #f5f5f1;
 }
 
 @media (min-width: 1600px) {

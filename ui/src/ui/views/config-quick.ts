@@ -8,8 +8,6 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { icons } from "../icons.ts";
 import type { BorderRadiusStop } from "../storage.ts";
-import type { ThemeTransitionContext } from "../theme-transition.ts";
-import type { ThemeMode, ThemeName } from "../theme.ts";
 import { CONFIG_PRESETS, detectActivePreset, type ConfigPresetId } from "./config-presets.ts";
 
 // ── Types ──
@@ -68,11 +66,7 @@ export type QuickSettingsProps = {
   onSecurityConfigure?: () => void;
 
   // Appearance
-  theme: ThemeName;
-  themeMode: ThemeMode;
   borderRadius: number;
-  setTheme: (theme: ThemeName, context?: ThemeTransitionContext) => void;
-  setThemeMode: (mode: ThemeMode, context?: ThemeTransitionContext) => void;
   setBorderRadius: (value: number) => void;
 
   // Presets
@@ -88,15 +82,6 @@ export type QuickSettingsProps = {
   assistantName: string;
   version: string;
 };
-
-// ── Theme options ──
-
-type ThemeOption = { id: ThemeName; label: string };
-const THEME_OPTIONS: ThemeOption[] = [
-  { id: "claw", label: "Claw" },
-  { id: "knot", label: "Knot" },
-  { id: "dash", label: "Dash" },
-];
 
 const BORDER_RADIUS_STOPS: Array<{ value: BorderRadiusStop; label: string }> = [
   { value: 0, label: "None" },
@@ -313,49 +298,9 @@ function renderAppearanceCard(props: QuickSettingsProps) {
       ${renderCardHeader(icons.spark, "Appearance")}
       <div class="qs-card__body">
         <div class="qs-row">
-          <span class="qs-row__label">Theme</span>
-          <div class="qs-segmented">
-            ${THEME_OPTIONS.map(
-              (opt) => html`
-                <button
-                  class="qs-segmented__btn ${opt.id === props.theme
-                    ? "qs-segmented__btn--active"
-                    : ""}"
-                  @click=${(e: Event) => {
-                    if (opt.id !== props.theme) {
-                      props.setTheme(opt.id, {
-                        element: (e.currentTarget as HTMLElement) ?? undefined,
-                      });
-                    }
-                  }}
-                >
-                  ${opt.label}
-                </button>
-              `,
-            )}
-          </div>
-        </div>
-        <div class="qs-row">
-          <span class="qs-row__label">Mode</span>
-          <div class="qs-segmented">
-            ${(["light", "dark", "system"] as ThemeMode[]).map(
-              (mode) => html`
-                <button
-                  class="qs-segmented__btn ${mode === props.themeMode
-                    ? "qs-segmented__btn--active"
-                    : ""}"
-                  @click=${(e: Event) => {
-                    if (mode !== props.themeMode) {
-                      props.setThemeMode(mode, {
-                        element: (e.currentTarget as HTMLElement) ?? undefined,
-                      });
-                    }
-                  }}
-                >
-                  ${mode.charAt(0).toUpperCase() + mode.slice(1)}
-                </button>
-              `,
-            )}
+          <span class="qs-row__label">Style</span>
+          <div class="qs-row__value">
+            <span class="qs-badge qs-badge--ok">Lumeris light</span>
           </div>
         </div>
         <div class="qs-row">

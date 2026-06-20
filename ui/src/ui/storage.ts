@@ -24,7 +24,13 @@ import { isSupportedLocale } from "../i18n/index.ts";
 import { getSafeLocalStorage, getSafeSessionStorage } from "../local-storage.ts";
 import { inferBasePathFromPathname, normalizeBasePath } from "./navigation.ts";
 import { normalizeOptionalString } from "./string-coerce.ts";
-import { parseThemeSelection, type ThemeMode, type ThemeName } from "./theme.ts";
+import {
+  DEFAULT_THEME_MODE,
+  DEFAULT_THEME_NAME,
+  parseThemeSelection,
+  type ThemeMode,
+  type ThemeName,
+} from "./theme.ts";
 
 export const BORDER_RADIUS_STOPS = [0, 25, 50, 75, 100] as const;
 export type BorderRadiusStop = (typeof BORDER_RADIUS_STOPS)[number];
@@ -185,8 +191,8 @@ export function loadSettings(): UiSettings {
     token: loadSessionToken(defaultUrl),
     sessionKey: "main",
     lastActiveSessionKey: "main",
-    theme: "knot",
-    themeMode: "light",
+    theme: DEFAULT_THEME_NAME,
+    themeMode: DEFAULT_THEME_MODE,
     chatFocusMode: false,
     chatShowThinking: true,
     chatShowToolCalls: true,
@@ -222,7 +228,7 @@ export function loadSettings(): UiSettings {
       sessionKey: scopedSessionSelection.sessionKey,
       lastActiveSessionKey: scopedSessionSelection.lastActiveSessionKey,
       theme,
-      themeMode: theme === "knot" && mode === "dark" ? "light" : mode,
+      themeMode: mode,
       chatFocusMode:
         typeof parsed.chatFocusMode === "boolean" ? parsed.chatFocusMode : defaults.chatFocusMode,
       chatShowThinking:
@@ -305,8 +311,8 @@ function persistSettings(next: UiSettings) {
   );
   const persisted: PersistedUiSettings = {
     gatewayUrl: next.gatewayUrl,
-    theme: next.theme,
-    themeMode: next.themeMode,
+    theme: DEFAULT_THEME_NAME,
+    themeMode: DEFAULT_THEME_MODE,
     chatFocusMode: next.chatFocusMode,
     chatShowThinking: next.chatShowThinking,
     chatShowToolCalls: next.chatShowToolCalls,

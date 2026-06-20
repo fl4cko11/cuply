@@ -50,14 +50,17 @@ export function renderProfileMenu(props: ProfileMenuProps) {
   void props.assistantName;
   void props.assistantAvatarUrl;
   void props.subtitle;
+  const isSidebar = (props.anchor ?? "sidebar") === "sidebar";
 
   return html`
-    <button
-      type="button"
-      class="profile-menu__backdrop"
-      aria-label="Close profile menu"
-      @click=${props.onClose}
-    ></button>
+    ${isSidebar
+      ? nothing
+      : html`<button
+          type="button"
+          class="profile-menu__backdrop"
+          aria-label="Close profile menu"
+          @click=${props.onClose}
+        ></button>`}
     <div class="profile-menu__panel profile-menu__panel--${props.anchor ?? "sidebar"}">
       <section class="profile-menu__metrics">
         <div

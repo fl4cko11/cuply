@@ -60,7 +60,15 @@ import {
 import { saveSettings, type UiSettings } from "./storage.ts";
 import { normalizeOptionalString } from "./string-coerce.ts";
 import { startThemeTransition, type ThemeTransitionContext } from "./theme-transition.ts";
-import { resolveTheme, type ResolvedTheme, type ThemeMode, type ThemeName } from "./theme.ts";
+import {
+  DEFAULT_RESOLVED_THEME,
+  DEFAULT_THEME_MODE,
+  DEFAULT_THEME_NAME,
+  resolveTheme,
+  type ResolvedTheme,
+  type ThemeMode,
+  type ThemeName,
+} from "./theme.ts";
 import type { AgentsListResult, AttentionItem } from "./types.ts";
 import { resetChatViewState } from "./views/chat.ts";
 
@@ -123,9 +131,17 @@ type SettingsAppHost = SettingsHost &
     hello: { auth?: { role?: string; scopes?: string[] } } | null;
   };
 
+function normalizeUiThemeSettings(next: UiSettings): UiSettings {
+  return {
+    ...next,
+    theme: DEFAULT_THEME_NAME,
+    themeMode: DEFAULT_THEME_MODE,
+  };
+}
+
 export function applySettings(host: SettingsHost, next: UiSettings) {
   const normalized = {
-    ...next,
+    ...normalizeUiThemeSettings(next),
     lastActiveSessionKey:
       normalizeOptionalString(next.lastActiveSessionKey) ??
       normalizeOptionalString(next.sessionKey) ??
@@ -133,12 +149,12 @@ export function applySettings(host: SettingsHost, next: UiSettings) {
   };
   host.settings = normalized;
   saveSettings(normalized);
-  if (next.theme !== host.theme || next.themeMode !== host.themeMode) {
-    host.theme = next.theme;
-    host.themeMode = next.themeMode;
-    applyResolvedTheme(host, resolveTheme(next.theme, next.themeMode));
+  if (normalized.theme !== host.theme || normalized.themeMode !== host.themeMode) {
+    host.theme = normalized.theme;
+    host.themeMode = normalized.themeMode;
+    applyResolvedTheme(host, resolveTheme(normalized.theme, normalized.themeMode));
   }
-  applyBorderRadius(next.borderRadius);
+  applyBorderRadius(normalized.borderRadius);
   host.applySessionKey = host.settings.lastActiveSessionKey;
 }
 
@@ -277,10 +293,16 @@ function applyThemeTransition(
 }
 
 export function setTheme(host: SettingsHost, next: ThemeName, context?: ThemeTransitionContext) {
+  void next;
   applyThemeTransition(
     host,
-    resolveTheme(next, host.themeMode),
-    () => applySettings(host, { ...host.settings, theme: next }),
+    DEFAULT_RESOLVED_THEME,
+    () =>
+      applySettings(host, {
+        ...host.settings,
+        theme: DEFAULT_THEME_NAME,
+        themeMode: DEFAULT_THEME_MODE,
+      }),
     context,
   );
 }
@@ -290,10 +312,16 @@ export function setThemeMode(
   next: ThemeMode,
   context?: ThemeTransitionContext,
 ) {
+  void next;
   applyThemeTransition(
     host,
-    resolveTheme(host.theme, "dark"),
-    () => applySettings(host, { ...host.settings, themeMode: "dark" }),
+    DEFAULT_RESOLVED_THEME,
+    () =>
+      applySettings(host, {
+        ...host.settings,
+        theme: DEFAULT_THEME_NAME,
+        themeMode: DEFAULT_THEME_MODE,
+      }),
     context,
   );
 }
@@ -421,11 +449,11 @@ export function inferBasePath() {
 }
 
 export function syncThemeWithSettings(host: SettingsHost) {
-  host.theme = host.settings.theme ?? "claw";
-  host.themeMode = "dark";
-  applyResolvedTheme(host, resolveTheme(host.theme, host.themeMode));
+  host.theme = DEFAULT_THEME_NAME;
+  host.themeMode = DEFAULT_THEME_MODE;
+  applyResolvedTheme(host, DEFAULT_RESOLVED_THEME);
   applyBorderRadius(host.settings.borderRadius ?? 50);
-  syncSystemThemeListener(host);
+  detachThemeListener(host);
 }
 
 export function detachThemeListener(host: SettingsHost) {
@@ -455,7 +483,10 @@ export function applyResolvedTheme(host: SettingsHost, resolved: ResolvedTheme) 
     return;
   }
   const root = document.documentElement;
-  const themeMode = "dark";
+  const themeMode =
+    resolved === "light" || resolved === "openknot-light" || resolved === "dash-light"
+      ? "light"
+      : "dark";
   root.dataset.theme = resolved;
   root.dataset.themeMode = themeMode;
   root.style.colorScheme = themeMode;

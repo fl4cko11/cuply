@@ -10,68 +10,27 @@ export type ResolvedTheme =
 
 export const VALID_THEME_NAMES = new Set<ThemeName>(["claw", "knot", "dash"]);
 export const VALID_THEME_MODES = new Set<ThemeMode>(["system", "light", "dark"]);
-
-type ThemeSelection = { theme: ThemeName; mode: ThemeMode };
-
-const LEGACY_MAP: Record<string, ThemeSelection> = {
-  defaultTheme: { theme: "knot", mode: "light" },
-  docsTheme: { theme: "claw", mode: "light" },
-  lightTheme: { theme: "knot", mode: "light" },
-  landingTheme: { theme: "knot", mode: "light" },
-  newTheme: { theme: "knot", mode: "light" },
-  dark: { theme: "claw", mode: "dark" },
-  light: { theme: "claw", mode: "light" },
-  openknot: { theme: "knot", mode: "dark" },
-  fieldmanual: { theme: "dash", mode: "dark" },
-  clawdash: { theme: "dash", mode: "light" },
-  system: { theme: "knot", mode: "system" },
-};
+export const DEFAULT_THEME_NAME: ThemeName = "knot";
+export const DEFAULT_THEME_MODE: ThemeMode = "light";
+export const DEFAULT_RESOLVED_THEME: ResolvedTheme = "openknot-light";
 
 export function prefersLightScheme(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return true;
-  }
-  return window.matchMedia("(prefers-color-scheme: light)").matches;
+  return true;
 }
 
 export function resolveSystemTheme(): ResolvedTheme {
-  return prefersLightScheme() ? "light" : "dark";
+  return "light";
 }
 
 export function parseThemeSelection(
-  themeRaw: unknown,
-  modeRaw: unknown,
+  _themeRaw: unknown,
+  _modeRaw: unknown,
 ): { theme: ThemeName; mode: ThemeMode } {
-  const theme = typeof themeRaw === "string" ? themeRaw : "";
-  const mode = typeof modeRaw === "string" ? modeRaw : "";
-
-  const normalizedTheme = VALID_THEME_NAMES.has(theme as ThemeName)
-    ? (theme as ThemeName)
-    : (LEGACY_MAP[theme]?.theme ?? "claw");
-  const normalizedMode = VALID_THEME_MODES.has(mode as ThemeMode)
-    ? (mode as ThemeMode)
-    : (LEGACY_MAP[theme]?.mode ?? "light");
-
-  return { theme: normalizedTheme, mode: normalizedMode };
-}
-
-function resolveMode(mode: ThemeMode): "light" | "dark" {
-  if (mode === "system") {
-    const systemTheme = resolveSystemTheme();
-    return systemTheme === "dark" || systemTheme === "openknot" || systemTheme === "dash"
-      ? "dark"
-      : "light";
-  }
-  return mode === "dark" ? "dark" : "light";
+  return { theme: DEFAULT_THEME_NAME, mode: DEFAULT_THEME_MODE };
 }
 
 export function resolveTheme(theme: ThemeName, mode: ThemeMode): ResolvedTheme {
-  const resolvedMode = resolveMode(mode);
-  if (theme === "claw") {
-    return resolvedMode === "light" ? "light" : "dark";
-  }
-  if (theme === "knot") {
-    return resolvedMode === "light" ? "openknot-light" : "openknot";
-  }
-  return resolvedMode === "light" ? "dash-light" : "dash";
+  void theme;
+  void mode;
+  return DEFAULT_RESOLVED_THEME;
 }

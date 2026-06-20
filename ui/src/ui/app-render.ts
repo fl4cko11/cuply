@@ -862,10 +862,6 @@ export function renderApp(state: AppViewState) {
     onUpdate: () => runUpdate(state),
     onOpenFile: () => openConfigFile(state),
     version: state.hello?.server?.version ?? "",
-    theme: state.theme,
-    themeMode: state.themeMode,
-    setTheme: (theme, context) => state.setTheme(theme, context),
-    setThemeMode: (mode, context) => state.setThemeMode(mode, context),
     borderRadius: state.settings.borderRadius,
     setBorderRadius: (value) => state.setBorderRadius(value),
     gatewayUrl: state.settings.gatewayUrl,
@@ -1000,11 +996,7 @@ export function renderApp(state: AppViewState) {
               state.configActiveSection = "auth";
               requestHostUpdate?.();
             },
-            theme: state.theme,
-            themeMode: state.themeMode,
             borderRadius: state.settings.borderRadius,
-            setTheme: (theme, context) => state.setTheme(theme, context),
-            setThemeMode: (mode, context) => state.setThemeMode(mode, context),
             setBorderRadius: (value) => state.setBorderRadius(value),
             configObject: configObj,
             onApplyPreset: (presetId) => {
@@ -1956,18 +1948,6 @@ export function renderApp(state: AppViewState) {
             </button>
         </div>
       </div>
-      ${renderProfileMenu({
-        open: state.profileMenuOpen,
-        assistantName: state.chatAssistantName || "Lumeris",
-        assistantAvatarUrl: chatAvatarUrl,
-        subtitle: parseAgentSessionKey(state.sessionKey)?.agentId ?? "Workspace profile",
-        billingCreditsAvailable: creditsAvailable,
-        billingLastRequestCredits: state.billingLastRequestCredits,
-        anchor: "sidebar",
-        onClose: () => {
-          state.profileMenuOpen = false;
-        },
-      })}
       <div class="shell-nav">
         <aside class="sidebar">
           <div class="sidebar-shell">
@@ -2051,7 +2031,9 @@ export function renderApp(state: AppViewState) {
             </div>
             <div class="sidebar-shell__footer">
               <button
-                class="sidebar-profile-trigger"
+                class="sidebar-profile-trigger ${state.profileMenuOpen
+                  ? "sidebar-profile-trigger--open"
+                  : ""}"
                 @click=${() => {
                   state.profileMenuOpen = !state.profileMenuOpen;
                 }}
@@ -2076,6 +2058,18 @@ export function renderApp(state: AppViewState) {
                   >${icons.chevronDown}</span
                 >
               </button>
+              ${renderProfileMenu({
+                open: state.profileMenuOpen,
+                assistantName: state.chatAssistantName || "Lumeris",
+                assistantAvatarUrl: chatAvatarUrl,
+                subtitle: parseAgentSessionKey(state.sessionKey)?.agentId ?? "Workspace profile",
+                billingCreditsAvailable: creditsAvailable,
+                billingLastRequestCredits: state.billingLastRequestCredits,
+                anchor: "sidebar",
+                onClose: () => {
+                  state.profileMenuOpen = false;
+                },
+              })}
               <div class="sidebar-utility-group">
                 ${renderSidebarConnectionStatus(state)}
               </div>
