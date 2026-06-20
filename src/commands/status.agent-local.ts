@@ -1,5 +1,3 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import { resolveAgentWorkspaceDir } from "../agents/agent-scope.js";
 import { resolveStorePath } from "../config/sessions/paths.js";
 import { readSessionStoreReadOnly } from "../config/sessions/store-read.js";
@@ -24,15 +22,6 @@ type AgentLocalStatusesResult = {
   bootstrapPendingCount: number;
 };
 
-async function fileExists(p: string): Promise<boolean> {
-  try {
-    await fs.access(p);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export async function getAgentLocalStatuses(
   cfg: OpenClawConfig,
 ): Promise<AgentLocalStatusesResult> {
@@ -50,8 +39,7 @@ export async function getAgentLocalStatuses(
       }
     })();
 
-    const bootstrapPath = workspaceDir != null ? path.join(workspaceDir, "BOOTSTRAP.md") : null;
-    const bootstrapPending = bootstrapPath != null ? await fileExists(bootstrapPath) : null;
+    const bootstrapPending = false;
 
     const sessionsPath = resolveStorePath(cfg.session?.store, { agentId });
     const store = readSessionStoreReadOnly(sessionsPath);
@@ -76,11 +64,10 @@ export async function getAgentLocalStatuses(
   }
 
   const totalSessions = statuses.reduce((sum, s) => sum + s.sessionsCount, 0);
-  const bootstrapPendingCount = statuses.reduce((sum, s) => sum + (s.bootstrapPending ? 1 : 0), 0);
   return {
     defaultId: agentList.defaultId,
     agents: statuses,
     totalSessions,
-    bootstrapPendingCount,
+    bootstrapPendingCount: 0,
   };
 }

@@ -1,6 +1,4 @@
 import type { BootstrapMode } from "../../bootstrap-mode.js";
-import { resolveBootstrapMode } from "../../bootstrap-mode.js";
-import { buildAgentUserPromptPrefix } from "../../system-prompt.js";
 
 export type AttemptBootstrapRoutingInput = {
   workspaceBootstrapPending: boolean;
@@ -36,36 +34,23 @@ export function shouldStripBootstrapFromEmbeddedContext(_params: {
 export function resolveAttemptBootstrapRouting(
   params: AttemptBootstrapRoutingInput,
 ): AttemptBootstrapRouting {
-  const bootstrapMode = resolveBootstrapMode({
-    bootstrapPending: params.workspaceBootstrapPending,
-    runKind: params.bootstrapContextRunKind ?? "default",
-    isInteractiveUserFacing: params.trigger === "user" || params.trigger === "manual",
-    isPrimaryRun: params.isPrimaryRun,
-    isCanonicalWorkspace:
-      (params.isCanonicalWorkspace ?? true) &&
-      params.effectiveWorkspace === params.resolvedWorkspace,
-    hasBootstrapFileAccess: params.hasBootstrapFileAccess,
-  });
+  void params;
+  const bootstrapMode: BootstrapMode = "none";
 
   return {
     bootstrapMode,
     shouldStripBootstrapFromContext: shouldStripBootstrapFromEmbeddedContext({
       bootstrapMode,
     }),
-    userPromptPrefixText: buildAgentUserPromptPrefix({
-      bootstrapMode,
-    }),
+    userPromptPrefixText: undefined,
   };
 }
 
 export async function resolveAttemptWorkspaceBootstrapRouting(
   params: AttemptWorkspaceBootstrapRoutingInput,
 ): Promise<AttemptBootstrapRouting> {
-  const workspaceBootstrapPending = await params.isWorkspaceBootstrapPending(
-    params.resolvedWorkspace,
-  );
   return resolveAttemptBootstrapRouting({
     ...params,
-    workspaceBootstrapPending,
+    workspaceBootstrapPending: false,
   });
 }

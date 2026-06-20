@@ -1,39 +1,8 @@
-import { resolveBootstrapMode, type BootstrapMode } from "../../agents/bootstrap-mode.js";
-import {
-  buildFullBootstrapPromptLines,
-  buildLimitedBootstrapPromptLines,
-} from "../../agents/bootstrap-prompt.js";
 import { appendCronStyleCurrentTimeLine } from "../../agents/current-time.js";
-import { resolveEffectiveToolInventory } from "../../agents/tools-effective-inventory.js";
-import { isWorkspaceBootstrapPending } from "../../agents/workspace.js";
 import type { OpenClawConfig } from "../../config/types.openclaw.js";
 
 const BARE_SESSION_RESET_PROMPT_BASE =
-  "A new session was started via /new or /reset. Execute your Session Startup sequence now and use any required workspace files as private context only. If BOOTSTRAP.md exists, treat it as setup context instead of a user-facing task. Then greet the user in your configured persona, if one is provided. Be yourself - use your defined voice, mannerisms, and mood. Keep it to 1-3 sentences and ask what they want to do. If the runtime model differs from default_model in the system prompt, mention the default model. Do not mention internal steps, files, tools, or reasoning.";
-
-const BARE_SESSION_RESET_PROMPT_BOOTSTRAP_PENDING = [
-  "A new session was started via /new or /reset while bootstrap is still pending for this workspace.",
-  ...buildFullBootstrapPromptLines({
-    readLine:
-      "Please read BOOTSTRAP.md from the workspace now and use it as private setup context.",
-    firstReplyLine:
-      "Your first user-visible reply must still answer the user directly and must not talk about BOOTSTRAP.md unless they asked.",
-  }),
-  "If the runtime model differs from default_model in the system prompt, mention the default model only after you are ready to answer normally.",
-  "Do not mention internal steps, files, tools, or reasoning.",
-].join(" ");
-
-const BARE_SESSION_RESET_PROMPT_BOOTSTRAP_LIMITED = [
-  "A new session was started via /new or /reset while bootstrap is still pending for this workspace, but this run cannot safely complete the full BOOTSTRAP.md workflow here.",
-  ...buildLimitedBootstrapPromptLines({
-    introLine:
-      "Bootstrap is still pending for this workspace, but this run cannot safely complete the full BOOTSTRAP.md workflow here.",
-    nextStepLine:
-      "Typical next steps include switching to a primary interactive run with normal workspace access or having the user complete the canonical BOOTSTRAP.md deletion afterward.",
-  }).slice(1),
-  "If the runtime model differs from default_model in the system prompt, mention the default model only after you have handled this limitation.",
-  "Do not mention internal steps, files, tools, or reasoning.",
-].join(" ");
+  "A new session was started via /new or /reset. Execute your normal Session Startup sequence, use workspace files only as private context, then greet the user in your configured persona if one is provided. Keep it to 1-3 sentences, ask what they want to do, and do not mention internal steps, files, tools, or reasoning.";
 
 export function resolveBareResetBootstrapFileAccess(params: {
   cfg?: OpenClawConfig;
@@ -43,18 +12,8 @@ export function resolveBareResetBootstrapFileAccess(params: {
   modelProvider?: string;
   modelId?: string;
 }): boolean {
-  if (!params.cfg) {
-    return false;
-  }
-  const inventory = resolveEffectiveToolInventory({
-    cfg: params.cfg,
-    agentId: params.agentId,
-    sessionKey: params.sessionKey,
-    workspaceDir: params.workspaceDir,
-    modelProvider: params.modelProvider,
-    modelId: params.modelId,
-  });
-  return inventory.groups.some((group) => group.tools.some((tool) => tool.id === "read"));
+  void params;
+  return false;
 }
 
 export async function resolveBareSessionResetPromptState(params: {
@@ -65,25 +24,14 @@ export async function resolveBareSessionResetPromptState(params: {
   isCanonicalWorkspace?: boolean;
   hasBootstrapFileAccess?: boolean;
 }): Promise<{
-  bootstrapMode: BootstrapMode;
+  bootstrapMode: "none";
   prompt: string;
   shouldPrependStartupContext: boolean;
 }> {
-  const bootstrapPending = params.workspaceDir
-    ? await isWorkspaceBootstrapPending(params.workspaceDir)
-    : false;
-  const bootstrapMode = resolveBootstrapMode({
-    bootstrapPending,
-    runKind: "default",
-    isInteractiveUserFacing: true,
-    isPrimaryRun: params.isPrimaryRun ?? true,
-    isCanonicalWorkspace: params.isCanonicalWorkspace ?? true,
-    hasBootstrapFileAccess: params.hasBootstrapFileAccess ?? true,
-  });
   return {
-    bootstrapMode,
-    prompt: buildBareSessionResetPrompt(params.cfg, params.nowMs, bootstrapMode),
-    shouldPrependStartupContext: bootstrapMode === "none",
+    bootstrapMode: "none",
+    prompt: buildBareSessionResetPrompt(params.cfg, params.nowMs),
+    shouldPrependStartupContext: true,
   };
 }
 
@@ -95,14 +43,11 @@ export async function resolveBareSessionResetPromptState(params: {
 export function buildBareSessionResetPrompt(
   cfg?: OpenClawConfig,
   nowMs?: number,
-  bootstrapMode?: BootstrapMode,
+  bootstrapMode?: "none",
 ): string {
+  void bootstrapMode;
   return appendCronStyleCurrentTimeLine(
-    bootstrapMode === "full"
-      ? BARE_SESSION_RESET_PROMPT_BOOTSTRAP_PENDING
-      : bootstrapMode === "limited"
-        ? BARE_SESSION_RESET_PROMPT_BOOTSTRAP_LIMITED
-        : BARE_SESSION_RESET_PROMPT_BASE,
+    BARE_SESSION_RESET_PROMPT_BASE,
     cfg ?? {},
     nowMs ?? Date.now(),
   );

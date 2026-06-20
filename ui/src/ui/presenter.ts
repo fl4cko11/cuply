@@ -20,8 +20,14 @@ export function formatPresenceAge(entry: PresenceEntry): string {
   return ts ? formatRelativeTimestamp(ts) : t("common.na");
 }
 
-export function formatNextRun(ms?: number | null) {
-  if (!ms) {
+export function formatNextRun(value?: number | CronJob | null) {
+  const ms =
+    typeof value === "number"
+      ? value
+      : value && typeof value === "object"
+        ? (value.state?.nextRunAtMs ?? null)
+        : null;
+  if (typeof ms !== "number" || !Number.isFinite(ms) || ms <= 0) {
     return t("common.na");
   }
   const weekday = new Date(ms).toLocaleDateString(undefined, { weekday: "short" });

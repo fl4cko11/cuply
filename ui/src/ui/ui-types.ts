@@ -5,6 +5,7 @@ export type ChatAttachment = {
   id: string;
   dataUrl: string;
   mimeType: string;
+  fileName?: string;
 };
 
 export type ChatQueueItem = {
@@ -12,6 +13,7 @@ export type ChatQueueItem = {
   text: string;
   createdAt: number;
   attachments?: ChatAttachment[];
+  sending?: boolean;
   refreshSessions?: boolean;
   localCommandArgs?: string;
   localCommandName?: string;

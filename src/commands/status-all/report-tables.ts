@@ -26,7 +26,6 @@ export const statusOverviewTableColumns = [
 
 export const statusAgentsTableColumns = [
   { key: "Agent", header: "Agent", minWidth: 12 },
-  { key: "BootstrapFile", header: "Bootstrap file", minWidth: 14 },
   { key: "Sessions", header: "Sessions", align: "right", minWidth: 8 },
   { key: "Active", header: "Active", minWidth: 10 },
   { key: "Store", header: "Store", flex: true, minWidth: 34 },
@@ -37,14 +36,10 @@ export function buildStatusAgentTableRows(params: {
   ok: (text: string) => string;
   warn: (text: string) => string;
 }) {
+  void params.ok;
+  void params.warn;
   return params.agentStatus.agents.map((agent) => ({
     Agent: agent.name?.trim() ? `${agent.id} (${agent.name.trim()})` : agent.id,
-    BootstrapFile:
-      agent.bootstrapPending === true
-        ? params.warn("PRESENT")
-        : agent.bootstrapPending === false
-          ? params.ok("ABSENT")
-          : "unknown",
     Sessions: String(agent.sessionsCount),
     Active: agent.lastActiveAgeMs != null ? formatTimeAgo(agent.lastActiveAgeMs) : "unknown",
     Store: agent.sessionsPath,

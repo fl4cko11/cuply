@@ -16,6 +16,7 @@ export type AgentFilesState = {
   agentFileDrafts: Record<string, string>;
   agentFileActive: string | null;
   agentFileSaving: boolean;
+  agentFilesAgentId: string | null;
 };
 
 const MEMORY_FILE_NAME = "MEMORY.md";
@@ -62,6 +63,7 @@ export async function loadAgentFiles(state: AgentFilesState, agentId: string) {
   }
   state.agentFilesLoading = true;
   state.agentFilesError = null;
+  state.agentFilesAgentId = agentId;
   try {
     const res = await state.client.request<AgentsFilesListResult | null>("agents.files.list", {
       agentId,
@@ -116,6 +118,7 @@ export async function loadAgentFileContent(
   }
   state.agentFilesLoading = true;
   state.agentFilesError = null;
+  state.agentFilesAgentId = agentId;
   try {
     const res = await state.client.request<AgentsFilesGetResult | null>("agents.files.get", {
       agentId,
@@ -154,6 +157,7 @@ export async function saveAgentFile(
   }
   state.agentFileSaving = true;
   state.agentFilesError = null;
+  state.agentFilesAgentId = agentId;
   try {
     const res = await state.client.request<AgentsFilesSetResult | null>("agents.files.set", {
       agentId,

@@ -74,6 +74,7 @@ export type AutomationsProps = {
   onStartCustomInChat: () => void;
   onStartEditInChat: (job: CronJob) => void;
   onStartCloneInChat: (job: CronJob) => void;
+  onRemoveConnectedAutomation: (job: CronJob) => void;
   onUpdateConnectedAutomation: (job: CronJob, patch: CronJobPatch) => void;
   onPreviewStateChange: () => void;
 };
@@ -203,7 +204,7 @@ function buildStoreEntries(cronJobs: CronJob[]): StoreAutomationEntry[] {
     {
       id: "custom-cron",
       presetKey: null,
-      connectedJob: cronJobs.find((job) => !resolveAutomationPresetKeyFromCronJob(job)) ?? null,
+      connectedJob: null,
       ...PREVIEW_COPY["custom-cron"],
     },
     ...AUTOMATION_PRESETS.map((preset) => ({
@@ -458,6 +459,7 @@ function renderConnectedAutomationEditor(params: {
   automationLocked: boolean;
   onStartEditInChat: (job: CronJob) => void;
   onStartCloneInChat: (job: CronJob) => void;
+  onRemoveConnectedAutomation: (job: CronJob) => void;
   onUpdateConnectedAutomation: (job: CronJob, patch: CronJobPatch) => void;
   onPreviewStateChange: () => void;
 }) {
@@ -697,6 +699,14 @@ function renderConnectedAutomationEditor(params: {
             >
               Clone in chat
             </button>
+            <button
+              type="button"
+              class="btn automation-preview-dialog__secondary automation-preview-dialog__danger"
+              ?disabled=${params.automationLocked}
+              @click=${() => params.onRemoveConnectedAutomation(job)}
+            >
+              Delete automation
+            </button>
           `}
     </div>
   `;
@@ -709,6 +719,7 @@ function renderAutomationPreviewDialog(params: {
   onStartPresetInChat: (key: AutomationPresetKey) => void;
   onStartEditInChat: (job: CronJob) => void;
   onStartCloneInChat: (job: CronJob) => void;
+  onRemoveConnectedAutomation: (job: CronJob) => void;
   onUpdateConnectedAutomation: (job: CronJob, patch: CronJobPatch) => void;
   onPreviewStateChange: () => void;
 }) {
@@ -766,6 +777,7 @@ function renderAutomationPreviewDialog(params: {
                   automationLocked: params.automationLocked,
                   onStartEditInChat: params.onStartEditInChat,
                   onStartCloneInChat: params.onStartCloneInChat,
+                  onRemoveConnectedAutomation: params.onRemoveConnectedAutomation,
                   onUpdateConnectedAutomation: params.onUpdateConnectedAutomation,
                   onPreviewStateChange: params.onPreviewStateChange,
                 })
@@ -932,6 +944,7 @@ export function renderAutomations(props: AutomationsProps) {
           onStartPresetInChat: props.onStartPresetInChat,
           onStartEditInChat: props.onStartEditInChat,
           onStartCloneInChat: props.onStartCloneInChat,
+          onRemoveConnectedAutomation: props.onRemoveConnectedAutomation,
           onUpdateConnectedAutomation: props.onUpdateConnectedAutomation,
           onPreviewStateChange: props.onPreviewStateChange,
         }),

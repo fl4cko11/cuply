@@ -600,6 +600,38 @@ describe("agents.create", () => {
       expect.objectContaining({ model: "sonnet-4.6" }),
     );
   });
+
+  it("writes preset files without BOOTSTRAP.md when presetId is provided", async () => {
+    const { respond, promise } = makeCall("agents.create", {
+      name: "Preset Agent",
+      workspace: "/tmp/ws",
+      presetId: "coding-building",
+    });
+    await promise;
+
+    expect(respond).toHaveBeenCalledWith(
+      true,
+      expect.objectContaining({ ok: true, agentId: "preset-agent" }),
+      undefined,
+    );
+    const writtenPresetFileNames = mocks.writeFileWithinRoot.mock.calls
+      .map(([params]) => (params as { relativePath: string }).relativePath)
+      .filter((name) =>
+        ["AGENTS.md", "HEARTBEAT.md", "IDENTITY.md", "MEMORY.md", "SOUL.md", "TOOLS.md", "USER.md"].includes(name),
+      );
+    expect(writtenPresetFileNames).toEqual(
+      expect.arrayContaining([
+        "AGENTS.md",
+        "HEARTBEAT.md",
+        "IDENTITY.md",
+        "MEMORY.md",
+        "SOUL.md",
+        "TOOLS.md",
+        "USER.md",
+      ]),
+    );
+    expect(writtenPresetFileNames).not.toContain("BOOTSTRAP.md");
+  });
 });
 
 describe("agents.update", () => {

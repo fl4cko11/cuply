@@ -36,7 +36,7 @@ export function buildStatusAllAgentsValue(params: {
   activeThresholdMs?: number;
 }) {
   const activeAgents = countActiveStatusAgents(params);
-  return `${params.agentStatus.agents.length} total · ${params.agentStatus.bootstrapPendingCount} bootstrapping · ${activeAgents} active · ${params.agentStatus.totalSessions} sessions`;
+  return `${params.agentStatus.agents.length} total · ${activeAgents} active · ${params.agentStatus.totalSessions} sessions`;
 }
 
 export function buildStatusSecretsValue(count: number) {

@@ -4,7 +4,9 @@ import { repeat } from "lit/directives/repeat.js";
 import type { CompactionStatus, FallbackStatus } from "../app-tool-stream.ts";
 import {
   CHAT_ATTACHMENT_ACCEPT,
+  isImageAttachmentMimeType,
   isSupportedChatAttachmentMimeType,
+  resolveChatAttachmentMimeType,
 } from "../chat/attachment-support.ts";
 import { renderContextNotice } from "../chat/context-notice.ts";
 import { DeletedMessages } from "../chat/deleted-messages.ts";
@@ -475,6 +477,10 @@ function generateAttachmentId(): string {
   return `att-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+function formatAttachmentLabel(attachment: ChatAttachment): string {
+  return attachment.fileName?.trim() || attachment.mimeType.split("/").pop() || "attachment";
+}
+
 function formatChatTimestamp(timestamp: number | null | undefined): string | null {
   if (typeof timestamp !== "number" || !Number.isFinite(timestamp)) {
     return null;
@@ -509,10 +515,12 @@ function handlePaste(e: ClipboardEvent, props: ChatProps) {
     const reader = new FileReader();
     reader.addEventListener("load", () => {
       const dataUrl = reader.result as string;
+      const mimeType = resolveChatAttachmentMimeType(file);
       const newAttachment: ChatAttachment = {
         id: generateAttachmentId(),
         dataUrl,
-        mimeType: file.type,
+        mimeType,
+        fileName: file.name,
       };
       const current = props.attachments ?? [];
       props.onAttachmentsChange?.([...current, newAttachment]);
@@ -530,7 +538,8 @@ function handleFileSelect(e: Event, props: ChatProps) {
   const additions: ChatAttachment[] = [];
   let pending = 0;
   for (const file of input.files) {
-    if (!isSupportedChatAttachmentMimeType(file.type)) {
+    const mimeType = resolveChatAttachmentMimeType(file);
+    if (!isSupportedChatAttachmentMimeType(mimeType)) {
       continue;
     }
     pending++;
@@ -539,7 +548,8 @@ function handleFileSelect(e: Event, props: ChatProps) {
       additions.push({
         id: generateAttachmentId(),
         dataUrl: reader.result as string,
-        mimeType: file.type,
+        mimeType,
+        fileName: file.name,
       });
       pending--;
       if (pending === 0) {
@@ -561,7 +571,8 @@ function handleDrop(e: DragEvent, props: ChatProps) {
   const additions: ChatAttachment[] = [];
   let pending = 0;
   for (const file of files) {
-    if (!isSupportedChatAttachmentMimeType(file.type)) {
+    const mimeType = resolveChatAttachmentMimeType(file);
+    if (!isSupportedChatAttachmentMimeType(mimeType)) {
       continue;
     }
     pending++;
@@ -570,7 +581,8 @@ function handleDrop(e: DragEvent, props: ChatProps) {
       additions.push({
         id: generateAttachmentId(),
         dataUrl: reader.result as string,
-        mimeType: file.type,
+        mimeType,
+        fileName: file.name,
       });
       pending--;
       if (pending === 0) {
@@ -591,7 +603,14 @@ function renderAttachmentPreview(props: ChatProps): TemplateResult | typeof noth
       ${attachments.map(
         (att) => html`
           <div class="chat-attachment-thumb">
-            <img src=${att.dataUrl} alt="Attachment preview" />
+            ${isImageAttachmentMimeType(att.mimeType)
+              ? html`<img src=${att.dataUrl} alt="Attachment preview" />`
+              : html`
+                  <div class="chat-attachment-file">
+                    <span>${icons.paperclip}</span>
+                    <span>${formatAttachmentLabel(att)}</span>
+                  </div>
+                `}
             <button
               class="chat-attachment-remove"
               type="button"
@@ -1444,7 +1463,7 @@ export function renderChat(props: ChatProps) {
                             <div class="chat-queue__text">
                               ${item.text ||
                               (item.attachments?.length
-                                ? `Attached file${item.attachments.length > 1 ? "s" : ""} (${item.attachments.length})`
+                                ? item.attachments.map((attachment) => formatAttachmentLabel(attachment)).join(", ")
                                 : "Queued message")}
                             </div>
                             <div class="chat-queue__actions">

@@ -7,7 +7,8 @@ export function isPresetSkill(skill: SkillStatusEntry): boolean {
 }
 
 export function isUserVisibleSkill(skill: SkillStatusEntry): boolean {
-  return !isPresetSkill(skill);
+  void skill;
+  return true;
 }
 
 function formatSkillSourceLabel(source: string): string {

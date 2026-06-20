@@ -195,7 +195,7 @@ export type AgentDefaultsConfig = {
   repoRoot?: string;
   /** Optional full system prompt replacement. Primarily for prompt debugging and controlled experiments. */
   systemPromptOverride?: string;
-  /** Skip bootstrap (BOOTSTRAP.md creation, etc.) for pre-configured deployments. */
+  /** Skip seeding the default workspace files for pre-configured deployments. */
   skipBootstrap?: boolean;
   /**
    * Controls when workspace bootstrap files (AGENTS.md, SOUL.md, etc.) are

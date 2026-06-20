@@ -254,6 +254,54 @@ function dataUrlToBase64(dataUrl: string): { content: string; mimeType: string }
   return { mimeType: match[1], content: match[2] };
 }
 
+function isImageAttachment(attachment: ChatAttachment): boolean {
+  return attachment.mimeType.startsWith("image/");
+}
+
+function decodeAttachmentTextContent(attachment: ChatAttachment): string | null {
+  const parsed = dataUrlToBase64(attachment.dataUrl);
+  if (!parsed || parsed.mimeType.startsWith("image/")) {
+    return null;
+  }
+  if (
+    !parsed.mimeType.startsWith("text/") &&
+    parsed.mimeType !== "application/json" &&
+    parsed.mimeType !== "application/xml"
+  ) {
+    return null;
+  }
+  try {
+    const binary = atob(parsed.content);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+function buildMessageWithFileContext(message: string, attachments?: ChatAttachment[]): string {
+  if (!attachments || attachments.length === 0) {
+    return message;
+  }
+  const fileBlocks = attachments
+    .filter((attachment) => !isImageAttachment(attachment))
+    .map((attachment) => {
+      const label = attachment.fileName?.trim() || "attached-file";
+      const decodedText = decodeAttachmentTextContent(attachment)?.trim();
+      if (!decodedText) {
+        return `[Attached file: ${label} (${attachment.mimeType || "unknown"})]`;
+      }
+      const shortened = decodedText.length > 12_000 ? `${decodedText.slice(0, 12_000)}\n…` : decodedText;
+      return `Attached file: ${label}\n\`\`\`\n${shortened}\n\`\`\``;
+    })
+    .filter(Boolean);
+  if (fileBlocks.length === 0) {
+    return message;
+  }
+  const separator = message.trim() ? "\n\n" : "";
+  return `${message}${separator}${fileBlocks.join("\n\n")}`;
+}
+
 function buildApiAttachments(attachments?: ChatAttachment[]) {
   const hasAttachments = attachments && attachments.length > 0;
   return hasAttachments
@@ -264,8 +312,9 @@ function buildApiAttachments(attachments?: ChatAttachment[]) {
             return null;
           }
           return {
-            type: "image",
+            type: parsed.mimeType.startsWith("image/") ? "image" : "file",
             mimeType: parsed.mimeType,
+            fileName: att.fileName,
             content: parsed.content,
           };
         })
@@ -350,18 +399,24 @@ export async function sendChatMessage(
   }
 
   const now = Date.now();
+  const imageAttachments = (attachments ?? []).filter(isImageAttachment);
+  const messageWithFiles = buildMessageWithFileContext(msg, attachments);
 
   // Build user message content blocks
-  const contentBlocks: Array<{ type: string; text?: string; source?: unknown }> = [];
+  const contentBlocks: Array<Record<string, unknown>> = [];
   if (msg) {
     contentBlocks.push({ type: "text", text: msg });
   }
-  // Add image previews to the message for display
   if (hasAttachments) {
-    for (const att of attachments) {
+    for (const att of attachments ?? []) {
       contentBlocks.push({
-        type: "image",
-        source: { type: "base64", media_type: att.mimeType, data: att.dataUrl },
+        type: "attachment",
+        attachment: {
+          url: att.dataUrl,
+          kind: att.mimeType.startsWith("image/") ? "image" : "document",
+          label: att.fileName?.trim() || "attached-file",
+          mimeType: att.mimeType,
+        },
       });
     }
   }
@@ -391,7 +446,11 @@ export async function sendChatMessage(
   }
 
   try {
-    await requestChatSend(state, { message: msg, attachments, runId });
+    await requestChatSend(state, {
+      message: messageWithFiles,
+      attachments: imageAttachments,
+      runId,
+    });
     return runId;
   } catch (err) {
     const error = formatConnectError(err);
@@ -428,8 +487,14 @@ export async function sendDetachedChatMessage(
   }
   state.lastError = null;
   const runId = generateUUID();
+  const imageAttachments = (attachments ?? []).filter(isImageAttachment);
+  const messageWithFiles = buildMessageWithFileContext(msg, attachments);
   try {
-    await requestChatSend(state, { message: msg, attachments, runId });
+    await requestChatSend(state, {
+      message: messageWithFiles,
+      attachments: imageAttachments,
+      runId,
+    });
     return runId;
   } catch (err) {
     state.lastError = formatConnectError(err);

@@ -203,7 +203,7 @@ export function renderAgentMemoryWorkspace(props: AgentsProps) {
     <div class="agents-layout">
       ${renderWorkspaceHeader(
         "Memory",
-        "Memory stores workspace rules, files, and durable facts for the default agent. Drag nodes to explore, open a node to edit it, or add memory branches for future chats.",
+        "Memory stores workspace rules, files, and durable facts for this agent. Drag nodes to explore, open a node to edit it, or add memory branches for future chats.",
         selectedAgent,
         props.agentIdentityById[selectedAgent.id] ?? null,
         defaultId,
@@ -211,6 +211,7 @@ export function renderAgentMemoryWorkspace(props: AgentsProps) {
       <section class="agents-main">
         ${renderAgentMemoryGraph({
           agentId: selectedAgent.id,
+          agentLabel: normalizeAgentLabel(selectedAgent),
           automationLocked: props.automationLocked,
           agentFilesList: props.agentFiles.list,
           agentFilesLoading: props.agentFiles.loading,
@@ -263,7 +264,7 @@ export function renderAgentExtensionsWorkspace(props: AgentsProps) {
     <div class="agents-layout">
       ${renderWorkspaceHeader(
         "Extensions",
-        "Channels, tools, and skills for the default agent.",
+        "Channels, tools, and skills for this agent.",
         selectedAgent,
         props.agentIdentityById[selectedAgent.id] ?? null,
         defaultId,
@@ -676,7 +677,7 @@ function renderWorkspaceHeader(
   identity: AgentIdentityResult | null,
   defaultId: string | null,
 ) {
-  const isDefault = defaultId === agent.id;
+  void defaultId;
   return html`
     <section class="agents-detail-header">
       <div class="agents-detail-header__main">
@@ -684,12 +685,9 @@ function renderWorkspaceHeader(
         <div class="agents-detail-header__copy">
           <div class="agents-detail-header__title-row">
             <h1 class="agents-detail-header__name">${title}</h1>
-            ${isDefault ? html`<span class="agent-card__badge">DEFAULT AGENT</span>` : nothing}
-          </div>
-          <p class="agents-detail-header__desc">${subtitle}</p>
-          <div class="agents-detail-header__chips">
             <span class="agent-card__chip mono">${normalizeAgentLabel(agent)}</span>
           </div>
+          <p class="agents-detail-header__desc">${subtitle}</p>
         </div>
       </div>
     </section>

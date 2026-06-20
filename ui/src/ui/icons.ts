@@ -260,6 +260,13 @@ export const icons = {
       <path d="M14 10l3 2-3 2" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   `,
+  terminal: html`
+    <svg viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="4" />
+      <path d="m8 10 3 2.5L8 15" />
+      <path d="M13.5 15H17" />
+    </svg>
+  `,
   chevronDown: html`
     <svg viewBox="0 0 24 24">
       <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
@@ -375,12 +382,6 @@ export const icons = {
     <svg viewBox="0 0 24 24">
       <path d="M5 12h14" />
       <path d="M12 5v14" />
-    </svg>
-  `,
-  terminal: html`
-    <svg viewBox="0 0 24 24">
-      <polyline points="4 17 10 11 4 5" />
-      <line x1="12" x2="20" y1="19" y2="19" />
     </svg>
   `,
   spark: html`

@@ -219,12 +219,19 @@ async function flushChatQueue(host: ChatHost) {
   if (!host.connected || isChatBusy(host)) {
     return;
   }
-  const nextIndex = host.chatQueue.findIndex((item) => !item.pendingRunId);
+  const nextIndex = host.chatQueue.findIndex((item) => !item.pendingRunId && !item.sending);
   if (nextIndex < 0) {
     return;
   }
   const next = host.chatQueue[nextIndex];
-  host.chatQueue = host.chatQueue.filter((_, index) => index !== nextIndex);
+  host.chatQueue = host.chatQueue.map((item, index) =>
+    index === nextIndex
+      ? {
+          ...item,
+          sending: true,
+        }
+      : item,
+  );
   let ok = false;
   try {
     if (next.localCommandName) {
@@ -240,9 +247,18 @@ async function flushChatQueue(host: ChatHost) {
     host.lastError = String(err);
   }
   if (!ok) {
-    host.chatQueue = [next, ...host.chatQueue];
-  } else if (host.chatQueue.length > 0) {
-    // Continue draining — local commands don't block on server response
+    host.chatQueue = host.chatQueue.map((item) =>
+      item.id === next.id
+        ? {
+            ...item,
+            sending: false,
+          }
+        : item,
+    );
+  } else {
+    host.chatQueue = host.chatQueue.filter((item) => item.id !== next.id);
+  }
+  if (ok && host.chatQueue.length > 0) {
     void flushChatQueue(host);
   }
 }

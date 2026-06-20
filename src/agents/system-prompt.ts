@@ -11,10 +11,6 @@ import {
 } from "../shared/string-coerce.js";
 import { listDeliverableMessageChannels } from "../utils/message-channel.js";
 import type { BootstrapMode } from "./bootstrap-mode.js";
-import {
-  buildFullBootstrapPromptLines,
-  buildLimitedBootstrapPromptLines,
-} from "./bootstrap-prompt.js";
 import type { ResolvedTimeFormat } from "./date-time.js";
 import type { EmbeddedContextFile } from "./pi-embedded-helpers.js";
 import type {
@@ -189,29 +185,8 @@ function buildMemorySection(params: {
 export function buildAgentUserPromptPrefix(params: {
   bootstrapMode?: BootstrapMode;
 }): string | undefined {
-  if (!params.bootstrapMode || params.bootstrapMode === "none") {
-    return undefined;
-  }
-  if (params.bootstrapMode === "limited") {
-    return [
-      "[Bootstrap pending]",
-      ...buildLimitedBootstrapPromptLines({
-        introLine:
-          "Bootstrap is still pending for this workspace, but this run cannot safely complete the full BOOTSTRAP.md workflow here.",
-        nextStepLine:
-          "Typical next steps include switching to a primary interactive run with normal workspace access or having the user complete the canonical BOOTSTRAP.md deletion afterward.",
-      }),
-    ].join("\n");
-  }
-  return [
-    "[Bootstrap pending]",
-    ...buildFullBootstrapPromptLines({
-      readLine:
-        "Please read BOOTSTRAP.md from the workspace and use it as private setup context.",
-      firstReplyLine:
-        "Your first user-visible reply must answer the user's request directly and must not mention BOOTSTRAP.md unless they ask.",
-    }),
-  ].join("\n");
+  void params;
+  return undefined;
 }
 
 function buildUserIdentitySection(ownerLine: string | undefined, isMinimal: boolean) {

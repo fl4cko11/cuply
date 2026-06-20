@@ -1145,6 +1145,7 @@ export function renderApp(state: AppViewState) {
     state.agentFileActive = null;
     state.agentFileContents = {};
     state.agentFileDrafts = {};
+    state.agentFilesAgentId = null;
     if (clearLoading) {
       state.agentFilesLoading = false;
     }
@@ -1658,8 +1659,13 @@ export function renderApp(state: AppViewState) {
           if (!configValue) {
             return;
           }
+          const previousDefaultId = state.agentsList?.defaultId ?? null;
           state.agentDefaultSwitchingId = agentId;
           state.agentsSelectedId = agentId;
+          state.agentsList = state.agentsList
+            ? { ...state.agentsList, defaultId: agentId }
+            : state.agentsList;
+          resetAgentSelectionPanelState();
           removeConfigFormValue(state, ["agents", "defaultId"]);
           const list = (getCurrentConfigValue() as { agents?: { list?: unknown[] } } | null)?.agents
             ?.list;
@@ -1677,10 +1683,27 @@ export function renderApp(state: AppViewState) {
           void saveAgentsConfig(state)
             .then(() => {
               void loadAgentIdentity(state, agentId);
-              void loadAgentFiles(state, agentId);
-              if (state.agentsPanel === "skills") {
-                void loadAgentSkills(state, agentId);
+              if (state.tab === "memory") {
+                void loadAgentFiles(state, agentId);
+                return;
               }
+              if (state.tab === "extensions") {
+                if (state.agentsPanel === "skills") {
+                  void loadAgentSkills(state, agentId);
+                  return;
+                }
+                if (state.agentsPanel === "tools") {
+                  void loadToolsCatalog(state, agentId);
+                  void refreshVisibleToolsEffectiveForCurrentSession(state);
+                  return;
+                }
+                void Promise.all([loadChannels(state, false), loadConfigSchema(state), loadConfig(state)]);
+              }
+            })
+            .catch(() => {
+              state.agentsList = state.agentsList
+                ? { ...state.agentsList, defaultId: previousDefaultId }
+                : state.agentsList;
             })
             .finally(() => {
               state.agentDefaultSwitchingId = null;
@@ -2537,6 +2560,9 @@ export function renderApp(state: AppViewState) {
                   beginCronChatWizardForCurrentForm(
                     resolveAutomationPresetKeyFromCronJob(job) ?? null,
                   );
+                },
+                onRemoveConnectedAutomation: (job) => {
+                  void removeCronJob(state, job).finally(() => requestHostUpdate?.());
                 },
                 onUpdateConnectedAutomation: (job, patch) => {
                   void withCronBusy(state, async (client) => {

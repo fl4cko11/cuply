@@ -623,7 +623,7 @@ export function addGatewayRunCommand(cmd: Command): Command {
       "Allow gateway start without enforcing gateway.mode=local in config (does not repair config)",
       false,
     )
-    .option("--dev", "Create a dev config + workspace if missing (no BOOTSTRAP.md)", false)
+    .option("--dev", "Create a dev config + workspace if missing", false)
     .option(
       "--reset",
       "Reset dev config + credentials + sessions + workspace (requires --dev)",

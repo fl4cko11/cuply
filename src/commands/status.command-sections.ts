@@ -37,15 +37,11 @@ export function buildStatusAgentsValue(params: {
   agentStatus: AgentStatusLike;
   formatTimeAgo: (ageMs: number) => string;
 }) {
-  const pending =
-    params.agentStatus.bootstrapPendingCount > 0
-      ? `${params.agentStatus.bootstrapPendingCount} bootstrap file${params.agentStatus.bootstrapPendingCount === 1 ? "" : "s"} present`
-      : "no bootstrap files";
   const def = params.agentStatus.agents.find((a) => a.id === params.agentStatus.defaultId);
   const defActive =
     def?.lastActiveAgeMs != null ? params.formatTimeAgo(def.lastActiveAgeMs) : "unknown";
   const defSuffix = def ? ` · default ${def.id} active ${defActive}` : "";
-  return `${params.agentStatus.agents.length} · ${pending} · sessions ${params.agentStatus.totalSessions}${defSuffix}`;
+  return `${params.agentStatus.agents.length} · sessions ${params.agentStatus.totalSessions}${defSuffix}`;
 }
 
 export function buildStatusTasksValue(params: {

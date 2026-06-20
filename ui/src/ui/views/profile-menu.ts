@@ -63,16 +63,19 @@ export function renderProfileMenu(props: ProfileMenuProps) {
       @click=${props.onClose}
     ></button>
     <div class="profile-menu__panel">
-      <div class="profile-menu__user">
-        <span class="profile-menu__avatar">${renderAvatar(props)}</span>
-        <span class="profile-menu__user-copy">
-          <span class="profile-menu__user-name">${props.assistantName || "Lumeris"}</span>
-          <span class="profile-menu__user-subtitle">${props.subtitle}</span>
-        </span>
-      </div>
+      <section class="profile-menu__island profile-menu__island--hero">
+        <div class="profile-menu__user">
+          <span class="profile-menu__avatar">${renderAvatar(props)}</span>
+          <span class="profile-menu__user-copy">
+            <span class="profile-menu__user-name">${props.assistantName || "Lumeris"}</span>
+            <span class="profile-menu__user-subtitle">${props.subtitle}</span>
+          </span>
+        </div>
+      </section>
 
-      <div class="profile-menu__metrics">
-        <div class="profile-menu__metric">
+      <section class="profile-menu__fan">
+        <div class="profile-menu__metrics">
+          <div class="profile-menu__metric profile-menu__island profile-menu__island--metric">
           <span class="profile-menu__metric-icon">${icons.wallet}</span>
           <span class="profile-menu__metric-copy">
             <span class="profile-menu__metric-label">Credits</span>
@@ -80,8 +83,8 @@ export function renderProfileMenu(props: ProfileMenuProps) {
               >${formatCredits(props.billingCreditsAvailable)}</strong
             >
           </span>
-        </div>
-        <div class="profile-menu__metric">
+          </div>
+          <div class="profile-menu__metric profile-menu__island profile-menu__island--metric">
           <span class="profile-menu__metric-icon">${icons.terminal}</span>
           <span class="profile-menu__metric-copy">
             <span class="profile-menu__metric-label">Last request</span>
@@ -89,19 +92,23 @@ export function renderProfileMenu(props: ProfileMenuProps) {
               >${formatCredits(props.billingLastRequestCredits)}</strong
             >
           </span>
+          </div>
         </div>
-      </div>
 
-      <div class="profile-menu__links">
         ${PROFILE_LINKS.map(
-          (link) => html`
-            <a class="profile-menu__link" href=${link.href} @click=${props.onClose}>
+          (link, index) => html`
+            <a
+              class="profile-menu__link profile-menu__island profile-menu__island--link"
+              data-fan-index=${String(index)}
+              href=${link.href}
+              @click=${props.onClose}
+            >
               <span class="profile-menu__link-icon">${link.icon}</span>
               <span>${link.label}</span>
             </a>
           `,
         )}
-      </div>
+      </section>
     </div>
   `;
 }

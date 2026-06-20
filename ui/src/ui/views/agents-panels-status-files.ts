@@ -252,7 +252,7 @@ export function renderAgentChannels(params: {
 
 const MEMORY_FILE_NAME = "MEMORY.md";
 const MEMORY_FACTS_HEADING = "## Memory Graph Facts";
-const DEFAULT_MEMORY_PARENT_ID = "root:lumeris";
+const DEFAULT_MEMORY_PARENT_ID = "root:assistant";
 const ADD_MEMORY_BRANCHES_PER_NODE = 2;
 
 let graphDialogMode: "closed" | "file" | "memory" = "closed";
@@ -310,12 +310,6 @@ const WORKSPACE_FILE_GUIDES: Record<string, WorkspaceFileGuide> = {
     summary: "Small recurring checklist for background heartbeat runs.",
     detail:
       "This file guides lightweight background check-ins. Keep it short and focused on recurring follow-ups or scheduled checks.",
-  },
-  "BOOTSTRAP.md": {
-    label: "Bootstrap",
-    summary: "One-time first-run setup ritual for a brand-new assistant.",
-    detail:
-      "This file exists only for first-time setup. Once the assistant has completed its startup ritual, this file is usually no longer needed.",
   },
   "MEMORY.md": {
     label: "Memory",
@@ -391,6 +385,7 @@ function replaceMemoryFactContent(content: string, factId: string, nextText: str
 function buildRelationGraph(
   files: Array<{ name: string; size?: number | null; missing?: boolean }>,
   memoryFacts: MemoryFactEntry[],
+  rootLabel: string,
 ) {
   const categories: AgentFilesForceGraphCategory[] = [
     { name: "Workspace" },
@@ -399,8 +394,8 @@ function buildRelationGraph(
   ];
   const nodes: AgentFilesForceGraphNode[] = [
     {
-      id: "root:lumeris",
-      name: "Lumeris",
+      id: DEFAULT_MEMORY_PARENT_ID,
+      name: rootLabel,
       category: 0,
       symbol: "circle",
       symbolSize: 74,
@@ -416,7 +411,7 @@ function buildRelationGraph(
   ];
   const links: AgentFilesForceGraphLink[] = [];
   const nodeIndex = new Map<string, AgentFilesForceGraphNode>();
-  nodeIndex.set("root:lumeris", nodes[0]);
+  nodeIndex.set(DEFAULT_MEMORY_PARENT_ID, nodes[0]);
   const expandableNodeIds: string[] = [];
   const memoryChildrenByParent = new Map<string, number>();
 
@@ -444,7 +439,7 @@ function buildRelationGraph(
     nodes.push(fileNode);
     nodeIndex.set(fileNode.id, fileNode);
     expandableNodeIds.push(fileNode.id);
-    links.push({ source: "root:lumeris", target: `file:${file.name}` });
+    links.push({ source: DEFAULT_MEMORY_PARENT_ID, target: `file:${file.name}` });
   });
 
   memoryFacts.slice(0, 18).forEach((fact) => {
@@ -558,6 +553,7 @@ function closeGraphDialog(requestUpdate: () => void) {
 
 export function renderAgentFiles(params: {
   agentId: string;
+  agentLabel?: string;
   basePath: string;
   automationLocked: boolean;
   agentFilesList: AgentsFilesListResult | null;
@@ -577,7 +573,9 @@ export function renderAgentFiles(params: {
 }) {
   const list = params.agentFilesList?.agentId === params.agentId ? params.agentFilesList : null;
   const files = list?.files ?? [];
-  const visibleFiles = files.filter((file) => file.name !== MEMORY_FILE_NAME);
+  const visibleFiles = files.filter(
+    (file) => file.name !== MEMORY_FILE_NAME && file.name !== "BOOTSTRAP.md",
+  );
   const memoryContent =
     params.agentFileDrafts[MEMORY_FILE_NAME] ?? params.agentFileContents[MEMORY_FILE_NAME] ?? "";
   const memoryFacts = parseMemoryFacts(memoryContent);
@@ -590,6 +588,7 @@ export function renderAgentFiles(params: {
       missing: file.missing,
     })),
     graphFacts,
+    params.agentLabel?.trim() || "Assistant",
   );
   const fileDialogOpen = graphDialogMode === "file" && Boolean(graphDialogFileName);
   const selectedDialogFile = fileDialogOpen ? graphDialogFileName : null;
@@ -642,6 +641,7 @@ export function renderAgentFiles(params: {
 
 export function renderAgentMemoryGraph(params: {
   agentId: string;
+  agentLabel?: string;
   automationLocked: boolean;
   agentFilesList: AgentsFilesListResult | null;
   agentFilesLoading: boolean;
@@ -661,7 +661,9 @@ export function renderAgentMemoryGraph(params: {
 }) {
   const list = params.agentFilesList?.agentId === params.agentId ? params.agentFilesList : null;
   const files = list?.files ?? [];
-  const visibleFiles = files.filter((file) => file.name !== MEMORY_FILE_NAME);
+  const visibleFiles = files.filter(
+    (file) => file.name !== MEMORY_FILE_NAME && file.name !== "BOOTSTRAP.md",
+  );
   const memoryContent =
     params.agentFileDrafts[MEMORY_FILE_NAME] ?? params.agentFileContents[MEMORY_FILE_NAME] ?? "";
   const memoryFacts = parseMemoryFacts(memoryContent);
@@ -674,6 +676,7 @@ export function renderAgentMemoryGraph(params: {
       missing: file.missing,
     })),
     graphFacts,
+    params.agentLabel?.trim() || "Assistant",
   );
   const fileDialogOpen = graphDialogMode === "file" && Boolean(graphDialogFileName);
   const selectedDialogFile = fileDialogOpen ? graphDialogFileName : null;
@@ -712,6 +715,7 @@ export function renderAgentMemoryGraph(params: {
 function renderMemoryGraphContent(params: {
   params: {
     agentId: string;
+    agentLabel?: string;
     automationLocked: boolean;
     agentFileContents: Record<string, string>;
     agentFileDrafts: Record<string, string>;
@@ -744,7 +748,9 @@ function renderMemoryGraphContent(params: {
         <div class="agent-files-graph__head">
           <div>
             <div class="agent-files-graph__eyebrow">Workspace graph</div>
-            <h4 class="agent-files-graph__title">What Lumeris remembers</h4>
+            <h4 class="agent-files-graph__title">
+              What ${params.params.agentLabel?.trim() || "this assistant"} remembers
+            </h4>
             <p class="agent-files-graph__sub">
               Drag nodes to explore the graph. Open any file to edit it, or click a + node to save
               durable context for future chats.
@@ -763,7 +769,7 @@ function renderMemoryGraphContent(params: {
                 );
                 openGraphMemoryDialogForParent(
                   node.parentId ?? DEFAULT_MEMORY_PARENT_ID,
-                  parentNode?.name ?? "Lumeris",
+                  parentNode?.name ?? (params.params.agentLabel?.trim() || "Assistant"),
                   params.params.onRequestUpdate,
                 );
                 return;
@@ -824,7 +830,7 @@ function renderMemoryGraphContent(params: {
                             graphDialogDraft = (e.target as HTMLTextAreaElement).value;
                             params.params.onRequestUpdate();
                           }}
-                          placeholder="Describe the fact Lumeris should always remember."
+                          placeholder=${`Describe the fact ${params.params.agentLabel?.trim() || "this assistant"} should always remember.`}
                         ></textarea>
                         <button
                           type="button"

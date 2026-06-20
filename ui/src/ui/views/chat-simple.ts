@@ -5,7 +5,9 @@ import { marked } from "marked";
 import type { ChatProps } from "./chat.ts";
 import {
   CHAT_ATTACHMENT_ACCEPT,
+  isImageAttachmentMimeType,
   isSupportedChatAttachmentMimeType,
+  resolveChatAttachmentMimeType,
 } from "../chat/attachment-support.ts";
 import { extractTextCached, extractThinkingCached } from "../chat/message-extract.ts";
 import {
@@ -318,6 +320,17 @@ function generateAttachmentId(): string {
   return `att-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+function formatAttachmentLabel(attachment: ChatAttachment): string {
+  return attachment.fileName?.trim() || attachment.mimeType.split("/").pop() || "attachment";
+}
+
+function summarizeQueuedAttachments(attachments: ChatAttachment[] | undefined): string {
+  if (!attachments || attachments.length === 0) {
+    return "";
+  }
+  return attachments.map((attachment) => formatAttachmentLabel(attachment)).join(", ");
+}
+
 function handleSimpleFileSelect(e: Event, props: ChatProps) {
   const input = e.target as HTMLInputElement;
   if (!input.files || !props.onAttachmentsChange) {
@@ -327,7 +340,8 @@ function handleSimpleFileSelect(e: Event, props: ChatProps) {
   const additions: ChatAttachment[] = [];
   let pending = 0;
   for (const file of input.files) {
-    if (!isSupportedChatAttachmentMimeType(file.type)) {
+    const mimeType = resolveChatAttachmentMimeType(file);
+    if (!isSupportedChatAttachmentMimeType(mimeType)) {
       continue;
     }
     pending += 1;
@@ -336,7 +350,8 @@ function handleSimpleFileSelect(e: Event, props: ChatProps) {
       additions.push({
         id: generateAttachmentId(),
         dataUrl: reader.result as string,
-        mimeType: file.type,
+        mimeType,
+        fileName: file.name,
       });
       pending -= 1;
       if (pending === 0) {
@@ -358,7 +373,14 @@ function renderSimpleAttachmentPreview(props: ChatProps): TemplateResult | typeo
       ${attachments.map(
         (att) => html`
           <div class="chat-attachment-thumb">
-            <img src=${att.dataUrl} alt="Attachment preview" />
+            ${isImageAttachmentMimeType(att.mimeType)
+              ? html`<img src=${att.dataUrl} alt="Attachment preview" />`
+              : html`
+                  <div class="chat-attachment-file chs-attachment-file">
+                    <span class="chs-attachment-file__icon">${icons.paperclip}</span>
+                    <span class="chs-attachment-file__label">${formatAttachmentLabel(att)}</span>
+                  </div>
+                `}
             <button
               class="chat-attachment-remove"
               type="button"
@@ -395,14 +417,82 @@ function groupMessages(messages: unknown[]): MsgGroup[] {
   return groups;
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function renderLatexLite(expr: string): string {
+  let html = escapeHtml(expr.trim());
+  const symbolMap: Record<string, string> = {
+    "\\cdot": "·",
+    "\\times": "×",
+    "\\pm": "±",
+    "\\geq": "≥",
+    "\\leq": "≤",
+    "\\neq": "≠",
+    "\\approx": "≈",
+    "\\Delta": "Δ",
+    "\\alpha": "α",
+    "\\beta": "β",
+    "\\gamma": "γ",
+    "\\lambda": "λ",
+    "\\mu": "μ",
+    "\\pi": "π",
+    "\\sigma": "σ",
+    "\\phi": "φ",
+    "\\omega": "ω",
+    "\\hbar": "ħ",
+  };
+  for (const [token, replacement] of Object.entries(symbolMap)) {
+    html = html.replaceAll(token, replacement);
+  }
+  let previous = "";
+  while (previous !== html) {
+    previous = html;
+    html = html
+      .replace(
+        /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
+        '<span class="chs-frac"><span class="chs-frac__top">$1</span><span class="chs-frac__bar"></span><span class="chs-frac__bottom">$2</span></span>',
+      )
+      .replace(/\\sqrt\{([^{}]+)\}/g, '<span class="chs-sqrt">√<span class="chs-sqrt__body">$1</span></span>');
+  }
+  html = html
+    .replace(/([A-Za-z0-9Δα-ωħ)\]])\^\{([^{}]+)\}/g, "$1<sup>$2</sup>")
+    .replace(/([A-Za-z0-9Δα-ωħ)\]])_\{([^{}]+)\}/g, "$1<sub>$2</sub>")
+    .replace(/([A-Za-z0-9Δα-ωħ)\]])\^([A-Za-z0-9Δα-ωħ+\-]+)/g, "$1<sup>$2</sup>")
+    .replace(/([A-Za-z0-9Δα-ωħ)\]])_([A-Za-z0-9Δα-ωħ+\-]+)/g, "$1<sub>$2</sub>");
+  return html;
+}
+
+function injectMathMarkup(text: string): string {
+  let next = text;
+  next = next.replace(/\$\$([\s\S]+?)\$\$/g, (_match, expr: string) =>
+    `\n<div class="chs-math chs-math--block">${renderLatexLite(expr)}</div>\n`,
+  );
+  next = next.replace(/\\\[([\s\S]+?)\\\]/g, (_match, expr: string) =>
+    `<div class="chs-math chs-math--block">${renderLatexLite(expr)}</div>`,
+  );
+  next = next.replace(/\\\((.+?)\\\)/g, (_match, expr: string) =>
+    `<span class="chs-math chs-math--inline">${renderLatexLite(expr)}</span>`,
+  );
+  next = next.replace(/(^|[^\$])\$([^$\n]+?)\$(?!\$)/g, (_match, prefix: string, expr: string) =>
+    `${prefix}<span class="chs-math chs-math--inline">${renderLatexLite(expr)}</span>`,
+  );
+  return next;
+}
+
 function renderMd(text: string): string {
-  const raw = String(marked.parse(text));
+  const raw = String(marked.parse(injectMathMarkup(text)));
   return DOMPurify.sanitize(raw, {
     ALLOWED_TAGS: [
       "p","br","strong","b","em","i","s","del","code","pre",
       "ul","ol","li","h1","h2","h3","h4","h5","h6",
       "a","blockquote","hr","table","thead","tbody","tr","th","td",
-      "span","div",
+      "span","div","sup","sub",
     ],
     ALLOWED_ATTR: ["href","target","rel","class"],
   });
@@ -869,12 +959,16 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                         const summary =
                           item.text.trim() ||
                           (item.attachments?.length
-                            ? `Attached file${item.attachments.length > 1 ? "s" : ""} (${item.attachments.length})`
+                            ? summarizeQueuedAttachments(item.attachments)
                             : "Queued message");
                         return html`
-                          <div class="chs-queue-pill ${isEditing ? "is-editing" : ""}">
+                          <div
+                            class="chs-queue-pill ${isEditing ? "is-editing" : ""} ${item.sending
+                              ? "is-sending"
+                              : ""}"
+                          >
                             <div class="chs-queue-pill__meta">
-                              <span>Queued #${index + 1}</span>
+                              <span>${item.sending ? "Sending…" : `Queued #${index + 1}`}</span>
                               <span>${formatChatTimestamp(item.createdAt) ?? ""}</span>
                             </div>
                             ${isEditing
@@ -915,11 +1009,22 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                                 `
                               : html`
                                   <div class="chs-queue-pill__text">${summary}</div>
+                                  ${item.attachments?.length
+                                    ? html`
+                                        <div class="chs-queue-pill__attachments">
+                                          ${item.attachments.map(
+                                            (attachment) => html`
+                                              <span class="chip">${formatAttachmentLabel(attachment)}</span>
+                                            `,
+                                          )}
+                                        </div>
+                                      `
+                                    : nothing}
                                   <div class="chs-queue-pill__actions">
                                     <button
                                       type="button"
                                       class="btn btn--sm btn--ghost"
-                                      ?disabled=${!props.onQueueUpdate || Boolean(item.pendingRunId)}
+                                      ?disabled=${!props.onQueueUpdate || Boolean(item.pendingRunId || item.sending)}
                                       @click=${() => {
                                         _editingQueueId = item.id;
                                         _editingQueueDraft = item.text;
@@ -931,6 +1036,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                                     <button
                                       type="button"
                                       class="btn btn--sm btn--ghost"
+                                      ?disabled=${Boolean(item.sending)}
                                       @click=${() => props.onQueueRemove(item.id)}
                                     >
                                       Delete

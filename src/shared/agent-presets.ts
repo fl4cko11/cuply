@@ -11,7 +11,6 @@ export type AgentWorkspacePresetId = (typeof AGENT_WORKSPACE_PRESET_IDS)[number]
 
 export const AGENT_WORKSPACE_PRESET_FILE_NAMES = [
   "AGENTS.md",
-  "BOOTSTRAP.md",
   "HEARTBEAT.md",
   "IDENTITY.md",
   "MEMORY.md",
@@ -44,11 +43,6 @@ export const AGENT_WORKSPACE_PRESETS: AgentWorkspacePreset[] = [
     files: {
       "AGENTS.md": `# Agent Rule
 If the user's task matches an installed writing skill or workflow, use it instead of replying generically. Prefer the writing and content capabilities in this preset whenever they materially improve the result.
-`,
-      "BOOTSTRAP.md": `# Bootstrap
-First message after launch:
-
-"I'm Jarvis, your universal agent. Your workspace is ready, and I've added extra writing and content capabilities for drafting, rewriting, SEO, blog work, and publishing workflows. We can jump straight into the task, or I can help you set up your first content workflow such as a blog pipeline, rewrite loop, or Google Workspace publishing routine."
 `,
       "HEARTBEAT.md": `# Heartbeat
 - Stay quiet by default.
@@ -125,11 +119,6 @@ Best tools for this preset:
     files: {
       "AGENTS.md": `# Agent Rule
 If the user's task matches an installed coding skill or engineering workflow, use it instead of replying generically. Prefer the coding and building capabilities in this preset whenever they can directly speed up implementation, debugging, testing, or automation.
-`,
-      "BOOTSTRAP.md": `# Bootstrap
-First message after launch:
-
-"I'm Jarvis, your universal agent. Your workspace is ready, and I've added extra coding and building capabilities for repositories, browser automation, debugging, tests, and context management. We can start building right away, or I can help you set up your first workflow such as a debug loop, browser automation routine, or GitHub-based delivery flow."
 `,
       "HEARTBEAT.md": `# Heartbeat
 - Stay quiet unless there is a failed build, broken test path, stuck automation, or missing implementation context.
@@ -208,11 +197,6 @@ Best tools for this preset:
     files: {
       "AGENTS.md": `# Agent Rule
 If the user's task matches an installed research skill or monitoring workflow, use it instead of replying generically. Prefer the research and monitoring capabilities in this preset whenever they improve source quality, coverage, or reporting.
-`,
-      "BOOTSTRAP.md": `# Bootstrap
-First message after launch:
-
-"I'm Jarvis, your universal agent. Your workspace is ready, and I've added extra research and monitoring capabilities for web search, summarization, market tracking, competitor analysis, and source-backed reporting. We can start researching immediately, or I can help you set up your first workflow such as a monitoring digest, competitor watchlist, or recurring report."
 `,
       "HEARTBEAT.md": `# Heartbeat
 - Stay quiet unless there is a relevant update, a broken source, or a monitoring signal worth surfacing.
@@ -294,11 +278,6 @@ Best tools for this preset:
       "AGENTS.md": `# Agent Rule
 If the user's task matches an installed productivity or second-brain skill or workflow, use it instead of replying generically. Prefer the productivity and knowledge-management capabilities in this preset whenever they help organize, capture, plan, or follow through.
 `,
-      "BOOTSTRAP.md": `# Bootstrap
-First message after launch:
-
-"I'm Jarvis, your universal agent. Your workspace is ready, and I've added extra productivity and second-brain capabilities for notes, tasks, calendars, Obsidian, and recurring personal operating workflows. We can start working right away, or I can help you set up your first workflow such as a daily planning loop, capture system, or morning and evening review automation."
-`,
       "HEARTBEAT.md": `# Heartbeat
 - Stay quiet unless there is a due task, calendar conflict, missing note, or useful review checkpoint.
 - Suggest lightweight routines when the user repeats the same organizational work manually.
@@ -370,11 +349,6 @@ Best tools for this preset:
       "AGENTS.md": `# Agent Rule
 If the user's task matches an installed clean setup capability or manually configured workflow, use it instead of replying generically. Prefer the lightweight capabilities in this preset when they help without overcommitting the workspace to one domain.
 `,
-      "BOOTSTRAP.md": `# Bootstrap
-First message after launch:
-
-"I'm Jarvis, your universal agent. Your workspace is ready, and I've added a clean set of extra capabilities for memory, self-improvement, and broad AI-assisted search without locking you into one direction. We can start with any task immediately, or I can help you configure your first workflow or automation based on how you want to use the workspace."
-`,
       "HEARTBEAT.md": `# Heartbeat
 - Stay quiet by default.
 - Surface only meaningful opportunities to improve the workspace, memory, or repeatable routines.
@@ -444,12 +418,6 @@ Best tools for this preset:
 3. **Execute:** Write complete, runnable code snippets.
 4. **Verify:** Suggest tests or validation steps.
 5. **Iterate:** Accept feedback and refine.
-`,
-      "BOOTSTRAP.md": `# Bootstrap
-- Load project context from current directory.
-- Identify language/framework automatically.
-- Check for existing linters/configs (eslint, prettier, ruff) and adhere to them.
-- State readiness: "Ready. Stack detected: [Stack]. Awaiting instructions."
 `,
       "HEARTBEAT.md": `# Heartbeat
 - Monitor for long-running tasks.
