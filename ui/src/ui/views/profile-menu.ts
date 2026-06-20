@@ -51,6 +51,10 @@ export function renderProfileMenu(props: ProfileMenuProps) {
   void props.assistantAvatarUrl;
   void props.subtitle;
   const isSidebar = (props.anchor ?? "sidebar") === "sidebar";
+  const metricBaseYOffset = isSidebar ? 18 : 72;
+  const metricStepYOffset = isSidebar ? 12 : 12;
+  const linkBaseYOffset = isSidebar ? 12 : 96;
+  const linkStepYOffset = isSidebar ? 12 : 16;
 
   return html`
     ${isSidebar
@@ -65,7 +69,7 @@ export function renderProfileMenu(props: ProfileMenuProps) {
       <section class="profile-menu__metrics">
         <div
           class="profile-menu__metric profile-menu__fan-item profile-menu__island profile-menu__island--metric"
-          style="--fan-order: 0; --fan-from-x: 18px; --fan-from-y: 72px; --fan-from-rotate: -5deg;"
+          style=${`--fan-order: ${isSidebar ? 3 : 0}; --fan-from-x: ${isSidebar ? 0 : 18}px; --fan-from-y: ${metricBaseYOffset}px; --fan-from-rotate: ${isSidebar ? 0 : -5}deg;`}
         >
           <span class="profile-menu__metric-icon">${icons.wallet}</span>
           <span class="profile-menu__metric-copy">
@@ -77,7 +81,7 @@ export function renderProfileMenu(props: ProfileMenuProps) {
         </div>
         <div
           class="profile-menu__metric profile-menu__fan-item profile-menu__island profile-menu__island--metric"
-          style="--fan-order: 1; --fan-from-x: 32px; --fan-from-y: 84px; --fan-from-rotate: -3deg;"
+          style=${`--fan-order: ${isSidebar ? 4 : 1}; --fan-from-x: ${isSidebar ? 0 : 32}px; --fan-from-y: ${metricBaseYOffset + metricStepYOffset}px; --fan-from-rotate: ${isSidebar ? 0 : -3}deg;`}
         >
           <span class="profile-menu__metric-icon">${icons.terminal}</span>
           <span class="profile-menu__metric-copy">
@@ -95,9 +99,9 @@ export function renderProfileMenu(props: ProfileMenuProps) {
             <a
               class="profile-menu__link profile-menu__fan-item profile-menu__island profile-menu__island--link"
               data-fan-index=${String(index)}
-              style=${`--fan-order: ${index + 2}; --fan-from-x: ${12 + index * 6}px; --fan-from-y: ${
-                96 + index * 16
-              }px; --fan-from-rotate: ${-2 - index * 2}deg;`}
+              style=${`--fan-order: ${isSidebar ? index : index + 2}; --fan-from-x: ${isSidebar ? 0 : 12 + index * 6}px; --fan-from-y: ${
+                linkBaseYOffset + index * linkStepYOffset
+              }px; --fan-from-rotate: ${isSidebar ? 0 : -2 - index * 2}deg;`}
               href=${link.href}
               @click=${props.onClose}
             >

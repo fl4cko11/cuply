@@ -386,6 +386,12 @@
     width: auto;
   }
 
+  .profile-menu__panel--sidebar {
+    left: 8px;
+    right: 8px;
+    bottom: calc(100% + 8px);
+  }
+
   .agent-files-graph {
     padding: 16px;
   }
