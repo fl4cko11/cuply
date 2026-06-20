@@ -157,12 +157,16 @@
   overflow: visible;
   padding: 3px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 247, 232, 0.08);
+  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
   background:
-    linear-gradient(180deg, rgba(255, 248, 238, 0.1), rgba(18, 12, 8, 0.18)),
-    rgba(15, 10, 8, 0.46);
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--card-foreground) 10%, transparent),
+      color-mix(in srgb, var(--bg-accent) 44%, transparent)
+    ),
+    color-mix(in srgb, var(--glass-card) 94%, transparent);
   box-shadow:
-    inset 0 1px 0 rgba(246, 238, 220, 0.08),
+    inset 0 1px 0 color-mix(in srgb, var(--card-foreground) 8%, transparent),
     0 10px 24px rgba(0, 0, 0, 0.14);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
@@ -468,49 +472,6 @@
   cursor: default;
 }
 
-.topbar-profile-trigger {
-  overflow: hidden;
-  color: color-mix(in srgb, var(--text-strong) 94%, white 6%);
-  border-color: color-mix(in srgb, rgba(120, 191, 234, 0.42) 42%, var(--border));
-  box-shadow:
-    inset 0 1px 0 rgba(246, 238, 220, 0.12),
-    0 12px 28px rgba(0, 0, 0, 0.18),
-    0 0 0 1px rgba(120, 191, 234, 0.1);
-}
-
-.topbar-profile-trigger__avatar {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.topbar-profile-trigger__icon {
-  width: 18px;
-  height: 18px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.topbar-profile-trigger__icon svg {
-  width: 18px;
-  height: 18px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.8px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.topbar-profile-trigger__icon svg [stroke]:not([stroke="none"]) {
-  stroke: currentColor;
-}
-
-.topbar-profile-trigger__icon svg [fill]:not([fill="none"]) {
-  fill: currentColor;
-}
-
 .profile-menu__backdrop {
   position: fixed;
   inset: 0;
@@ -522,8 +483,6 @@
 
 .profile-menu__panel {
   position: fixed;
-  top: 76px;
-  right: 26px;
   z-index: 71;
   width: min(388px, calc(100vw - 24px));
   display: grid;
@@ -538,7 +497,24 @@
   animation: profile-fan-open 220ms var(--ease-out, ease);
 }
 
-.profile-menu__fan {
+.profile-menu__panel--sidebar {
+  left: 28px;
+  bottom: 112px;
+  top: auto;
+  right: auto;
+  transform-origin: bottom left;
+}
+
+.profile-menu__panel--topbar {
+  top: 76px;
+  right: 26px;
+  left: auto;
+  bottom: auto;
+  transform-origin: top right;
+}
+
+.profile-menu__fan,
+.profile-menu__metrics {
   display: grid;
   gap: 12px;
   perspective: 1200px;
@@ -549,8 +525,12 @@
   border-radius: 28px;
   background:
     radial-gradient(circle at top right, rgba(120, 191, 234, 0.14), transparent 34%),
-    radial-gradient(circle at top left, rgba(255, 214, 163, 0.08), transparent 28%),
-    linear-gradient(180deg, rgba(255, 248, 238, 0.1), rgba(18, 12, 8, 0.26)),
+    radial-gradient(circle at top left, var(--accent-2-subtle), transparent 28%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--card-foreground) 10%, transparent),
+      color-mix(in srgb, var(--bg-accent) 52%, transparent)
+    ),
     color-mix(in srgb, var(--glass-card) 97%, transparent);
   box-shadow:
     inset 0 1px 0 rgba(246, 238, 220, 0.1),
@@ -560,28 +540,12 @@
   -webkit-backdrop-filter: blur(28px) saturate(155%);
 }
 
-.profile-menu__island--hero {
-  padding: 22px;
-}
-
 .profile-menu__island--metric {
   min-height: 112px;
 }
 
 .profile-menu__island--link {
   min-height: 64px;
-}
-
-.profile-menu__fan .profile-menu__island--link[data-fan-index="0"] {
-  transform: translate3d(6px, 0, 0) rotate(-1.4deg);
-}
-
-.profile-menu__fan .profile-menu__island--link[data-fan-index="1"] {
-  transform: translate3d(-3px, 0, 0) rotate(0.9deg);
-}
-
-.profile-menu__fan .profile-menu__island--link[data-fan-index="2"] {
-  transform: translate3d(4px, 0, 0) rotate(-0.5deg);
 }
 
 @keyframes profile-fan-open {
@@ -598,67 +562,22 @@
 @keyframes profile-fan-card-in {
   from {
     opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.985);
+    transform:
+      translate3d(var(--fan-from-x, 0), var(--fan-from-y, -10px), 0)
+      rotate(var(--fan-from-rotate, 0deg))
+      scale(0.94);
   }
   to {
     opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
   }
 }
-
-.profile-menu__user {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.profile-menu__avatar {
-  width: 60px;
-  height: 60px;
-  border-radius: 20px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background:
-    radial-gradient(circle at top left, rgba(120, 191, 234, 0.26), transparent 42%),
-    linear-gradient(135deg, rgba(42, 30, 23, 0.92), rgba(18, 14, 12, 0.96));
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(246, 238, 220, 0.12),
-    0 18px 34px rgba(0, 0, 0, 0.26);
-}
-
-.profile-menu__avatar-image,
-.profile-menu__avatar-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.profile-menu__avatar-image {
-  object-fit: cover;
-}
-
-.profile-menu__avatar-fallback {
-  color: var(--text-strong);
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.profile-menu__user-copy,
 .profile-menu__metric-copy {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
 
-.profile-menu__user-name {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-strong);
-}
-
-.profile-menu__user-subtitle,
 .profile-menu__metric-label {
   font-size: 12px;
   color: var(--muted);
@@ -726,14 +645,18 @@
   border-radius: 24px;
   color: var(--text);
   text-decoration: none;
-  transform-origin: center top;
-  animation: profile-fan-card-in 220ms var(--ease-out, ease) backwards;
-  animation-delay: calc(var(--fan-index, 0) * 28ms);
   transition:
     border-color var(--duration-fast) ease,
     background var(--duration-fast) ease,
     transform var(--duration-fast) ease,
     color var(--duration-fast) ease;
+}
+
+.profile-menu__fan-item {
+  transform-origin: top right;
+  animation: profile-fan-card-in 340ms cubic-bezier(0.18, 0.88, 0.22, 1) backwards;
+  animation-delay: calc(var(--fan-order, 0) * 36ms);
+  will-change: transform, opacity;
 }
 
 .profile-menu__link:hover {
@@ -744,10 +667,6 @@
 @media (max-width: 640px) {
   .profile-menu__metrics {
     grid-template-columns: 1fr;
-  }
-
-  .profile-menu__fan .profile-menu__island--link[data-fan-index] {
-    transform: none;
   }
 }
 
@@ -857,6 +776,114 @@
 .sidebar-shell__footer {
   padding: 16px 4px 0;
   border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+.sidebar-profile-trigger {
+  width: 100%;
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at top right, rgba(120, 191, 234, 0.12), transparent 34%),
+    linear-gradient(180deg, rgba(255, 248, 238, 0.08), rgba(18, 12, 8, 0.24)),
+    color-mix(in srgb, var(--glass-card) 96%, transparent);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.08),
+    0 16px 34px rgba(0, 0, 0, 0.16);
+  transition:
+    border-color var(--duration-fast) ease,
+    transform var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    background var(--duration-fast) ease;
+}
+
+.sidebar-profile-trigger:hover {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 20px 40px rgba(0, 0, 0, 0.2);
+}
+
+.sidebar-profile-trigger__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at top left, rgba(120, 191, 234, 0.24), transparent 42%),
+    linear-gradient(135deg, rgba(42, 30, 23, 0.92), rgba(18, 14, 12, 0.96));
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 238, 220, 0.1),
+    0 10px 20px rgba(0, 0, 0, 0.16);
+}
+
+.sidebar-profile-trigger__avatar-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sidebar-profile-trigger__avatar-icon,
+.sidebar-profile-trigger__chevron {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: color-mix(in srgb, var(--text-strong) 92%, var(--accent) 8%);
+}
+
+.sidebar-profile-trigger__avatar-icon svg,
+.sidebar-profile-trigger__chevron svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sidebar-profile-trigger__avatar-icon svg [stroke]:not([stroke="none"]),
+.sidebar-profile-trigger__chevron svg [stroke]:not([stroke="none"]) {
+  stroke: currentColor;
+}
+
+.sidebar-profile-trigger__avatar-icon svg [fill]:not([fill="none"]),
+.sidebar-profile-trigger__chevron svg [fill]:not([fill="none"]) {
+  fill: currentColor;
+}
+
+.sidebar-profile-trigger__copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sidebar-profile-trigger__label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.sidebar-profile-trigger__sub {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .sidebar-brand {
@@ -1364,6 +1391,29 @@
 .sidebar--collapsed .sidebar-utility-group {
   justify-items: center;
   gap: 6px;
+}
+
+.sidebar--collapsed .sidebar-profile-trigger {
+  width: 44px;
+  min-height: 44px;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  gap: 0;
+  padding: 0;
+  border-radius: var(--radius-lg);
+}
+
+.sidebar--collapsed .sidebar-profile-trigger__copy,
+.sidebar--collapsed .sidebar-profile-trigger__chevron {
+  display: none;
+}
+
+.sidebar--collapsed .sidebar-profile-trigger__avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  border: none;
+  box-shadow: none;
 }
 
 .sidebar--collapsed .sidebar-version {

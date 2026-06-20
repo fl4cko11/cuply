@@ -379,9 +379,10 @@
   }
 
   .profile-menu__panel {
-    top: 70px;
     right: 12px;
     left: 12px;
+    bottom: 16px;
+    top: auto;
     width: auto;
   }
 

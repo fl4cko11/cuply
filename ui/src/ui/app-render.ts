@@ -1954,19 +1954,6 @@ export function renderApp(state: AppViewState) {
             >
               <span class="topbar-search__icon" aria-hidden="true">${icons.search}</span>
             </button>
-            <button
-              class="topbar-search topbar-search--icon topbar-profile-trigger"
-              @click=${() => {
-                state.profileMenuOpen = !state.profileMenuOpen;
-              }}
-              title="Open profile menu"
-              aria-label="Open profile menu"
-              aria-expanded=${state.profileMenuOpen}
-            >
-              ${chatAvatarUrl
-                ? html`<img class="topbar-profile-trigger__avatar" src=${chatAvatarUrl} alt="" />`
-                : html`<span class="topbar-profile-trigger__icon">${icons.user}</span>`}
-            </button>
         </div>
       </div>
       ${renderProfileMenu({
@@ -1976,6 +1963,7 @@ export function renderApp(state: AppViewState) {
         subtitle: parseAgentSessionKey(state.sessionKey)?.agentId ?? "Workspace profile",
         billingCreditsAvailable: creditsAvailable,
         billingLastRequestCredits: state.billingLastRequestCredits,
+        anchor: "sidebar",
         onClose: () => {
           state.profileMenuOpen = false;
         },
@@ -2062,6 +2050,32 @@ export function renderApp(state: AppViewState) {
               </nav>
             </div>
             <div class="sidebar-shell__footer">
+              <button
+                class="sidebar-profile-trigger"
+                @click=${() => {
+                  state.profileMenuOpen = !state.profileMenuOpen;
+                }}
+                title="Open profile menu"
+                aria-label="Open profile menu"
+                aria-expanded=${state.profileMenuOpen}
+              >
+                <span class="sidebar-profile-trigger__avatar" aria-hidden="true">
+                  ${chatAvatarUrl
+                    ? html`<img
+                        class="sidebar-profile-trigger__avatar-image"
+                        src=${chatAvatarUrl}
+                        alt=""
+                      />`
+                    : html`<span class="sidebar-profile-trigger__avatar-icon">${icons.user}</span>`}
+                </span>
+                <span class="sidebar-profile-trigger__copy">
+                  <span class="sidebar-profile-trigger__label">Profile</span>
+                  <span class="sidebar-profile-trigger__sub">Account, billing, usage</span>
+                </span>
+                <span class="sidebar-profile-trigger__chevron" aria-hidden="true"
+                  >${icons.chevronDown}</span
+                >
+              </button>
               <div class="sidebar-utility-group">
                 ${renderSidebarConnectionStatus(state)}
               </div>
