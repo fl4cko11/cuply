@@ -145,6 +145,11 @@ let editingQueueId: string | null = null;
 let editingQueueDraft = "";
 const streamTypingLengths = new Map<string, number>();
 const streamTypingTimers = new Map<string, number>();
+const finalizedAssistantTypingLengthsBySession = new Map<string, Map<string, number>>();
+const finalizedAssistantTypingSettledBySession = new Map<string, Set<string>>();
+const initializedFinalizedAssistantTypingSessions = new Set<string>();
+const finalizedAssistantTypingTimers = new Map<string, number>();
+const hadActiveLiveStreamBySession = new Map<string, boolean>();
 
 function animateStreamText(
   key: string,
@@ -167,6 +172,144 @@ function animateStreamText(
     streamTypingTimers.set(key, timer);
   }
   return text.slice(0, nextLength);
+}
+
+function getFinalizedAssistantTypingLengths(sessionKey: string): Map<string, number> {
+  return getOrCreateSessionCacheValue(
+    finalizedAssistantTypingLengthsBySession,
+    sessionKey,
+    () => new Map(),
+  );
+}
+
+function getFinalizedAssistantTypingSettled(sessionKey: string): Set<string> {
+  return getOrCreateSessionCacheValue(
+    finalizedAssistantTypingSettledBySession,
+    sessionKey,
+    () => new Set(),
+  );
+}
+
+function clearFinalizedAssistantTypingTimer(timerKey: string) {
+  const timer = finalizedAssistantTypingTimers.get(timerKey);
+  if (timer == null) {
+    return;
+  }
+  window.clearTimeout(timer);
+  finalizedAssistantTypingTimers.delete(timerKey);
+}
+
+function syncFinalizedAssistantTypingState(
+  sessionKey: string,
+  chatItems: Array<ChatItem | MessageGroup>,
+  hasLiveStream: boolean,
+) {
+  const settled = getFinalizedAssistantTypingSettled(sessionKey);
+  const lengths = getFinalizedAssistantTypingLengths(sessionKey);
+  const currentAssistantMessageKeys = new Set<string>();
+  let latestAssistantMessageKey: string | null = null;
+
+  for (const item of chatItems) {
+    if (item.kind !== "group" || normalizeRoleForGrouping(item.role) !== "assistant") {
+      continue;
+    }
+    for (const entry of item.messages) {
+      const text = extractTextCached(entry.message)?.trim();
+      if (!text) {
+        continue;
+      }
+      currentAssistantMessageKeys.add(entry.key);
+      latestAssistantMessageKey = entry.key;
+    }
+  }
+
+  if (!initializedFinalizedAssistantTypingSessions.has(sessionKey)) {
+    initializedFinalizedAssistantTypingSessions.add(sessionKey);
+    currentAssistantMessageKeys.forEach((key) => settled.add(key));
+    hadActiveLiveStreamBySession.set(sessionKey, hasLiveStream);
+    return;
+  }
+
+  for (const key of [...settled]) {
+    if (!currentAssistantMessageKeys.has(key)) {
+      settled.delete(key);
+    }
+  }
+  for (const key of [...lengths.keys()]) {
+    if (!currentAssistantMessageKeys.has(key)) {
+      lengths.delete(key);
+      clearFinalizedAssistantTypingTimer(`${sessionKey}:${key}`);
+    }
+  }
+
+  const hadLiveStream = hadActiveLiveStreamBySession.get(sessionKey) ?? false;
+  hadActiveLiveStreamBySession.set(sessionKey, hasLiveStream);
+
+  for (const key of currentAssistantMessageKeys) {
+    if (key !== latestAssistantMessageKey) {
+      settled.add(key);
+      lengths.delete(key);
+      clearFinalizedAssistantTypingTimer(`${sessionKey}:${key}`);
+    }
+  }
+
+  if (!latestAssistantMessageKey || settled.has(latestAssistantMessageKey) || hasLiveStream) {
+    return;
+  }
+
+  if (hadLiveStream) {
+    settled.add(latestAssistantMessageKey);
+    lengths.delete(latestAssistantMessageKey);
+    clearFinalizedAssistantTypingTimer(`${sessionKey}:${latestAssistantMessageKey}`);
+    return;
+  }
+
+  if (!lengths.has(latestAssistantMessageKey)) {
+    lengths.set(latestAssistantMessageKey, 0);
+  }
+}
+
+function animateFinalizedAssistantText(
+  sessionKey: string,
+  messageKey: string,
+  text: string,
+  requestUpdate: () => void,
+): { text: string; isAnimating: boolean } | null {
+  const settled = getFinalizedAssistantTypingSettled(sessionKey);
+  if (settled.has(messageKey)) {
+    return null;
+  }
+
+  const lengths = getFinalizedAssistantTypingLengths(sessionKey);
+  const currentLength = lengths.get(messageKey) ?? 0;
+  if (currentLength >= text.length) {
+    settled.add(messageKey);
+    lengths.delete(messageKey);
+    clearFinalizedAssistantTypingTimer(`${sessionKey}:${messageKey}`);
+    return null;
+  }
+
+  const step = Math.max(3, Math.min(24, Math.ceil(text.length / 90)));
+  const nextLength = currentLength === 0 ? Math.min(text.length, 2) : Math.min(text.length, currentLength + step);
+  lengths.set(messageKey, nextLength);
+
+  const timerKey = `${sessionKey}:${messageKey}`;
+  clearFinalizedAssistantTypingTimer(timerKey);
+  if (nextLength < text.length) {
+    const timer = window.setTimeout(() => {
+      finalizedAssistantTypingTimers.delete(timerKey);
+      requestUpdate();
+    }, 18);
+    finalizedAssistantTypingTimers.set(timerKey, timer);
+  } else {
+    settled.add(messageKey);
+    lengths.delete(messageKey);
+  }
+
+  return {
+    text: text.slice(0, nextLength),
+    isAnimating: nextLength < text.length,
+  };
 }
 
 function getInputHistory(sessionKey: string): InputHistory {
@@ -1118,6 +1261,11 @@ export function renderChat(props: ChatProps) {
   };
 
   const chatItems = buildChatItems(props);
+  syncFinalizedAssistantTypingState(
+    props.sessionKey,
+    chatItems,
+    props.stream !== null,
+  );
   syncToolCardExpansionState(props.sessionKey, chatItems, Boolean(props.autoExpandToolCalls));
   const expandedToolCards = getExpandedToolCards(props.sessionKey);
   const toggleToolCardExpanded = (toolCardId: string) => {
@@ -1232,6 +1380,15 @@ export function renderChat(props: ChatProps) {
                 allowExternalEmbedUrls: props.allowExternalEmbedUrls ?? false,
                 contextWindow:
                   activeSession?.contextTokens ?? props.sessions?.defaults?.contextTokens ?? null,
+                getAnimatedText: (messageKey: string, text: string, role: string) =>
+                  role === "assistant"
+                    ? animateFinalizedAssistantText(
+                        props.sessionKey,
+                        messageKey,
+                        text,
+                        requestUpdate,
+                      )
+                    : null,
                 onDelete: () => {
                   deleted.delete(item.key);
                   requestUpdate();

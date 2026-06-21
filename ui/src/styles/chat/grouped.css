@@ -337,6 +337,33 @@ img.chat-avatar {
   animation: fade-in 200ms ease-out;
 }
 
+.chat-text--typing {
+  position: relative;
+}
+
+.chat-text-cursor {
+  display: inline-block;
+  width: 0.6ch;
+  height: 1.05em;
+  margin-left: 2px;
+  border-radius: 999px;
+  vertical-align: -0.14em;
+  background: color-mix(in srgb, var(--accent) 72%, white 28%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+  animation: chat-text-cursor-blink 0.92s step-end infinite;
+}
+
+@keyframes chat-text-cursor-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.18;
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;

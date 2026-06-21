@@ -162,6 +162,11 @@ export function renderMessageGroup(
     allowExternalEmbedUrls?: boolean;
     contextWindow?: number | null;
     onDelete?: () => void;
+    getAnimatedText?: (
+      messageKey: string,
+      text: string,
+      role: string,
+    ) => { text: string; isAnimating: boolean } | null;
   },
 ) {
   const normalizedRole = normalizeRoleForGrouping(group.role);
@@ -221,6 +226,7 @@ export function renderMessageGroup(
               localMediaPreviewRoots: opts.localMediaPreviewRoots,
               assistantAttachmentAuthToken: opts.assistantAttachmentAuthToken,
               embedSandboxMode: opts.embedSandboxMode,
+              getAnimatedText: opts.getAnimatedText,
             },
             opts.onOpenSidebar,
           ),
@@ -1047,6 +1053,11 @@ function renderGroupedMessage(
     assistantAttachmentAuthToken?: string | null;
     embedSandboxMode?: EmbedSandboxMode;
     allowExternalEmbedUrls?: boolean;
+    getAnimatedText?: (
+      messageKey: string,
+      text: string,
+      role: string,
+    ) => { text: string; isAnimating: boolean } | null;
   },
   onOpenSidebar?: (content: SidebarContent) => void,
 ) {
@@ -1085,10 +1096,15 @@ function renderGroupedMessage(
   const extractedThinking =
     opts.showReasoning && role === "assistant" ? extractThinkingCached(message) : null;
   const markdownBase = extractedText?.trim() ? extractedText : null;
+  const animatedText =
+    markdownBase && normalizedRole === "assistant"
+      ? opts.getAnimatedText?.(messageKey, markdownBase, normalizedRole) ?? null
+      : null;
   const reasoningMarkdown = extractedThinking ? formatReasoningMarkdown(extractedThinking) : null;
-  const markdown = markdownBase;
+  const markdown = animatedText?.text ?? markdownBase;
   const canCopyMarkdown = role === "assistant" && Boolean(markdown?.trim());
   const canExpand = role === "assistant" && Boolean(onOpenSidebar && markdown?.trim());
+  const isAnimatingAssistantText = animatedText?.isAnimating === true;
 
   // Detect pure-JSON messages and render as collapsible block
   const jsonResult = markdown && !opts.isStreaming ? detectJson(markdown) : null;
@@ -1190,8 +1206,14 @@ function renderGroupedMessage(
                             <pre class="chat-json-content"><code>${jsonResult.pretty}</code></pre>
                           </details>`
                         : markdown
-                          ? html`<div class="chat-text" dir="${detectTextDirection(markdown)}">
+                          ? html`<div
+                              class="chat-text ${isAnimatingAssistantText ? "chat-text--typing" : ""}"
+                              dir="${detectTextDirection(markdown)}"
+                            >
                               ${unsafeHTML(toSanitizedMarkdownHtml(markdown))}
+                              ${isAnimatingAssistantText
+                                ? html`<span class="chat-text-cursor" aria-hidden="true"></span>`
+                                : nothing}
                             </div>`
                           : nothing}
                       ${hasToolCards
@@ -1252,8 +1274,14 @@ function renderGroupedMessage(
                   <pre class="chat-json-content"><code>${jsonResult.pretty}</code></pre>
                 </details>`
               : markdown
-                ? html`<div class="chat-text" dir="${detectTextDirection(markdown)}">
+                ? html`<div
+                    class="chat-text ${isAnimatingAssistantText ? "chat-text--typing" : ""}"
+                    dir="${detectTextDirection(markdown)}"
+                  >
                     ${unsafeHTML(toSanitizedMarkdownHtml(markdown))}
+                    ${isAnimatingAssistantText
+                      ? html`<span class="chat-text-cursor" aria-hidden="true"></span>`
+                      : nothing}
                   </div>`
                 : nothing}
             ${hasToolCards

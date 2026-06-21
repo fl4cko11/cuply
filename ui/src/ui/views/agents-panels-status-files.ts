@@ -356,28 +356,32 @@ function encodeMemoryFact(parentId: string, text: string): string {
   return `@parent(${parentId}) ${text.trim().replace(/\s+/g, " ")}`;
 }
 
-function replaceMemoryFactContent(content: string, factId: string, nextText: string): string {
+export function replaceMemoryFactContent(content: string, factId: string, nextText: string): string {
   const headingIndex = content.indexOf(MEMORY_FACTS_HEADING);
   if (headingIndex < 0) {
     return content;
   }
   const before = content.slice(0, headingIndex + MEMORY_FACTS_HEADING.length);
   const lines = content.slice(headingIndex + MEMORY_FACTS_HEADING.length).split("\n");
+  const normalizedNextText = nextText.trim();
   let factIndex = -1;
-  const nextLines = lines.map((line) => {
+  const nextLines = lines.flatMap((line) => {
     const trimmed = line.trim();
     if (!trimmed.startsWith("- ")) {
-      return line;
+      return [line];
     }
     factIndex += 1;
     if (`fact:${factIndex}` !== factId) {
-      return line;
+      return [line];
+    }
+    if (!normalizedNextText) {
+      return [];
     }
     const raw = trimmed.slice(2).trim();
     const match = raw.match(/^@parent\(([^)]+)\)\s+(.+)$/);
     const parentId = match?.[1]?.trim() || DEFAULT_MEMORY_PARENT_ID;
     const indent = line.slice(0, line.indexOf("- "));
-    return `${indent}- ${encodeMemoryFact(parentId, nextText)}`;
+    return [`${indent}- ${encodeMemoryFact(parentId, normalizedNextText)}`];
   });
   return `${before}${nextLines.join("\n")}`.replace(/\n{3,}/g, "\n\n");
 }
