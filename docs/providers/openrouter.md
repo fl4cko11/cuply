@@ -1,8 +1,8 @@
 ---
-summary: "Use OpenRouter's unified API to access many models in OpenClaw"
+summary: "Use OpenRouter's unified API to access many models in Cuply.AI"
 read_when:
   - You want a single API key for many LLMs
-  - You want to run models via OpenRouter in OpenClaw
+  - You want to run models via OpenRouter in Cuply.AI
 title: "OpenRouter"
 ---
 
@@ -56,17 +56,17 @@ available providers and models, see [/concepts/model-providers](/concepts/model-
 
 OpenRouter uses a Bearer token with your API key under the hood.
 
-On real OpenRouter requests (`https://openrouter.ai/api/v1`), OpenClaw also adds
+On real OpenRouter requests (`https://openrouter.ai/api/v1`), Cuply.AI also adds
 OpenRouter's documented app-attribution headers:
 
 | Header                    | Value                 |
 | ------------------------- | --------------------- |
-| `HTTP-Referer`            | `https://openclaw.ai` |
-| `X-OpenRouter-Title`      | `OpenClaw`            |
+| `HTTP-Referer`            | `https://cuply.ai` |
+| `X-OpenRouter-Title`      | `Cuply.AI`            |
 | `X-OpenRouter-Categories` | `cli-agent`           |
 
 <Warning>
-If you repoint the OpenRouter provider at some other proxy or base URL, OpenClaw
+If you repoint the OpenRouter provider at some other proxy or base URL, Cuply.AI
 does **not** inject those OpenRouter-specific headers or Anthropic cache markers.
 </Warning>
 
@@ -75,12 +75,12 @@ does **not** inject those OpenRouter-specific headers or Anthropic cache markers
 <AccordionGroup>
   <Accordion title="Anthropic cache markers">
     On verified OpenRouter routes, Anthropic model refs keep the
-    OpenRouter-specific Anthropic `cache_control` markers that OpenClaw uses for
+    OpenRouter-specific Anthropic `cache_control` markers that Cuply.AI uses for
     better prompt-cache reuse on system/developer prompt blocks.
   </Accordion>
 
   <Accordion title="Thinking / reasoning injection">
-    On supported non-`auto` routes, OpenClaw maps the selected thinking level to
+    On supported non-`auto` routes, Cuply.AI maps the selected thinking level to
     OpenRouter proxy reasoning payloads. Unsupported model hints and
     `openrouter/auto` skip that reasoning injection.
   </Accordion>
@@ -92,13 +92,13 @@ does **not** inject those OpenRouter-specific headers or Anthropic cache markers
   </Accordion>
 
   <Accordion title="Gemini-backed routes">
-    Gemini-backed OpenRouter refs stay on the proxy-Gemini path: OpenClaw keeps
+    Gemini-backed OpenRouter refs stay on the proxy-Gemini path: Cuply.AI keeps
     Gemini thought-signature sanitation there, but does not enable native Gemini
     replay validation or bootstrap rewrites.
   </Accordion>
 
   <Accordion title="Provider routing metadata">
-    If you pass OpenRouter provider routing under model params, OpenClaw forwards
+    If you pass OpenRouter provider routing under model params, Cuply.AI forwards
     it as OpenRouter routing metadata before the shared stream wrappers run.
   </Accordion>
 </AccordionGroup>

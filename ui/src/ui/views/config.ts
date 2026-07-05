@@ -567,12 +567,12 @@ function renderAppearanceSection(props: ConfigProps) {
       <div class="settings-appearance__section">
         <h3 class="settings-appearance__heading">Theme</h3>
         <p class="settings-appearance__hint">
-          Lumeris uses a single light palette aligned with the landing experience.
+          Cuply.AI uses a single light palette aligned with the landing experience.
         </p>
         <div class="settings-info-grid">
           <div class="settings-info-row">
             <span class="settings-info-row__label">Style</span>
-            <span class="settings-info-row__value">Lumeris light</span>
+            <span class="settings-info-row__value">Cuply.AI light</span>
           </div>
           <div class="settings-info-row">
             <span class="settings-info-row__label">Base</span>

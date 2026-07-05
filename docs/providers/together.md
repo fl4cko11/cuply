@@ -2,7 +2,7 @@
 title: "Together AI"
 summary: "Together AI setup (auth + model selection)"
 read_when:
-  - You want to use Together AI with OpenClaw
+  - You want to use Together AI with Cuply.AI
   - You need the API key env var or CLI auth choice
 ---
 
@@ -59,7 +59,7 @@ model.
 
 ## Built-in catalog
 
-OpenClaw ships this bundled Together catalog:
+Cuply.AI ships this bundled Together catalog:
 
 | Model ref                                                    | Name                                   | Input       | Context    | Notes                            |
 | ------------------------------------------------------------ | -------------------------------------- | ----------- | ---------- | -------------------------------- |

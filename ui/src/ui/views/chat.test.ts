@@ -73,7 +73,7 @@ function createProps(overrides: Partial<ChatProps> = {}): ChatProps {
     error: null,
     sessions: createSessions(),
     focusMode: false,
-    assistantName: "OpenClaw",
+    assistantName: "Cuply.AI",
     assistantAvatar: null,
     localMediaPreviewRoots: [],
     onRefresh: () => undefined,
@@ -115,7 +115,7 @@ function renderAssistantMessage(
     renderMessageGroup(group, {
       showReasoning: true,
       showToolCalls: true,
-      assistantName: "OpenClaw",
+      assistantName: "Cuply.AI",
       assistantAvatar: null,
       ...opts,
     }),
@@ -169,7 +169,7 @@ describe("chat view", () => {
       container
         .querySelector<HTMLImageElement>(".agent-chat__welcome .agent-chat__avatar--logo img")
         ?.getAttribute("src"),
-    ).toBe("/openclaw/favicon.svg");
+    ).toBe("/openclaw/favicon.png");
 
     renderAssistantMessage(
       container,
@@ -184,7 +184,7 @@ describe("chat view", () => {
       ".chat-group.assistant .chat-avatar--logo",
     );
     expect(groupedLogo).not.toBeNull();
-    expect(groupedLogo?.getAttribute("src")).toBe("/openclaw/favicon.svg");
+    expect(groupedLogo?.getAttribute("src")).toBe("/openclaw/favicon.png");
   });
 
   it("renders compaction and fallback indicators while they are fresh", () => {

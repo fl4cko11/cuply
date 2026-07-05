@@ -300,7 +300,7 @@ function renderAppearanceCard(props: QuickSettingsProps) {
         <div class="qs-row">
           <span class="qs-row__label">Style</span>
           <div class="qs-row__value">
-            <span class="qs-badge qs-badge--ok">Lumeris light</span>
+            <span class="qs-badge qs-badge--ok">Cuply.AI light</span>
           </div>
         </div>
         <div class="qs-row">

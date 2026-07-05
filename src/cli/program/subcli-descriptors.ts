@@ -120,7 +120,7 @@ const subCliCommandCatalog = defineCommandDescriptorCatalog([
   },
   {
     name: "plugins",
-    description: "Manage OpenClaw plugins and extensions",
+    description: "Manage Cuply.AI plugins and extensions",
     hasSubcommands: true,
   },
   {

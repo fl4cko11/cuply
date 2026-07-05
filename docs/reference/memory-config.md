@@ -10,7 +10,7 @@ read_when:
 
 # Memory configuration reference
 
-This page lists every configuration knob for OpenClaw memory search. For
+This page lists every configuration knob for Cuply.AI memory search. For
 conceptual overviews, see:
 
 - [Memory Overview](/concepts/memory) -- how memory works
@@ -46,7 +46,7 @@ plugin-owned config, transcript persistence, and safe rollout pattern.
 
 ### Auto-detection order
 
-When `provider` is not set, OpenClaw selects the first available:
+When `provider` is not set, Cuply.AI selects the first available:
 
 1. `local` -- if `memorySearch.local.modelPath` is configured and the file exists.
 2. `github-copilot` -- if a GitHub Copilot token can be resolved (env var or auth profile).
@@ -123,7 +123,7 @@ Changing model or `outputDimensionality` triggers an automatic full reindex.
 ## Bedrock embedding config
 
 Bedrock uses the AWS SDK default credential chain -- no API keys needed.
-If OpenClaw runs on EC2 with a Bedrock-enabled instance role, just set the
+If Cuply.AI runs on EC2 with a Bedrock-enabled instance role, just set the
 provider and model:
 
 ```json5
@@ -362,7 +362,7 @@ boundary.
 | `store.vector.enabled`       | `boolean` | `true`  | Use sqlite-vec for vector queries |
 | `store.vector.extensionPath` | `string`  | bundled | Override sqlite-vec path          |
 
-When sqlite-vec is unavailable, OpenClaw falls back to in-process cosine
+When sqlite-vec is unavailable, Cuply.AI falls back to in-process cosine
 similarity automatically.
 
 ---
@@ -391,11 +391,11 @@ Set `memory.backend = "qmd"` to enable. All QMD settings live under
 | `sessions.retentionDays` | `number`  | --       | Transcript retention                         |
 | `sessions.exportDir`     | `string`  | --       | Export directory                             |
 
-OpenClaw prefers the current QMD collection and MCP query shapes, but keeps
+Cuply.AI prefers the current QMD collection and MCP query shapes, but keeps
 older QMD releases working by falling back to legacy `--mask` collection flags
 and older MCP tool names when needed.
 
-QMD model overrides stay on the QMD side, not OpenClaw config. If you need to
+QMD model overrides stay on the QMD side, not Cuply.AI config. If you need to
 override QMD's models globally, set environment variables such as
 `QMD_EMBED_MODEL`, `QMD_RERANK_MODEL`, and `QMD_GENERATE_MODEL` in the gateway
 runtime environment.

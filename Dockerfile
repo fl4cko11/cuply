@@ -145,13 +145,13 @@ ARG OPENCLAW_DOCKER_APT_UPGRADE
 # OCI base-image metadata for downstream image consumers.
 # If you change these annotations, also update:
 # - docs/install/docker.md ("Base image metadata" section)
-# - https://docs.openclaw.ai/install/docker
+# - https://docs.cuply.ai/install/docker
 LABEL org.opencontainers.image.source="https://github.com/openclaw/openclaw" \
-  org.opencontainers.image.url="https://openclaw.ai" \
-  org.opencontainers.image.documentation="https://docs.openclaw.ai/install/docker" \
+  org.opencontainers.image.url="https://cuply.ai" \
+  org.opencontainers.image.documentation="https://docs.cuply.ai/install/docker" \
   org.opencontainers.image.licenses="MIT" \
-  org.opencontainers.image.title="OpenClaw" \
-  org.opencontainers.image.description="OpenClaw gateway and CLI runtime container image"
+  org.opencontainers.image.title="Cuply.AI" \
+  org.opencontainers.image.description="Cuply.AI gateway and CLI runtime container image"
 
 WORKDIR /app
 

@@ -57,7 +57,7 @@ const coreCliCommandCatalog = defineCommandDescriptorCatalog([
   },
   {
     name: "mcp",
-    description: "Manage OpenClaw MCP config and channel bridge",
+    description: "Manage Cuply.AI MCP config and channel bridge",
     hasSubcommands: true,
   },
   {

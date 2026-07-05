@@ -1,14 +1,14 @@
 ---
-summary: "Use Xiaomi MiMo models with OpenClaw"
+summary: "Use Xiaomi MiMo models with Cuply.AI"
 read_when:
-  - You want Xiaomi MiMo models in OpenClaw
+  - You want Xiaomi MiMo models in Cuply.AI
   - You need XIAOMI_API_KEY setup
 title: "Xiaomi MiMo"
 ---
 
 # Xiaomi MiMo
 
-Xiaomi MiMo is the API platform for **MiMo** models. OpenClaw uses the Xiaomi
+Xiaomi MiMo is the API platform for **MiMo** models. Cuply.AI uses the Xiaomi
 OpenAI-compatible endpoint with API-key authentication.
 
 | Property | Value                           |
@@ -137,7 +137,7 @@ The default model ref is `xiaomi/mimo-v2-flash`. The provider is injected automa
     Choosing providers, model refs, and failover behavior.
   </Card>
   <Card title="Configuration reference" href="/gateway/configuration" icon="gear">
-    Full OpenClaw configuration reference.
+    Full Cuply.AI configuration reference.
   </Card>
   <Card title="Xiaomi MiMo console" href="https://platform.xiaomimimo.com" icon="arrow-up-right-from-square">
     Xiaomi MiMo dashboard and API key management.

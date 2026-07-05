@@ -395,7 +395,7 @@ function renderGmailSetupDialog(props: CronProps) {
             <div class="muted">Save the Gmail account and execution host here. Create schedule will run the actual setup command.</div>
           </div>
           <div class="md-preview-dialog__actions">
-            <a class="btn btn--sm" href="https://docs.openclaw.ai/automation/cron-jobs" target="_blank" rel="noreferrer">Official docs</a>
+            <a class="btn btn--sm" href="https://docs.cuply.ai/automation/cron-jobs" target="_blank" rel="noreferrer">Official docs</a>
             <button type="button" class="btn btn--sm" @click=${closeCurrentDialog}>Close</button>
           </div>
         </div>
@@ -413,8 +413,8 @@ function renderGmailSetupDialog(props: CronProps) {
             <div class="channel-guide__note-title">2. Run the official setup flow</div>
             <ol class="channel-guide__list">
               <li>Enter the Gmail account below.</li>
-              <li>Choose the paired node that can run the OpenClaw CLI for your gateway host.</li>
-              <li>When you press Create schedule, OpenClaw will run the official Gmail hook setup command for you before saving the cron job.</li>
+              <li>Choose the paired node that can run the Cuply.AI CLI for your gateway host.</li>
+              <li>When you press Create schedule, Cuply.AI will run the official Gmail hook setup command for you before saving the cron job.</li>
             </ol>
           </div>
           <label class="field">
@@ -450,7 +450,7 @@ function renderGmailSetupDialog(props: CronProps) {
               )}
             </select>
             <div class="cron-help">
-              This should be the paired node that can run the OpenClaw CLI for your gateway host.
+              This should be the paired node that can run the Cuply.AI CLI for your gateway host.
             </div>
           </label>
           <div class="channel-guide__note">
@@ -458,7 +458,7 @@ function renderGmailSetupDialog(props: CronProps) {
             <ol class="channel-guide__list">
               <li>Keep the gateway reachable so Gmail Pub/Sub can deliver events after the schedule creates the hook setup.</li>
               <li>Send or receive one real email after setup completes.</li>
-              <li>If no real inbox event has reached OpenClaw yet, Message Summary should say that clearly instead of fabricating email updates.</li>
+              <li>If no real inbox event has reached Cuply.AI yet, Message Summary should say that clearly instead of fabricating email updates.</li>
             </ol>
           </div>
           <div class="row" style="gap: 8px; flex-wrap: wrap;">
@@ -510,7 +510,7 @@ function renderCalendarSetupDialog(props: CronProps) {
           </div>
           <div class="md-preview-dialog__actions">
             <a class="btn btn--sm" href="https://clawhub.ai/adrianmiller99/google-calendar" target="_blank" rel="noreferrer">Skill page</a>
-            <a class="btn btn--sm" href="https://docs.openclaw.ai/skills" target="_blank" rel="noreferrer">Skills docs</a>
+            <a class="btn btn--sm" href="https://docs.cuply.ai/skills" target="_blank" rel="noreferrer">Skills docs</a>
             <button type="button" class="btn btn--sm" @click=${closeCurrentDialog}>Close</button>
           </div>
         </div>
@@ -585,7 +585,7 @@ function renderCalendarSetupDialog(props: CronProps) {
             <div class="channel-guide__note-title">3. Final check before enabling</div>
             <ol class="channel-guide__list">
               <li>Keep Google Calendar selected for this automation only if these credentials are ready now.</li>
-              <li>After the schedule is created, start a fresh OpenClaw session so the agent sees the newly installed skill.</li>
+              <li>After the schedule is created, start a fresh Cuply.AI session so the agent sees the newly installed skill.</li>
               <li>If the source is selected but still unavailable, Calendar Assistant should say that clearly.</li>
             </ol>
           </div>
@@ -1692,7 +1692,7 @@ export function renderCron(props: CronProps) {
                       ></textarea>
                       <div class="cron-help">
                         Add one source per line. You can paste either a direct URL or just a
-                        publication name, and Lumeris will resolve the official site when it runs.
+                        publication name, and Cuply.AI will resolve the official site when it runs.
                       </div>
                     </label>
                   </div>

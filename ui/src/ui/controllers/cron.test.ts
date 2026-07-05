@@ -227,7 +227,7 @@ describe("cron controller", () => {
       cronForm: {
         ...DEFAULT_CRON_FORM,
         name: "Daily News Summary",
-        description: "OpenClaw automation preset: daily-news-summary",
+        description: "Cuply.AI automation preset: daily-news-summary",
         scheduleKind: "cron",
         cronExpr: "0 8 * * *",
         sessionTarget: "isolated",
@@ -299,7 +299,7 @@ describe("cron controller", () => {
     startCronEdit(state, {
       id: "job-news",
       name: "Daily News Summary",
-      description: "OpenClaw automation preset: daily-news-summary",
+      description: "Cuply.AI automation preset: daily-news-summary",
       enabled: true,
       createdAtMs: 0,
       updatedAtMs: 0,

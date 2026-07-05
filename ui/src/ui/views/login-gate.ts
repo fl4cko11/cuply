@@ -17,7 +17,7 @@ function resolveLoginGateMessage(lastError: string | null): string | null {
     normalized.includes("disconnected") ||
     normalized.includes("disconnect")
   ) {
-    return "We further configure Lumeris for ideal performance.";
+    return "We further configure Cuply.AI for ideal performance.";
   }
   return lastError;
 }
@@ -31,8 +31,8 @@ export function renderLoginGate(state: AppViewState) {
     <div class="login-gate">
       <div class="login-gate__card">
         <div class="login-gate__header">
-          <img class="login-gate__logo" src=${faviconSrc} alt="Lumeris" />
-          <div class="login-gate__title">Lumeris</div>
+          <img class="login-gate__logo" src=${faviconSrc} alt="Cuply.AI" />
+          <div class="login-gate__title">Cuply.AI</div>
           <div class="login-gate__sub">${t("login.subtitle")}</div>
         </div>
         <div class="login-gate__form">

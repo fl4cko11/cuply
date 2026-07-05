@@ -107,7 +107,7 @@ function renderAccessCard(props: OverviewProps) {
         <div style="margin-top: 6px">
           <a
             class="session-link"
-            href="https://docs.openclaw.ai/web/control-ui#device-pairing-first-connection"
+            href="https://docs.cuply.ai/web/control-ui#device-pairing-first-connection"
             target=${EXTERNAL_LINK_TARGET}
             rel=${buildExternalLinkRel()}
             title="Device pairing docs (opens in new tab)"
@@ -140,7 +140,7 @@ function renderAccessCard(props: OverviewProps) {
           <div style="margin-top: 6px">
             <a
               class="session-link"
-              href="https://docs.openclaw.ai/web/dashboard"
+              href="https://docs.cuply.ai/web/dashboard"
               target=${EXTERNAL_LINK_TARGET}
               rel=${buildExternalLinkRel()}
               title="Control UI auth docs (opens in new tab)"
@@ -338,7 +338,7 @@ function renderAccessCard(props: OverviewProps) {
                 ${t("overview.connection.docsHint")}
                 <a
                   class="session-link"
-                  href="https://docs.openclaw.ai/web/dashboard"
+                  href="https://docs.cuply.ai/web/dashboard"
                   target="_blank"
                   rel="noreferrer"
                   >${t("overview.connection.docsLink")}</a

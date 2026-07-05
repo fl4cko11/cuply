@@ -95,7 +95,7 @@ function createHost() {
     toolsCatalogError: null,
     toolsCatalogResult: null,
     debugHealth: null,
-    assistantName: "OpenClaw",
+    assistantName: "Cuply.AI",
     assistantAvatar: null,
     assistantAgentId: null,
     serverVersion: null,

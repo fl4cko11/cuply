@@ -201,9 +201,9 @@ describe("toSanitizedMarkdownHtml", () => {
     });
 
     it("does NOT rewrite explicit markdown links with CJK display text", () => {
-      const html = toSanitizedMarkdownHtml("[OpenClaw中文](https://docs.openclaw.ai)");
-      expect(html).toContain('href="https://docs.openclaw.ai"');
-      expect(html).toContain("OpenClaw中文</a>");
+      const html = toSanitizedMarkdownHtml("[Cuply.AI中文](https://docs.cuply.ai)");
+      expect(html).toContain('href="https://docs.cuply.ai"');
+      expect(html).toContain("Cuply.AI中文</a>");
     });
 
     it("preserves mailto: scheme when trimming CJK from email links", () => {

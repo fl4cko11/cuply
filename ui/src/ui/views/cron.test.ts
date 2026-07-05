@@ -310,7 +310,7 @@ describe("cron view", () => {
           form: {
             ...DEFAULT_CRON_FORM,
             name: "Daily News Summary",
-            description: "OpenClaw automation preset: daily-news-summary",
+            description: "Cuply.AI automation preset: daily-news-summary",
             payloadText: "hidden preset prompt",
           },
         }),

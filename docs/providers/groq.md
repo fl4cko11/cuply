@@ -2,14 +2,14 @@
 title: "Groq"
 summary: "Groq setup (auth + model selection)"
 read_when:
-  - You want to use Groq with OpenClaw
+  - You want to use Groq with Cuply.AI
   - You need the API key env var or CLI auth choice
 ---
 
 # Groq
 
 [Groq](https://groq.com) provides ultra-fast inference on open-source models
-(Llama, Gemma, Mistral, and more) using custom LPU hardware. OpenClaw connects
+(Llama, Gemma, Mistral, and more) using custom LPU hardware. Cuply.AI connects
 to Groq through its OpenAI-compatible API.
 
 | Property | Value             |
@@ -76,7 +76,7 @@ models available on your account.
 ## Audio transcription
 
 Groq also provides fast Whisper-based audio transcription. When configured as a
-media-understanding provider, OpenClaw uses Groq's `whisper-large-v3-turbo`
+media-understanding provider, Cuply.AI uses Groq's `whisper-large-v3-turbo`
 model to transcribe voice messages through the shared `tools.media.audio`
 surface.
 

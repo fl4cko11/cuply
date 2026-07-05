@@ -788,7 +788,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                     box-shadow:0 16px 36px rgba(37, 97, 183, 0.28);
                   "
                 >
-                  Manage billing on Lumeris
+                  Manage billing on Cuply.AI
                 </a>
                 <p class="chs-empty-sub" style="margin-top: 14px; max-width: 520px; text-align: center;">
                   ${props.disabledReason}
@@ -890,7 +890,7 @@ export function renderChatSimple(props: ChatProps): TemplateResult {
                     <div class="chs-terminal-panel__head">
                       <div>
                         <div class="chs-terminal-panel__eyebrow">Container terminal</div>
-                        <div class="chs-terminal-panel__title">Run an OpenClaw command</div>
+                        <div class="chs-terminal-panel__title">Run a Cuply.AI command</div>
                       </div>
                       <button
                         type="button"

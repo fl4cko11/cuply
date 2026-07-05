@@ -2,7 +2,7 @@
 title: "Volcengine (Doubao)"
 summary: "Volcano Engine setup (Doubao models, general + coding endpoints)"
 read_when:
-  - You want to use Volcano Engine or Doubao models with OpenClaw
+  - You want to use Volcano Engine or Doubao models with Cuply.AI
   - You need the Volcengine API key setup
 ---
 
@@ -109,7 +109,7 @@ Both providers are configured from a single API key. Setup registers both automa
   <Accordion title="Model picker fallback behavior">
     During onboarding/configure model selection, the Volcengine auth choice prefers
     both `volcengine/*` and `volcengine-plan/*` rows. If those models are not
-    loaded yet, OpenClaw falls back to the unfiltered catalog instead of showing an
+    loaded yet, Cuply.AI falls back to the unfiltered catalog instead of showing an
     empty provider-scoped picker.
   </Accordion>
 
@@ -121,7 +121,7 @@ Both providers are configured from a single API key. Setup registers both automa
 </AccordionGroup>
 
 <Warning>
-When running OpenClaw as a background service, environment variables set in your
+When running Cuply.AI as a background service, environment variables set in your
 interactive shell are not automatically inherited. See the daemon note above.
 </Warning>
 
@@ -138,6 +138,6 @@ interactive shell are not automatically inherited. See the daemon note above.
     Common issues and debugging steps.
   </Card>
   <Card title="FAQ" href="/help/faq" icon="circle-question">
-    Frequently asked questions about OpenClaw setup.
+    Frequently asked questions about Cuply.AI setup.
   </Card>
 </CardGroup>

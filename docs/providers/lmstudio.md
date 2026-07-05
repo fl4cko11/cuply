@@ -1,7 +1,7 @@
 ---
-summary: "Run OpenClaw with LM Studio"
+summary: "Run Cuply.AI with LM Studio"
 read_when:
-  - You want to run OpenClaw with open source models via LM Studio
+  - You want to run Cuply.AI with open source models via LM Studio
   - You want to set up and configure LM Studio
 title: "LM Studio"
 ---
@@ -32,7 +32,7 @@ lms server start --port 1234
 
 If you are using the app, make sure you have JIT enabled for a smooth experience. Learn more in the [LM Studio JIT and TTL guide](https://lmstudio.ai/docs/developer/core/ttl-and-auto-evict).
 
-3. OpenClaw requires an LM Studio token value. Set `LM_API_TOKEN`:
+3. Cuply.AI requires an LM Studio token value. Set `LM_API_TOKEN`:
 
 ```bash
 export LM_API_TOKEN="your-lm-studio-api-token"
@@ -60,7 +60,7 @@ You can also set or change it later:
 openclaw models set lmstudio/qwen/qwen3.5-9b
 ```
 
-LM Studio model keys follow a `author/model-name` format (e.g. `qwen/qwen3.5-9b`). OpenClaw
+LM Studio model keys follow a `author/model-name` format (e.g. `qwen/qwen3.5-9b`). Cuply.AI
 model refs prepend the provider name: `lmstudio/qwen/qwen3.5-9b`. You can find the exact key for
 a model by running `curl http://localhost:1234/api/v1/models` and looking at the `key` field.
 

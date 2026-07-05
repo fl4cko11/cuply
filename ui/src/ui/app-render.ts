@@ -637,7 +637,7 @@ export function renderApp(state: AppViewState) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Top up on Lumeris
+            Top up on Cuply.AI
           </a>
           to continue chatting.
         `
@@ -1958,11 +1958,11 @@ export function renderApp(state: AppViewState) {
                 <img
                   class="sidebar-brand__logo"
                   src="${agentLogoUrl(basePath)}"
-                  alt="Lumeris"
+                  alt="Cuply.AI"
                 />
                 <span class="sidebar-brand__copy">
                   <span class="sidebar-brand__eyebrow">${t("nav.control")}</span>
-                  <span class="sidebar-brand__title">Lumeris</span>
+                  <span class="sidebar-brand__title">Cuply.AI</span>
                 </span>
               </div>
             </div>
@@ -2062,7 +2062,7 @@ export function renderApp(state: AppViewState) {
               </button>
               ${renderProfileMenu({
                 open: state.profileMenuOpen,
-                assistantName: state.chatAssistantName || "Lumeris",
+                assistantName: state.chatAssistantName || "Cuply.AI",
                 assistantAvatarUrl: chatAvatarUrl,
                 subtitle: parseAgentSessionKey(state.sessionKey)?.agentId ?? "Workspace profile",
                 billingCreditsAvailable: creditsAvailable,

@@ -178,7 +178,7 @@ export function buildAppShell(root: HTMLElement) {
       <div class="login-card">
         <div class="login-header">
           <div class="login-logo">C</div>
-          <div class="login-title">OpenClaw</div>
+          <div class="login-title">Cuply.AI</div>
           <div class="login-sub">Введите данные для подключения к Gateway</div>
         </div>
         <div class="login-form">
@@ -594,7 +594,7 @@ function renderEmptyState(): string {
   return `
     <div class="empty-state">
       <div class="empty-logo">C</div>
-      <h2 class="empty-title">OpenClaw</h2>
+      <h2 class="empty-title">Cuply.AI</h2>
       <p class="empty-sub">Чем могу помочь?</p>
       <div class="empty-suggestions">
         ${suggestions.map((s) => `<button class="suggestion-btn">${esc(s)}</button>`).join("")}

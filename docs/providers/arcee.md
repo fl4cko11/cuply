@@ -2,7 +2,7 @@
 title: "Arcee AI"
 summary: "Arcee AI setup (auth + model selection)"
 read_when:
-  - You want to use Arcee AI with OpenClaw
+  - You want to use Arcee AI with Cuply.AI
   - You need the API key env var or CLI auth choice
 ---
 
@@ -98,7 +98,7 @@ Arcee AI models can be accessed directly via the Arcee platform or through [Open
 
 ## Built-in catalog
 
-OpenClaw currently ships this bundled Arcee catalog:
+Cuply.AI currently ships this bundled Arcee catalog:
 
 | Model ref                      | Name                   | Input | Context | Cost (in/out per 1M) | Notes                                     |
 | ------------------------------ | ---------------------- | ----- | ------- | -------------------- | ----------------------------------------- |
@@ -128,7 +128,7 @@ The onboarding preset sets `arcee/trinity-large-thinking` as the default model.
 
   <Accordion title="OpenRouter routing">
     When using Arcee models via OpenRouter, the same `arcee/*` model refs apply.
-    OpenClaw handles routing transparently based on your auth choice. See the
+    Cuply.AI handles routing transparently based on your auth choice. See the
     [OpenRouter provider docs](/providers/openrouter) for OpenRouter-specific
     configuration details.
   </Accordion>

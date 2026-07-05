@@ -199,10 +199,10 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
     case "discord":
       return {
         title: "Discord quick setup",
-        docsUrl: "https://docs.openclaw.ai/channels/discord",
+        docsUrl: "https://docs.cuply.ai/channels/discord",
         summary: "Paste the bot token and the Discord user IDs you want to allow, then save.",
         messageSummaryOutcome:
-          "After save, Lumeris enables Discord, switches DM access to allowlist mode, and stores your allowed users.",
+          "After save, Cuply.AI enables Discord, switches DM access to allowlist mode, and stores your allowed users.",
         connectSteps: [
           "Open the Discord Developer Portal and create a new application with a bot.",
           "Enable Message Content Intent for the bot.",
@@ -241,10 +241,10 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
     case "telegram":
       return {
         title: "Telegram quick setup",
-        docsUrl: "https://docs.openclaw.ai/channels/telegram",
+        docsUrl: "https://docs.cuply.ai/channels/telegram",
         summary: "Paste the BotFather token and the Telegram user IDs you want to allow, then save.",
         messageSummaryOutcome:
-          "After save, Lumeris enables Telegram, switches DM access to allowlist mode, disables Telegram exec approvals, and stores your allowed users.",
+          "After save, Cuply.AI enables Telegram, switches DM access to allowlist mode, disables Telegram exec approvals, and stores your allowed users.",
         connectSteps: [
           "Open Telegram and chat with @BotFather.",
           "Run /newbot, follow the prompts, and copy the bot token.",
@@ -282,11 +282,11 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
     case "slack":
       return {
         title: "Slack quick setup",
-        docsUrl: "https://docs.openclaw.ai/channels/slack",
+        docsUrl: "https://docs.cuply.ai/channels/slack",
         summary:
           "Paste the Slack app credentials and the Slack user or channel IDs you want to allow, then save.",
         messageSummaryOutcome:
-          'After save, Lumeris enables Slack, forces Socket Mode, switches DM access to allowlist mode, and sets `commands.native` to "auto".',
+          'After save, Cuply.AI enables Slack, forces Socket Mode, switches DM access to allowlist mode, and sets `commands.native` to "auto".',
         connectSteps: [
           "Create a new Slack app from a manifest at api.slack.com/apps.",
           "Enable Socket Mode for the app.",
@@ -338,7 +338,7 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
     case "googlechat":
       return {
         title: "Google Chat quick setup",
-        docsUrl: "https://docs.openclaw.ai/channels/googlechat",
+        docsUrl: "https://docs.cuply.ai/channels/googlechat",
         summary:
           "Create a Google Chat app backed by a service account, point it at your gateway `/googlechat` webhook, then paste the service account path here.",
         messageSummaryOutcome:
@@ -391,14 +391,14 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
     case "signal":
       return {
         title: "Signal quick setup",
-        docsUrl: "https://docs.openclaw.ai/channels/signal",
+        docsUrl: "https://docs.cuply.ai/channels/signal",
         summary:
           "Set up signal-cli first, link or register the Signal account, then paste the Signal number and CLI path here.",
         messageSummaryOutcome:
           "This channel only contributes to Message Summary after signal-cli is linked and a real inbound conversation has reached the agent.",
         connectSteps: [
           "Install signal-cli on the gateway host.",
-          "Link with `signal-cli link -n \"OpenClaw\"` or register a dedicated number.",
+          "Link with `signal-cli link -n \"Cuply.AI\"` or register a dedicated number.",
           "Paste the Signal number and CLI path below, save, then restart the gateway.",
         ],
         chatAccessSteps: [
@@ -452,11 +452,11 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
     case "whatsapp":
       return {
         title: "WhatsApp quick setup",
-        docsUrl: "https://docs.openclaw.ai/channels/whatsapp",
+        docsUrl: "https://docs.cuply.ai/channels/whatsapp",
         summary:
           "Paste the hosted WhatsApp API credentials and allowed numbers here, then save.",
         messageSummaryOutcome:
-          "After save, Lumeris writes the same WhatsApp fields as the hosted api_orch flow: token, phone number id, business account id, allowlist mode, and allowed senders.",
+          "After save, Cuply.AI writes the same WhatsApp fields as the hosted api_orch flow: token, phone number id, business account id, allowlist mode, and allowed senders.",
         connectSteps: [
           "Open your Meta WhatsApp app settings and copy the permanent access token.",
           "Copy the Phone Number ID and Business Account ID from the same WhatsApp Cloud API setup.",
@@ -506,11 +506,11 @@ export function getGuidedChannelSetup(channelId: string): GuidedChannelSetup | n
     case "imessage":
       return {
         title: "iMessage quick setup",
-        docsUrl: "https://docs.openclaw.ai/channels/index",
+        docsUrl: "https://docs.cuply.ai/channels/index",
         summary:
-          "This legacy iMessage path needs a macOS bridge on the gateway host. For new setups, OpenClaw recommends BlueBubbles.",
+          "This legacy iMessage path needs a macOS bridge on the gateway host. For new setups, Cuply.AI recommends BlueBubbles.",
         messageSummaryOutcome:
-          "This channel only contributes to Message Summary after the bridge is running and real inbound messages are flowing into OpenClaw.",
+          "This channel only contributes to Message Summary after the bridge is running and real inbound messages are flowing into Cuply.AI.",
         connectSteps: [
           "Run the gateway on a Mac that has access to Messages.",
           "Install and verify the iMessage bridge tool on that Mac.",

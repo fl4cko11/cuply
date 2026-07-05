@@ -1,5 +1,5 @@
 ---
-summary: "Sign in to GitHub Copilot from OpenClaw using the device flow"
+summary: "Sign in to GitHub Copilot from Cuply.AI using the device flow"
 read_when:
   - You want to use GitHub Copilot as a model provider
   - You need the `openclaw models auth login-github-copilot` flow
@@ -9,15 +9,15 @@ title: "GitHub Copilot"
 # GitHub Copilot
 
 GitHub Copilot is GitHub's AI coding assistant. It provides access to Copilot
-models for your GitHub account and plan. OpenClaw can use Copilot as a model
+models for your GitHub account and plan. Cuply.AI can use Copilot as a model
 provider in two different ways.
 
-## Two ways to use Copilot in OpenClaw
+## Two ways to use Copilot in Cuply.AI
 
 <Tabs>
   <Tab title="Built-in provider (github-copilot)">
     Use the native device-login flow to obtain a GitHub token, then exchange it for
-    Copilot API tokens when OpenClaw runs. This is the **default** and simplest path
+    Copilot API tokens when Cuply.AI runs. This is the **default** and simplest path
     because it does not require VS Code.
 
     <Steps>
@@ -47,7 +47,7 @@ provider in two different ways.
   </Tab>
 
   <Tab title="Copilot Proxy plugin (copilot-proxy)">
-    Use the **Copilot Proxy** VS Code extension as a local bridge. OpenClaw talks to
+    Use the **Copilot Proxy** VS Code extension as a local bridge. Cuply.AI talks to
     the proxy's `/v1` endpoint and uses the model list you configure there.
 
     <Note>
@@ -86,12 +86,12 @@ openclaw models auth login --provider github-copilot --method device --set-defau
 
   <Accordion title="Transport selection">
     Claude model IDs use the Anthropic Messages transport automatically. GPT,
-    o-series, and Gemini models keep the OpenAI Responses transport. OpenClaw
+    o-series, and Gemini models keep the OpenAI Responses transport. Cuply.AI
     selects the correct transport based on the model ref.
   </Accordion>
 
   <Accordion title="Environment variable resolution order">
-    OpenClaw resolves Copilot auth from environment variables in the following
+    Cuply.AI resolves Copilot auth from environment variables in the following
     priority order:
 
     | Priority | Variable              | Notes                            |
@@ -100,7 +100,7 @@ openclaw models auth login --provider github-copilot --method device --set-defau
     | 2        | `GH_TOKEN`            | GitHub CLI token (fallback)      |
     | 3        | `GITHUB_TOKEN`        | Standard GitHub token (lowest)   |
 
-    When multiple variables are set, OpenClaw uses the highest-priority one.
+    When multiple variables are set, Cuply.AI uses the highest-priority one.
     The device-login flow (`openclaw models auth login-github-copilot`) stores
     its token in the auth profile store and takes precedence over all environment
     variables.
@@ -109,7 +109,7 @@ openclaw models auth login --provider github-copilot --method device --set-defau
 
   <Accordion title="Token storage">
     The login stores a GitHub token in the auth profile store and exchanges it
-    for a Copilot API token when OpenClaw runs. You do not need to manage the
+    for a Copilot API token when Cuply.AI runs. You do not need to manage the
     token manually.
   </Accordion>
 </AccordionGroup>
@@ -123,13 +123,13 @@ inside a headless script or CI job.
 
 GitHub Copilot can also serve as an embedding provider for
 [memory search](/concepts/memory-search). If you have a Copilot subscription and
-have logged in, OpenClaw can use it for embeddings without a separate API key.
+have logged in, Cuply.AI can use it for embeddings without a separate API key.
 
 ### Auto-detection
 
 When `memorySearch.provider` is `"auto"` (the default), GitHub Copilot is tried
 at priority 15 -- after local embeddings but before OpenAI and other paid
-providers. If a GitHub token is available, OpenClaw discovers available
+providers. If a GitHub token is available, Cuply.AI discovers available
 embedding models from the Copilot API and picks the best one automatically.
 
 ### Explicit config
@@ -150,14 +150,14 @@ embedding models from the Copilot API and picks the best one automatically.
 
 ### How it works
 
-1. OpenClaw resolves your GitHub token (from env vars or auth profile).
+1. Cuply.AI resolves your GitHub token (from env vars or auth profile).
 2. Exchanges it for a short-lived Copilot API token.
 3. Queries the Copilot `/models` endpoint to discover available embedding models.
 4. Picks the best model (prefers `text-embedding-3-small`).
 5. Sends embedding requests to the Copilot `/embeddings` endpoint.
 
 Model availability depends on your GitHub plan. If no embedding models are
-available, OpenClaw skips Copilot and tries the next provider.
+available, Cuply.AI skips Copilot and tries the next provider.
 
 ## Related
 
